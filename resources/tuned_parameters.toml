@@ -67,6 +67,11 @@ lam_abort = inf  # divergence abort on |∇F|; off, also in the sweep (D-247)
 mu = 0.01  # €/MWh per MW, one for all buses (D-251)
 max_iter = 10000  # no other stop (Yuan's Alg. 1 repeats forever, D-255)
 
+# FDGDM (Bai et al. 2022; docs/fdgdm-plan.md, D-267–D-275): nothing to tune, eq. (15) fixes W (D-275).
+[fdgdm]
+eps_ratio = 0.00022222  # eq. (24) ε = 0.01 on the paper's 45 kW box (0.01/45), × Σ p_nom per bus (D-274)
+max_iter = 10000
+
 # toy (2024-01-01, 24 h): hand-tuned 2026-11-08; κ = 0.05, γ = 4 oscillates on ring/complete
 # (α·dP/dλ at bus0 ≈ 1.75), κ = 0.03 is stable on all three; gap vs central −0.014 / −0.015 /
 # −0.019 % (residual imbalance ≈ 0.2 MWh), 495 / 254 / 207 iterations.

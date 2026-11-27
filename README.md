@@ -155,6 +155,7 @@ algorithm returns at once with `stop_reason = "renewables_cover"`.
 | `deed_admm` | DEED-ADMM, Zhu et al. 2025 Algorithm 1, reduced to electricity: peers on the topology exchange (λ, ξ), each bus solves its units / storage / surplus sink (plan `../docs/deed-admm-plan.md`, deviations Z1–Z9) | `[deed_admm]`: β (W = I − βL), γ, stop tolerances `eps_abs` / `eps_rel`, `max_iter` |
 | `diffusion` | diffusion, de Azevedo et al. 2017: every bus holds an estimate of all buses' outputs (combine-then-adapt + the eq. 21 nudge), the net demand by information sharing alongside; a bus's gradient = the marginal cost of its exact local dispatch + the eq. 23 penalty outside what it can produce; no stop rule; a run whose information sharing never converged ends `stop_reason = "is_not_converged"` (plan `../docs/diffusion-plan.md`, deviations AZ1–AZ11) | `[diffusion]`: μ, μ_IS, penalty ηα, `eps_is`, `max_iter` (defaults are placeholders: the paper gives none) |
 | `exact_diffusion` | exact diffusion, Yuan et al. 2019 Algorithm 1 (adapt → correct → combine with Ā = (I + A)/2) on the economic-dispatch dual: every bus holds a price vector λ, its gradient = its units' answer to λ − its net load (the consensus bus actor's innovation); Hastings weights = diffusion's, one μ, λ⁰ = 0, no stop rule (plan `../docs/exact-diffusion-plan.md`, deviations XD1–XD7) | `[exact_diffusion]`: μ, `max_iter` (the μ default is a placeholder: Yuan gives none) |
+| `fdgdm` | FDGDM, Bai et al. 2022 (eq. 9 step with the eq. 15 weights from degree × curvature bound, eq. 16 projection, eq. 24 stop): every bus with dispatchable units holds its total per hour, ∇F = its exact local dispatch's marginal cost (diffusion's bus QPs); buses without units only relay (FDGDM neighbours bridged through them); the leader splits the residual load by thermal capacity, surplus hours held at 0 (plan `../docs/fdgdm-plan.md`, deviations FD1–FD7) | `[fdgdm]`: `eps_ratio` (eq. 24's 0.01/45), `max_iter`; nothing to tune (D-275) |
 | `dummy` | merit order in the leader (first bus agent), a plumbing test | none |
 
 Parameters come in **tuning routes**, one set per network × topology (`--set key=value` overrides
@@ -294,6 +295,7 @@ src/energy_scheduling_benchmark/
 │   ├── deed_admm.py  # DEED-ADMM: bus participant (Algorithm 1 lines 5–11, 14), sweep grid, setup
 │   ├── diffusion.py  # diffusion (de Azevedo 2017): bus actor (local dispatch, eq. 23), sweep grid, setup
 │   ├── exact_diffusion.py  # exact diffusion (Yuan 2019 Alg. 1) on the dual: bus actor (= consensus's), sweep grid, setup
+│   ├── fdgdm.py  # FDGDM (Bai 2022): bus actor (diffusion's QPs), bridged peers, start split, setup
 │   └── dummy.py      # dummy merit-order algorithm (test fixture), setup
 ├── tune.py       # esb-tune: parameter sweep for one algorithm × network × topology
 ├── compare.py    # esb-compare: cost gap of every run vs. its central run

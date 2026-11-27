@@ -157,9 +157,10 @@ class BusActor(DiffusionActor):
         elif trace is not None:
             trace.add_fixed(-self.load, self.fixed_cost)
 
-    def _build(self, steps: int) -> None:
+    def _build(self, steps: int, held: np.ndarray | None = None) -> None:
         """The projection QP (min ‖w − Σu‖², w in q) and the dispatch QP (min cost, Σu = w̄ as
-        the right-hand side), both over the units' bounds and the storage P3 set."""
+        the right-hand side), both over the units' bounds and the storage P3 set. *held*: hours
+        whose bus total the projection keeps at 0 (FDGDM's surplus hours, D-269)."""
         cost, supply, cons, var = 0, 0, [], {}
         for cid, c in self.units.items():
             if c.kind == STORAGE:
@@ -177,8 +178,15 @@ class BusActor(DiffusionActor):
         # projection at w = 0: the w-dependent part −2wᵀΣu is added to q per solve. Also
         # without storage not np.clip: w̄ exactly on a limit makes the balance dual (λ)
         # non-unique (audit 2026-11-24: λ̄ −1424 instead of 50 €/MWh at w = 0 on the toy coal bus)
+        hold = (
+            []
+            if held is None or not held.any()
+            else [supply[np.flatnonzero(held)] == 0]
+        )
         self._proj = QP(
-            cp.Problem(cp.Minimize(cp.sum_squares(supply)), cons), self.aid, almost=True
+            cp.Problem(cp.Minimize(cp.sum_squares(supply)), cons + hold),
+            self.aid,
+            almost=True,
         )
         self._w_bar = cp.Parameter(steps, value=np.zeros(steps))
         self._disp = QP(
@@ -206,26 +214,33 @@ class BusActor(DiffusionActor):
             for cid, cols in self._cols[qp]
         }
 
-    def _dispatch(self, w: np.ndarray):
-        """(schedules, λ, w̄): the exact dispatch of the producible total w̄ closest to w."""
+    def _project(self, w: np.ndarray) -> np.ndarray:
+        """w̄: the producible bus total closest to w (projection QP)."""
         steps = len(w)
         q = self._proj.q0.copy()
         for _, cols in self._cols[self._proj]:
             for i, sign in cols:
                 q[i : i + steps] -= sign * 2 * w
+        return sum(self._schedules(self._proj, self._proj.solve(q), steps).values())
+
+    def _dispatch_at(self, w_bar: np.ndarray):
+        """(schedules, λ): the exact dispatch of the producible total w̄ (dispatch QP)."""
+        b = self._disp.b_for({self._w_bar.id: w_bar})
+        x = self._disp.solve(self._disp.q0, b=b)
+        lam = -self._disp.z[self._rows] * self._coef
+        return self._schedules(self._disp, x, len(w_bar)), lam
+
+    def _dispatch(self, w: np.ndarray):
+        """(schedules, λ, w̄): the exact dispatch of the producible total w̄ closest to w."""
         try:
-            w_bar = sum(
-                self._schedules(self._proj, self._proj.solve(q), steps).values()
-            )
-            b = self._disp.b_for({self._w_bar.id: w_bar})
-            x = self._disp.solve(self._disp.q0, b=b)
+            w_bar = self._project(w)
+            p, lam = self._dispatch_at(w_bar)
         except (
             RuntimeError
         ):  # the solver gives up at extreme w (e.g. a too large μ): a divergence
             self.diverged = True
             raise
-        lam = -self._disp.z[self._rows] * self._coef
-        return self._schedules(self._disp, x, steps), lam, w_bar
+        return p, lam, w_bar
 
     def measure(self) -> np.ndarray:
         return self.load
