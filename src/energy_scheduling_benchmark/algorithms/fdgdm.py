@@ -78,8 +78,22 @@ class BusActor(FDGDMActor):
         # 2026-11-27 D-274: eq. (24)'s ε = 0.01 on the paper's 45 kW box, relative to the bus
         self.eps = eps_ratio * sum(c.params["p_nom"] for c in units)
         self.held = np.zeros(steps, dtype=bool)
-        # an interior point of the producible set: thermal units at half output, storage idle
-        self._inner = 0.5 * self.share()[1]
+        storage = [c for c in units if c.kind == STORAGE]
+        # an interior point of the producible set: thermal units at half output, storage charging
+        # at 1 % of p_nom — idle sits on the edge E_T ≥ E_0, where a storage-only bus got
+        # ~230 €/MWh instead of 0 (2026-11-27 D-277, review fix 1)
+        self._inner = 0.5 * self.share()[1] - sum(
+            0.01 * c.params["p_nom"] for c in storage
+        )
+        # D-277 (review fix 3): without storage the bus totals are a box per hour, eq. (16) a clip
+        self._box = (
+            None
+            if storage
+            else [
+                sum((getattr(c, b) for c in units), np.zeros(steps))
+                for b in ("p_min", "p_max")
+            ]
+        )
         self._last = None  # (x̄, λ, schedules) of the last projection
 
     @property
@@ -96,15 +110,21 @@ class BusActor(FDGDMActor):
     def start(self, data: np.ndarray) -> np.ndarray:
         self.held = data[1] > 0.5
         if self.bus.units and self.held.any():
-            self.bus._build(self.steps, self.held)
             self._inner[self.held] = 0.0
+            if self._box is None:
+                self.bus._build(self.steps, self.held)
+            else:
+                self._box = [np.where(self.held, 0.0, b) for b in self._box]
         return data[0]
 
     def project(self, x: np.ndarray) -> np.ndarray:
         if not self.bus.units:
             return np.zeros(self.steps)
         try:
-            x_bar = self.bus._project(x)  # eq. (16) on the bus total (D-270)
+            # eq. (16) on the bus total (D-270)
+            x_bar = (
+                self.bus._project(x) if self._box is None else np.clip(x, *self._box)
+            )
             # ∇F at x̄ = the marginal cost from inside, as Bai's 2αP + β at a clipped P: on the
             # set's edge the dispatch QP's balance dual is not unique and grows with the distance
             # of x (toy coal bus: 601 instead of 61 €/MWh at x = 200 MW), so λ is taken a factor

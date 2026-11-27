@@ -10,6 +10,7 @@ import pytest
 from mango_energy_environments import (
     LOAD,
     RENEWABLE,
+    STORAGE,
     THERMAL,
     Component,
     Network,
@@ -17,6 +18,7 @@ from mango_energy_environments import (
 )
 
 from energy_scheduling_benchmark.algorithms import fdgdm
+from energy_scheduling_benchmark.outputs import IterationTrace
 from energy_scheduling_benchmark.run import main
 
 
@@ -43,6 +45,35 @@ def test_split_meets_the_residual_load_and_holds_surplus_hours():
     np.testing.assert_allclose(starts["a"], [[11.25, 0.0], [0.0, 1.0]])
     np.testing.assert_allclose(starts["b"], [[3.75, 0.0], [0.0, 1.0]])
     np.testing.assert_allclose(starts["r"], [[0.0, 0.0], [0.0, 1.0]])
+
+
+class _Battery:
+    """observe() of a bus with one battery only (ageing c₁ on discharge, band c₂, P3)."""
+
+    def observe(self, aid, what, cid=None):
+        if what == "components":
+            return ["bat"]
+        if what == "statics":
+            return {
+                "kind": STORAGE,
+                "bus": "s",
+                "cost": (11.0, 0.025),
+                "p_nom": 20.0,
+                "max_hours": 2.0,
+                "efficiency_store": 0.9,
+                "efficiency_dispatch": 0.9,
+                "state_of_charge_initial": 20.0,
+            }
+        return {"p_min": np.full(24, -20.0), "p_max": np.full(24, 20.0)}[what]
+
+
+def test_storage_only_bus_prices_from_inside():
+    # review 2026-11-27 (D-276): idle sits on the edge E_T ≥ E_0; asked to discharge all day, a
+    # storage-only bus answered ~230 €/MWh — from inside its marginal cost is ~0 (c₁ on discharge)
+    actor = fdgdm.BusActor(_Battery(), "s", 24, 2.2e-4, IterationTrace(1, lambda: 0.0))
+    x_bar = actor.project(np.full(24, 5.0))
+    assert np.abs(x_bar).max() < 1e-3  # a day of net discharge is not producible
+    assert np.abs(actor.gradient(x_bar)).max() < 1.0
 
 
 def _chain(tmp_path) -> str:
@@ -79,6 +110,14 @@ def test_chain_reaches_central(tmp_path, topology):
     assert run["imbalance"]["shortfall_mwh"] < 0.01
     # the held hour's surplus goes to the grid exchange, as central's (Bai's PCC, D-269)
     assert run["imbalance"]["surplus_mwh"] == pytest.approx(3.0, abs=1e-3)
+
+
+def test_untuned_algorithm_takes_the_paper_route_silently(tmp_path, capsys):
+    # D-275: nothing to tune, so no "no tuned set" warning on every run (review 2026-11-27)
+    common = ["--network", _chain(tmp_path), "--hours", "3", "--topology", "complete"]
+    main(["--algorithm", "fdgdm", *common, "--out", str(tmp_path)])
+    assert "warning" not in capsys.readouterr().err
+    assert len(list(tmp_path.glob("chain/fdgdm/complete_*_paper"))) == 1
 
 
 def test_toy_clipping_creates_power(tmp_path):
