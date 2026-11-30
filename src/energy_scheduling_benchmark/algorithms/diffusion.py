@@ -10,7 +10,8 @@ cheapest way to produce w from its units and storage (P3, D-220) with the paper'
 
     ∇F(w) = λ(w̄) + 2ηα(w − w̄),   w̄ = the bus total closest to w it can produce,
 
-λ(w̄) = the marginal cost of the exact dispatch Σu = w̄ — two cached QPs per bus (a projection and
+λ(w̄) = the marginal cost of the exact dispatch Σu = w̄, taken from inside the producible set (a
+share INWARD towards an interior point, D-278) — two cached QPs per bus (a projection and
 the dispatch; w only enters a linear term / right-hand side). Inside the limits w̄ = w and the
 penalty is 0, as eq. (23). The schedule is the dispatch at the bus's own entry of its final
 estimate w_i,k[i] (Fig. 10, D-227). Buses without dispatchable units only combine (§III-B).
@@ -60,6 +61,10 @@ SWEEP_MU_IS = (0.0, 0.5)
 SWEEP_RUN = {}
 #: esb-tune notes the best per penalty
 VARIANT = "penalty"
+#: 2026-11-30 D-278 (= S8c D-276/D-277): λ is taken this share of the way from w̄ towards an
+#: interior point — on the producible set's edge the dispatch QP's balance dual is not unique
+#: (toy: −0.06 instead of 50 €/MWh below the coal bus) and the QP failed there on surplus days
+INWARD = 1e-6
 #: stop reason of a run whose information sharing never converged (no dispatch, D-232)
 IS_NOT_CONVERGED = "is_not_converged"
 
@@ -180,6 +185,12 @@ class BusActor(DiffusionActor):
         self._proj = QP(
             cp.Problem(cp.Minimize(cp.sum_squares(supply)), cons), self.aid, almost=True
         )
+        # interior point (D-278): thermal units mid-band, storage charging at 1 % of p_nom (idle
+        # sits on the edge E_T ≥ E_0, D-277)
+        self._inner = np.zeros(steps) + sum(
+            -0.01 * c.params["p_nom"] if c.kind == STORAGE else (c.p_min + c.p_max) / 2
+            for c in self.units.values()
+        )
         self._w_bar = cp.Parameter(steps, value=np.zeros(steps))
         self._disp = QP(
             cp.Problem(cp.Minimize(cost), [supply == self._w_bar, *cons]),
@@ -217,7 +228,8 @@ class BusActor(DiffusionActor):
             w_bar = sum(
                 self._schedules(self._proj, self._proj.solve(q), steps).values()
             )
-            b = self._disp.b_for({self._w_bar.id: w_bar})
+            inside = w_bar + INWARD * (self._inner - w_bar)  # D-278
+            b = self._disp.b_for({self._w_bar.id: inside})
             x = self._disp.solve(self._disp.q0, b=b)
         except (
             RuntimeError

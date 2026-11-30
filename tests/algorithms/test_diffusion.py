@@ -67,6 +67,12 @@ def test_gradient_is_the_marginal_cost_inside_and_penalised_outside():
     coal = diffusion.BusActor(_Observe(net, "bus1"), "bus1", len(net.time_index), 10.0)
     _, lam_min, _ = coal._dispatch(np.zeros(len(net.time_index)))
     np.testing.assert_allclose(lam_min, net.components["coal"].cost[0], rtol=1e-4)
+    # outside, λ is taken from inside too (D-278): below → c₁ (was −0.06), above → c₁ + 2c₂·p_max
+    c1, c2 = net.components["coal"].cost
+    _, lam_below, _ = coal._dispatch(np.full(len(net.time_index), -50.0))
+    _, lam_above, _ = coal._dispatch(np.full(len(net.time_index), 200.0))
+    np.testing.assert_allclose(lam_below, c1, rtol=1e-4)
+    np.testing.assert_allclose(lam_above, c1 + 2 * c2 * 60.0, rtol=1e-4)
 
 
 def test_ring_reaches_central(tmp_path):
