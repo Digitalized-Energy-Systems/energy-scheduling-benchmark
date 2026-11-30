@@ -24,7 +24,8 @@ of experiments over a relatively large search space" picks the final one): an al
 ``PILOT_KEY`` (diffusion, exact diffusion) first runs ``sweep_grid(..., pilot=True)`` — its step
 over four decades — for ``--pilot-iter`` iterations on the first window; a run is stable when it
 uses that budget and its imbalance has not grown (``stable``). Per variant the largest step up to
-which every pilot value is stable (``pilot_top``) tops the final grid
+which every pilot value from the smallest stable one on is stable (``pilot_top``; smaller steps that
+read unstable are only slow, D-279) tops the final grid
 (``sweep_grid(..., top=...)``). Pilot runs: ``pilot_<i>/`` + ``pilot.csv``; their budget is in the
 note and ``sweep.json`` (Sivaprasad et al. 2020: report the tuning effort). Every note flags a
 winner on the edge of its variant's grid (Choi et al. 2019 App. E, D-262).
@@ -126,8 +127,8 @@ def stable(meta: dict, trace: pd.DataFrame | None) -> bool | None:
 
 def pilot_top(runs: list[tuple]) -> dict:
     """``[(variant, step, stable)]`` → variant → the largest step up to which every pilot step
-    is stable (a step tried in several candidates counts as stable only if all are); the
-    smallest step if none is (D-261). Runs without information (``None``) are left out; a variant
+    from the smallest stable one on is stable (a step tried in several candidates counts as
+    stable only if all are); the smallest step if none is (D-261). Runs without information (``None``) are left out; a variant
     with none at all gets no top, its grid stays bound-scaled (D-266)."""
     top = {}
     for variant in {v for v, _, good in runs if good is not None}:
@@ -136,8 +137,12 @@ def pilot_top(runs: list[tuple]) -> dict:
             if v == variant and good is not None:
                 ok[x] = ok.get(x, True) and good
         steps = sorted(ok)
-        top[variant] = steps[0]
-        for x in steps:
+        # 2026-11-30 D-279: unstable steps below the first stable one are slow, not unstable — their
+        # imbalance had not yet fallen within the budget (pypsa_eur_germany_100: the cap at the
+        # smallest step gave exact diffusion −99.9 %)
+        first = next((i for i, x in enumerate(steps) if ok[x]), 0)
+        top[variant] = steps[first]
+        for x in steps[first:]:
             if not ok[x]:
                 break
             top[variant] = x
