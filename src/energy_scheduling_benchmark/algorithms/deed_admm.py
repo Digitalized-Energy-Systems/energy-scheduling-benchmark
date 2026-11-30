@@ -1,7 +1,7 @@
 """DEED-ADMM for economic dispatch: the bus participant, its parameters and the benchmark wiring
 (``setup``; algorithm interface: :mod:`.algorithms`).
 
-Plan: ``docs/deed-admm-plan.md`` (S6b). The generic algorithm is DRO's ``DEEDADMMAlgorithm``
+Design: ``docs/design.md`` §2.3 (S6b). The generic algorithm is DRO's ``DEEDADMMAlgorithm``
 (Zhu et al. 2025, Algorithm 1 lines 3–4, 12–13); here each bus agent is one energy hub and runs
 lines 5–11 and 14 (:class:`BusParticipant`), reduced to electricity (Q-Z1 A): x = its dispatchable
 units, y = its draw from the network, z = (charge, discharge) per storage + a surplus sink (Q-Z2 A),

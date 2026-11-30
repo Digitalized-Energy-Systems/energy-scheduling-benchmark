@@ -19,7 +19,7 @@ GRID_IMPORT_PRICE = 4000.0
 def predispatched(kind: str, c1: float) -> bool:
     """Runs at its available power p_max before any algorithm: renewables and free thermal units
     (marginal cost 0 → always first; KH12 eq. 27 / HKW15 §II must-take). Decided 2026-11-10
-    (supervisor meeting, `docs/renewables-predispatch-plan.md` D1): no curtailment — a surplus is
+    (supervisor meeting, `docs/design.md` §1.1 D1): no curtailment — a surplus is
     exported by the grid exchange or reported."""
     return kind == RENEWABLE or (kind == THERMAL and c1 <= 0)
 

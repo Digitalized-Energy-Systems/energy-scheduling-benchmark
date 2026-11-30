@@ -59,7 +59,7 @@ NETWORKS = {
 #: at full output. ``k = 0`` is the linear cost model.
 QUADRATIC_K = 0.11
 #: Curvature band (€/MWh) for **storage only**: c₂ = band/(2·p_nom), so its marginal cost rises by
-#: the band from zero to full output (decision 2026-11-04, `docs/consensus-plan.md` Q2; since
+#: the band from zero to full output (decision 2026-11-04, `docs/design.md` §2.1 Q2; since
 #: 2026-11-10 only storage — renewables and free thermal units are pre-dispatched, S1, and keep
 #: c₂ = 0). Why: price-responding algorithms (consensus + innovations, Kar & Hug 2012 / Hug, Kar &
 #: Wu 2015) need a strictly convex cost — with c₂ = 0 the answer to a price is all-or-nothing and
@@ -70,7 +70,7 @@ QUADRATIC_K = 0.11
 CURVATURE_BAND = 1.0
 BAND_KINDS = (STORAGE,)
 #: Storage ageing cost c₁ (€/MWh **discharged**) per carrier (decision 2026-11-10, S2,
-#: `docs/storage-cost-plan.md`). Battery: Xu, Zhao, Zheng, Litvinov & Kirschen 2018, "Factoring
+#: `docs/design.md` §1.2). Battery: Xu, Zhao, Zheng, Litvinov & Kirschen 2018, "Factoring
 #: the Cycle Aging Cost of Batteries Participating in Electricity Markets", IEEE TPWRS 33(2),
 #: eq. 5 with one segment: c = R·Φ(1)/η_dis — ageing only on discharge, R = cell replacement
 #: cost, Φ(1) = 1/N (life loss of one full cycle). Values from the Danish Energy Agency, "Technology

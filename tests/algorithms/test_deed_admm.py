@@ -1,4 +1,4 @@
-"""DEED-ADMM (S6b, docs/deed-admm-plan.md) against central dispatch."""
+"""DEED-ADMM (S6b, docs/design.md §2.3) against central dispatch."""
 
 import json
 

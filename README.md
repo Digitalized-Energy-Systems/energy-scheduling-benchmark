@@ -136,7 +136,7 @@ hour, central only, expected 0). Distributed runs also write `trace.csv`: one ro
 iterations past the last row. With `--trace` also
 `mango_trace.jsonl` and its HTML viewer `mango_trace.html`.
 
-**Renewables are pre-dispatched** (decided 2026-11-10, `../docs/renewables-predispatch-plan.md`):
+**Renewables are pre-dispatched** (decided 2026-11-10, `../docs/design.md` §1.1):
 renewables and thermal units with c₁ ≤ 0 run at their available power p_max; every algorithm
 (central included) only dispatches thermal units and storage against the residual load (each bus
 agent: its own load minus its own renewables). Renewables are never curtailed: a surplus is
@@ -150,9 +150,9 @@ algorithm returns at once with `stop_reason = "renewables_cover"`.
 | `--algorithm` | what | parameters |
 |---|---|---|
 | `central` | the reference optimum (cvxpy, no agents) | none |
-| `consensus` | consensus + innovations, Kar & Hug 2012 / Hug, Kar & Wu 2015 (plan `../docs/consensus-plan.md`, deviations `../docs/deviations.md`) | `[consensus]` in `resources/tuned_parameters.toml`: step sizes, tolerances, `max_iter`, `agent_scale` |
-| `admm` | exchange ADMM, Boyd et al. 2011 §7.3.2 with the surplus Σx ≥ 0 (plan `../docs/admm-exchange-plan.md`, deviations E1–E6) | `[admm]`: ρ, adaptive ρ (μ, τ), stop tolerances `eps_abs` / `eps_rel`, `max_iter` |
-| `deed_admm` | DEED-ADMM, Zhu et al. 2025 Algorithm 1, reduced to electricity: peers on the topology exchange (λ, ξ), each bus solves its units / storage / surplus sink (plan `../docs/deed-admm-plan.md`, deviations Z1–Z9) | `[deed_admm]`: β (W = I − βL), γ, stop tolerances `eps_abs` / `eps_rel`, `max_iter` |
+| `consensus` | consensus + innovations, Kar & Hug 2012 / Hug, Kar & Wu 2015 (design `../docs/design.md` §2.1, deviations `../docs/deviations.md`) | `[consensus]` in `resources/tuned_parameters.toml`: step sizes, tolerances, `max_iter`, `agent_scale` |
+| `admm` | exchange ADMM, Boyd et al. 2011 §7.3.2 with the surplus Σx ≥ 0 (design `../docs/design.md` §2.2, deviations E1–E6) | `[admm]`: ρ, adaptive ρ (μ, τ), stop tolerances `eps_abs` / `eps_rel`, `max_iter` |
+| `deed_admm` | DEED-ADMM, Zhu et al. 2025 Algorithm 1, reduced to electricity: peers on the topology exchange (λ, ξ), each bus solves its units / storage / surplus sink (design `../docs/design.md` §2.3, deviations Z1–Z9) | `[deed_admm]`: β (W = I − βL), γ, stop tolerances `eps_abs` / `eps_rel`, `max_iter` |
 | `diffusion` | diffusion, de Azevedo et al. 2017: every bus holds an estimate of all buses' outputs (combine-then-adapt + the eq. 21 nudge), the net demand by information sharing alongside; a bus's gradient = the marginal cost of its exact local dispatch (taken from just inside what it can produce, D-278) + the eq. 23 penalty outside it; no stop rule; a run whose information sharing never converged ends `stop_reason = "is_not_converged"` (plan `../docs/diffusion-plan.md`, deviations AZ1–AZ11) | `[diffusion]`: μ, μ_IS, penalty ηα, `eps_is`, `max_iter` (defaults are placeholders: the paper gives none) |
 | `exact_diffusion` | exact diffusion, Yuan et al. 2019 Algorithm 1 (adapt → correct → combine with Ā = (I + A)/2) on the economic-dispatch dual: every bus holds a price vector λ, its gradient = its units' answer to λ − its net load (the same price response as consensus's bus actor, its own copy, D-280); Hastings weights = diffusion's, one μ, λ⁰ = 0, no stop rule (plan `../docs/exact-diffusion-plan.md`, deviations XD1–XD7) | `[exact_diffusion]`: μ, `max_iter` (the μ default is a placeholder: Yuan gives none) |
 | `fdgdm` | FDGDM, Bai et al. 2022 (eq. 9 step with the eq. 15 weights from degree × curvature bound, eq. 16 projection, eq. 24 stop): every bus with dispatchable units holds its total per hour, ∇F = its exact local dispatch's marginal cost (diffusion's bus QPs); buses without units only relay (FDGDM neighbours bridged through them); the leader splits the residual load by thermal capacity, surplus hours held at 0 (plan `../docs/fdgdm-plan.md`, deviations FD1–FD7) | `[fdgdm]`: `eps_ratio` (eq. 24's 0.01/45), `max_iter`; nothing to tune (D-275) |
@@ -177,7 +177,7 @@ diffusion: 8 μ = g / L_eff, L_eff = max(stiffest bus curvature, 2ηα), × ηα
 D-224, D-260; exact_diffusion: 32 μ = g / the largest bus sensitivity, g log 0.01…1.9, D-254) on
 the same budget for every algorithm (`--max-iter`, default 10 000 = the runs', D-198) with the
 algorithm's own stop rule off (D-196); a consensus sweep run ends as `diverged` once |λ| > 4000 €/MWh.
-The winner follows the literature (plan S4d, `../docs/tuning-selection-plan.md`, D-194–D-199;
+The winner follows the literature (S4d, `../docs/design.md` §3.1, D-194–D-199;
 Beiranvand et al. 2017, Deb 2000): a window is *solved* once |gap| ≤ 1e-3 and imbalance/demand ≤ 1e-3
 hold to the end of the run (from `trace.csv`), a candidate counts with its worst window; tier 1 the
 solved candidate with the fewest iterations, tier 2 (none solved) the smallest |gap| among those with

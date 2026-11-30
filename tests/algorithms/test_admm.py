@@ -1,4 +1,4 @@
-"""Exchange ADMM (S6a, docs/admm-exchange-plan.md) against central dispatch."""
+"""Exchange ADMM (S6a, docs/design.md §2.2) against central dispatch."""
 
 import json
 

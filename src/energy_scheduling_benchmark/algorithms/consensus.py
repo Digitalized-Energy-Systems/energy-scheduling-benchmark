@@ -1,7 +1,7 @@
 """Consensus + innovations for economic dispatch: the bus actor, its step parameters and the
 benchmark wiring (``setup``; algorithm interface: :mod:`.algorithms`, audit 2026-11-12 Q-A4).
 
-Plan: ``docs/consensus-plan.md`` (§7 I1–I10). The generic algorithm is DRO's
+Design: ``docs/design.md`` §2.1 (I1–I10). The generic algorithm is DRO's
 ``ConsensusInnovationsAlgorithm``; here each bus agent answers a price vector λ (€/MWh per hour)
 with the cheapest schedule of every unit at its bus (HKW15 eq. 19/29) and reports its innovation
 = Σ unit injections − its own net load (KH12 eq. 24, HKW15 eq. 28). Net load = load − the bus's

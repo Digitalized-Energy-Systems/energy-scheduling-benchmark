@@ -1,7 +1,7 @@
 """Exchange ADMM for economic dispatch: the bus participant, its parameters and the benchmark
 wiring (``setup``; algorithm interface: :mod:`.algorithms`).
 
-Plan: ``docs/admm-exchange-plan.md`` (S6a). The generic algorithm is DRO's exchange ADMM
+Design: ``docs/design.md`` §2.2 (S6a). The generic algorithm is DRO's exchange ADMM
 (Boyd et al. 2011 §7.3.2, ``create_exchange_admm_coordinator``) with the surplus slack
 Σ x_i ≥ 0 (Q-E1, D-117) on the leader (first bus agent); every bus agent answers the coordinator's
 correction v with its net injection x_i = Σ unit injections − its net load (load − its

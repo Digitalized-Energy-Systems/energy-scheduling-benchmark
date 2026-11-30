@@ -6,7 +6,7 @@ One cvxpy model over the whole window: units within p_min … p_max at c₁p + c
 islanded, a free surplus variable takes what nobody can absorb (reported, not curtailed; S1 plan
 D6). No tie-break terms (Q-C4). Charging and discharging in the same hour is never optimal with the
 ageing cost on discharge and η < 1 (Zhu et al. 2025 Thm 1; Xu et al. 2018 §IV), so it is only
-checked and reported, not forbidden by binaries (S2, `docs/storage-cost-plan.md` Q-S4). HiGHS solves the LP, Clarabel the QP (HiGHS' QP
+checked and reported, not forbidden by binaries (S2, `docs/design.md` §1.2 Q-S4). HiGHS solves the LP, Clarabel the QP (HiGHS' QP
 fails or stalls on PyPSA-Eur networks).
 """
 

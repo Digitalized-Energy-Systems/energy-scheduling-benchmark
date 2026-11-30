@@ -1,7 +1,7 @@
 """esb-tune: sweep an algorithm's parameters for one network × topology (plan §7 I15–I19; audit
 2026-11-12 Q-A1).
 
-Selection by the literature (plan S4d, ``docs/tuning-selection-plan.md``, D-194–D-199;
+Selection by the literature (S4d, ``docs/design.md`` §3.1, D-194–D-199;
 Beiranvand et al. 2017 §4.3–4.4, Deb 2000): runs central once per window, then every candidate
 of the algorithm's ``sweep_grid`` on each window with the same budget for every algorithm
 (``--max-iter``, default ``BUDGET`` = 10 000, D-198) and the algorithm's ``SWEEP_RUN`` settings
