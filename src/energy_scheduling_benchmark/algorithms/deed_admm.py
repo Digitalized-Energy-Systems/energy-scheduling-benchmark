@@ -10,12 +10,13 @@ coupling Σ_units x − y, A y + B z = d with d = load − its pre-dispatched un
 
 from __future__ import annotations
 
+import networkx as nx
 import numpy as np
 import scipy.linalg as la
 from distributed_resource_optimization import (
-    ConsensusCoordinator,
     DEEDADMMAlgorithm,
     DEEDParticipant,
+    PeerCoordinator,
 )
 from distributed_resource_optimization.carrier.mango_carrier import (
     CoordinatorRole,
@@ -26,8 +27,7 @@ from mango_energy_environments import LOAD, STORAGE, THERMAL, Component, Network
 from ..outputs import IterationTrace, Outcome
 from ..problem import storage
 from ..problem.rules import predispatched
-from ..world import leader, longest_hops, settle_s
-from .consensus import laplacian_max
+from ..world import leader, longest_hops, settle_s, topology_graph
 
 #: esb-tune grid (2026-11-17 D-177; 32 candidates as D-136): β = g/λ_max(L) of the bus topology
 #: (Q-Z3 A; every g < 2 keeps Assumption 1) × 8 γ log-spaced ×10^±3 around the median 2c₂ of
@@ -47,7 +47,8 @@ def sweep_grid(
     network: Network, full: Network, topology: str
 ) -> tuple[list[dict], str]:
     """esb-tune candidates (β, γ) and a note on the grid's scaling."""
-    lmax = laplacian_max(network, topology)
+    # 2026-11-30 D-280: own λ_max(L), no import from consensus; 1 for one bus (spectrum 0)
+    lmax = float(nx.laplacian_spectrum(topology_graph(network, topology)).max()) or 1.0
     curv = [
         2 * c.cost[1]
         for c in network.components.values()
@@ -259,7 +260,7 @@ def setup(params: dict, network: Network, full: Network, args):
         aids = [a.aid for a in buses]
         # lossy links (S5, Q-Z6 A = consensus C8): round k ends at t0 + (k+1)·2·delay_s
         lossy = args.loss_rate > 0
-        coordinator = ConsensusCoordinator(
+        coordinator = PeerCoordinator(
             [a.addr for a in buses],
             np.zeros(steps_n),  # λ_0 = 0 (Q-E4 A)
             settle_s=settle_s(routes, aids, host.aid, delay_s),

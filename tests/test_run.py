@@ -180,14 +180,14 @@ def test_renewables_cover_every_hour_needs_no_dispatch(tmp_path):
 def test_control_messages_are_never_lost():
     from distributed_resource_optimization.algorithm.firstorder.consensus.innovations import (
         ConsensusMessage,
-        ConsensusReport,
     )
+    from distributed_resource_optimization.algorithm.peer import PeerReport
     from mango.simulation.communication import MessagePackage
 
     from energy_scheduling_benchmark.world import CountingCommunication
 
     sim = CountingCommunication(loss_percent=1.0, default_delay_s=0.01)
-    report = ConsensusReport("a", True, 1)
+    report = PeerReport("a", True, 1)
     packages = [
         MessagePackage("a", "b", 0.0, (ConsensusMessage(np.zeros(1), 1), {})),
         MessagePackage("a", "b", 0.0, (report, {})),

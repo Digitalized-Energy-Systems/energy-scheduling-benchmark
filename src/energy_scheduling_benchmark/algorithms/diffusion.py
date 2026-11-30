@@ -23,9 +23,9 @@ import cvxpy as cp
 import networkx as nx
 import numpy as np
 from distributed_resource_optimization import (
-    ConsensusCoordinator,
     DiffusionActor,
     DiffusionAlgorithm,
+    PeerCoordinator,
 )
 from distributed_resource_optimization.carrier.mango_carrier import (
     CoordinatorRole,
@@ -162,10 +162,9 @@ class BusActor(DiffusionActor):
         elif trace is not None:
             trace.add_fixed(-self.load, self.fixed_cost)
 
-    def _build(self, steps: int, held: np.ndarray | None = None) -> None:
+    def _build(self, steps: int) -> None:
         """The projection QP (min ‖w − Σu‖², w in q) and the dispatch QP (min cost, Σu = w̄ as
-        the right-hand side), both over the units' bounds and the storage P3 set. *held*: hours
-        whose bus total the projection keeps at 0 (FDGDM's surplus hours, D-269)."""
+        the right-hand side), both over the units' bounds and the storage P3 set."""
         cost, supply, cons, var = 0, 0, [], {}
         for cid, c in self.units.items():
             if c.kind == STORAGE:
@@ -183,13 +182,8 @@ class BusActor(DiffusionActor):
         # projection at w = 0: the w-dependent part −2wᵀΣu is added to q per solve. Also
         # without storage not np.clip: w̄ exactly on a limit makes the balance dual (λ)
         # non-unique (audit 2026-11-24: λ̄ −1424 instead of 50 €/MWh at w = 0 on the toy coal bus)
-        hold = (
-            []
-            if held is None or not held.any()
-            else [supply[np.flatnonzero(held)] == 0]
-        )
         self._proj = QP(
-            cp.Problem(cp.Minimize(cp.sum_squares(supply)), cons + hold),
+            cp.Problem(cp.Minimize(cp.sum_squares(supply)), cons),
             self.aid,
             almost=True,
         )
@@ -312,7 +306,7 @@ def setup(params: dict, network: Network, full: Network, args):
         lossy = (
             args.loss_rate > 0
         )  # round deadline t0 + (k+1)·2·delay_s (as consensus C8)
-        coordinator = ConsensusCoordinator(
+        coordinator = PeerCoordinator(
             [a.addr for a in buses],
             (),  # no λ: the periods are the measurement's (D-238)
             start_latency=longest_hops(routes, aids, host.aid) * delay_s
