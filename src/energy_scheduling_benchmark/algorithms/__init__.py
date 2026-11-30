@@ -12,7 +12,7 @@ a world.
 """
 
 # 2026-11-17 D-145: algorithms in their own subpackage, the registry moved here from run.py
-from . import admm, consensus, deed_admm, diffusion, dummy, exact_diffusion
+from . import admm, consensus, deed_admm, diffusion, dummy, exact_diffusion, fdgdm
 
 #: name → algorithm module (None: central dispatch, no world). Add a new algorithm here.
 ALGORITHMS = {
@@ -22,5 +22,6 @@ ALGORITHMS = {
     "deed_admm": deed_admm,
     "diffusion": diffusion,
     "exact_diffusion": exact_diffusion,
+    "fdgdm": fdgdm,
     "dummy": dummy,
-}  # deed_admm: S6b; diffusion: S8a; exact_diffusion: S8b
+}  # deed_admm: S6b; diffusion: S8a; exact_diffusion: S8b; fdgdm: S8c

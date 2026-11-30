@@ -110,9 +110,10 @@ def _parameters(args, network_name: str) -> tuple[dict, str]:
     if bad := [kv for kv in args.set if "=" not in kv]:
         raise SystemExit(f"--set needs KEY=VALUE, got {bad}")
     overrides = {k: _value(v) for k, v in (kv.split("=", 1) for kv in args.set)}
-    params = parameters(
-        args.algorithm, network_name, args.topology, args.tuning, overrides
-    )
+    # 2026-11-27 D-277: nothing to tune (no sweep_grid, fdgdm D-275) → the paper route, no warning
+    tunable = hasattr(ALGORITHMS[args.algorithm], "sweep_grid")
+    tuning = args.tuning or (None if tunable else "paper")
+    params = parameters(args.algorithm, network_name, args.topology, tuning, overrides)
     variant = params["tuning"]
     if args.set:
         digest = hashlib.sha1(" ".join(sorted(args.set)).encode()).hexdigest()
