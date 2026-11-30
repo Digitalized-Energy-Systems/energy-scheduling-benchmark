@@ -153,7 +153,7 @@ algorithm returns at once with `stop_reason = "renewables_cover"`.
 | `consensus` | consensus + innovations, Kar & Hug 2012 / Hug, Kar & Wu 2015 (plan `../docs/consensus-plan.md`, deviations `../docs/deviations.md`) | `[consensus]` in `resources/tuned_parameters.toml`: step sizes, tolerances, `max_iter`, `agent_scale` |
 | `admm` | exchange ADMM, Boyd et al. 2011 §7.3.2 with the surplus Σx ≥ 0 (plan `../docs/admm-exchange-plan.md`, deviations E1–E6) | `[admm]`: ρ, adaptive ρ (μ, τ), stop tolerances `eps_abs` / `eps_rel`, `max_iter` |
 | `deed_admm` | DEED-ADMM, Zhu et al. 2025 Algorithm 1, reduced to electricity: peers on the topology exchange (λ, ξ), each bus solves its units / storage / surplus sink (plan `../docs/deed-admm-plan.md`, deviations Z1–Z9) | `[deed_admm]`: β (W = I − βL), γ, stop tolerances `eps_abs` / `eps_rel`, `max_iter` |
-| `diffusion` | diffusion, de Azevedo et al. 2017: every bus holds an estimate of all buses' outputs (combine-then-adapt + the eq. 21 nudge), the net demand by information sharing alongside; a bus's gradient = the marginal cost of its exact local dispatch + the eq. 23 penalty outside what it can produce; no stop rule; a run whose information sharing never converged ends `stop_reason = "is_not_converged"` (plan `../docs/diffusion-plan.md`, deviations AZ1–AZ11) | `[diffusion]`: μ, μ_IS, penalty ηα, `eps_is`, `max_iter` (defaults are placeholders: the paper gives none) |
+| `diffusion` | diffusion, de Azevedo et al. 2017: every bus holds an estimate of all buses' outputs (combine-then-adapt + the eq. 21 nudge), the net demand by information sharing alongside; a bus's gradient = the marginal cost of its exact local dispatch (taken from just inside what it can produce, D-278) + the eq. 23 penalty outside it; no stop rule; a run whose information sharing never converged ends `stop_reason = "is_not_converged"` (plan `../docs/diffusion-plan.md`, deviations AZ1–AZ11) | `[diffusion]`: μ, μ_IS, penalty ηα, `eps_is`, `max_iter` (defaults are placeholders: the paper gives none) |
 | `exact_diffusion` | exact diffusion, Yuan et al. 2019 Algorithm 1 (adapt → correct → combine with Ā = (I + A)/2) on the economic-dispatch dual: every bus holds a price vector λ, its gradient = its units' answer to λ − its net load (the consensus bus actor's innovation); Hastings weights = diffusion's, one μ, λ⁰ = 0, no stop rule (plan `../docs/exact-diffusion-plan.md`, deviations XD1–XD7) | `[exact_diffusion]`: μ, `max_iter` (the μ default is a placeholder: Yuan gives none) |
 | `dummy` | merit order in the leader (first bus agent), a plumbing test | none |
 
@@ -189,8 +189,8 @@ parameter with ≥ 3 values: Choi et al. 2019 App. E, D-262); nothing is written
 **Pilot** (level 2 of plan `../docs/sweep-scale-plan.md`, D-261; Choi et al. 2019 §4): algorithms with
 `PILOT_KEY` (diffusion, exact_diffusion) first run 16 step values over four decades for `--pilot-iter`
 (default 1000) iterations on the first tuning day; a run is stable when it uses that budget and its
-imbalance has not grown. Per variant the largest step up to which every pilot step is stable tops the
-final grid (same shape below it). Pilot runs: `pilot_<i>/` and `pilot.csv` in the sweep folder, the
+imbalance has not grown. Per variant the largest step up to which every pilot step from the smallest stable
+one on is stable (smaller steps that read unstable are only slow, D-279) tops the final grid (same shape below it). Pilot runs: `pilot_<i>/` and `pilot.csv` in the sweep folder, the
 pilot's budget and tops in the note and `sweep.json`; `--no-pilot` keeps the bound-scaled grid. Use `--no-write` for trial sweeps and check
 `git diff resources/tuned_parameters.toml` after a real one.
 
