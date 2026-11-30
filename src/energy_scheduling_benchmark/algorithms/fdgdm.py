@@ -4,7 +4,7 @@ benchmark wiring (``setup``; algorithm interface: :mod:`.algorithms`).
 Plan: ``docs/fdgdm-plan.md`` (S8c, D-267–D-275). The generic algorithm is DRO's
 ``FDGDMAlgorithm`` (eq. 9 with the eq. 15 weights, eq. 16 projection, eq. 24 stop). Here every
 bus with dispatchable units holds x_i = its dispatchable total per hour, F_i = its exact local
-dispatch cost (units + storage P3 over the horizon, S8a's bus QPs), so
+dispatch cost (units + storage P3 over the horizon, its own bus QPs ``_BusQP``), so
 
     ∇F_i(x) = λ(x̄),   x̄ = Π_i(x) = the bus total closest to x it can produce,
 
@@ -17,6 +17,7 @@ PCC). No tuning: eq. (15) fixes every weight. The schedule is the dispatch at th
 
 from __future__ import annotations
 
+import cvxpy as cp
 import networkx as nx
 import numpy as np
 from distributed_resource_optimization import (
@@ -28,11 +29,13 @@ from distributed_resource_optimization.carrier.mango_carrier import (
     CoordinatorRole,
     DistributedOptimizationRole,
 )
-from mango_energy_environments import STORAGE, Network
+from mango_energy_environments import LOAD, STORAGE, Component, Network
 
 from ..outputs import IterationTrace, Outcome
+from ..problem import storage
+from ..problem.qp import QP
+from ..problem.rules import predispatched
 from ..world import leader, longest_hops, settle_s, topology_graph
-from . import diffusion
 
 #: 2026-11-27 D-276: share of the way from x̄ to an interior point at which ∇F is taken (see project)
 INWARD = 1e-6
@@ -64,12 +67,130 @@ def split(shares: dict) -> dict:
     return {p: np.vstack([frac * s[1], held]) for p, s in shares.items()}
 
 
+# 2026-11-30 D-280: FDGDM's own bus QPs (no import from another algorithm): parse the bus, projection QP (eq. 16), dispatch QP (∇F, schedule)
+class _BusQP:
+    """The bus's dispatchable units, its net load and pre-dispatched units, and two cached QPs."""
+
+    def __init__(self, behavior, aid: str, steps: int, trace=None):
+        self.behavior, self.aid, self.trace = behavior, aid, trace
+        self.diverged = False
+        observe = behavior.observe
+        self.load, self.fixed, self.fixed_cost = 0.0, {}, 0.0
+        self.units: dict[str, Component] = {}
+        for cid in observe(aid, "components"):
+            s = observe(aid, "statics", cid)
+            if s["kind"] == LOAD:
+                self.load = self.load + observe(aid, "demand", cid)
+                continue
+            p_min, p_max = observe(aid, "p_min", cid), observe(aid, "p_max", cid)
+            if predispatched(s["kind"], s["cost"][0]):
+                self.fixed[cid] = p_max
+                self.load = self.load - p_max
+                c1, c2 = s["cost"]
+                self.fixed_cost += float(np.sum(c1 * p_max + c2 * p_max**2))
+                continue
+            params = {k: v for k, v in s.items() if k not in ("kind", "bus", "cost")}
+            self.units[cid] = Component(
+                s["kind"], s["bus"], p_min, p_max, s["cost"], params
+            )
+        self.load = np.zeros(steps) + self.load  # a bus without loads: 0 per hour
+        self.p: dict[str, np.ndarray] = {}
+        if self.units:
+            self._build(steps)
+        # a bus without dispatchable units only relays: a constant trace share (as D-237)
+        elif trace is not None:
+            trace.add_fixed(-self.load, self.fixed_cost)
+
+    def _build(self, steps: int, held: np.ndarray | None = None) -> None:
+        """The projection QP (min ‖w − Σu‖², w in q) and the dispatch QP (min cost, Σu = w̄ as
+        the right-hand side), both over the units' bounds and the storage P3 set. *held*: hours
+        whose bus total the projection keeps at 0 (surplus hours, D-269)."""
+        cost, supply, cons, var = 0, 0, [], {}
+        for cid, c in self.units.items():
+            if c.kind == STORAGE:
+                p_c, p_d = cp.Variable(steps), cp.Variable(steps)
+                cons += storage.constraints(c, p_c, p_d)
+                cost += c.cost[0] * cp.sum(p_d) + c.cost[1] * cp.sum_squares(p_d - p_c)
+                supply += p_d - p_c
+                var[cid] = [(p_d, 1.0), (p_c, -1.0)]
+            else:
+                p = cp.Variable(steps)
+                cons += [p >= c.p_min, p <= c.p_max]
+                cost += c.cost[0] * cp.sum(p) + c.cost[1] * cp.sum_squares(p)
+                supply += p
+                var[cid] = [(p, 1.0)]
+        # projection at w = 0: the w-dependent part −2wᵀΣu is added to q per solve. Also
+        # without storage not np.clip: w̄ exactly on a limit makes the balance dual (λ)
+        # non-unique (audit 2026-11-24: λ̄ −1424 instead of 50 €/MWh at w = 0 on the toy coal bus)
+        hold = (
+            []
+            if held is None or not held.any()
+            else [supply[np.flatnonzero(held)] == 0]
+        )
+        self._proj = QP(
+            cp.Problem(cp.Minimize(cp.sum_squares(supply)), cons + hold),
+            self.aid,
+            almost=True,
+        )
+        self._w_bar = cp.Parameter(steps, value=np.zeros(steps))
+        self._disp = QP(
+            cp.Problem(cp.Minimize(cost), [supply == self._w_bar, *cons]),
+            self.aid,
+            almost=True,  # D-233: w̄ sits on the producible set's edge outside the limits
+        )
+        self._cols = {
+            qp: [
+                (cid, [(qp.col[v.id], sign) for v, sign in vs])
+                for cid, vs in var.items()
+            ]
+            for qp in (self._proj, self._disp)
+        }
+        # the balance rows of b (λ = −z·coef there; checked by finite differences)
+        db = self._disp.b_for({self._w_bar.id: np.ones(steps)}) - self._disp.b_for(
+            {self._w_bar.id: np.zeros(steps)}
+        )
+        self._rows = np.nonzero(db)[0]
+        self._coef = db[self._rows]
+
+    def _schedules(self, qp: QP, x: np.ndarray, steps: int) -> dict[str, np.ndarray]:
+        return {
+            cid: sum(sign * x[i : i + steps] for i, sign in cols)
+            for cid, cols in self._cols[qp]
+        }
+
+    def _project(self, w: np.ndarray) -> np.ndarray:
+        """w̄: the producible bus total closest to w (projection QP)."""
+        steps = len(w)
+        q = self._proj.q0.copy()
+        for _, cols in self._cols[self._proj]:
+            for i, sign in cols:
+                q[i : i + steps] -= sign * 2 * w
+        return sum(self._schedules(self._proj, self._proj.solve(q), steps).values())
+
+    def _dispatch_at(self, w_bar: np.ndarray):
+        """(schedules, λ): the exact dispatch of the producible total w̄ (dispatch QP)."""
+        b = self._disp.b_for({self._w_bar.id: w_bar})
+        x = self._disp.solve(self._disp.q0, b=b)
+        lam = -self._disp.z[self._rows] * self._coef
+        return self._schedules(self._disp, x, len(w_bar)), lam
+
+    def _cost(self, p: dict) -> float:
+        return self.fixed_cost + sum(
+            storage.cost(self.units[cid], v)
+            if self.units[cid].kind == STORAGE
+            else float(
+                np.sum(self.units[cid].cost[0] * v + self.units[cid].cost[1] * v**2)
+            )
+            for cid, v in p.items()
+        )
+
+
 class BusActor(FDGDMActor):
-    """All components at one bus, through S8a's projection and dispatch QPs (plan §4)."""
+    """All components at one bus, through its projection and dispatch QPs (plan §4)."""
 
     def __init__(self, behavior, aid: str, steps: int, eps_ratio: float, trace) -> None:
         # penalty 0: the projection is eq. (16) (D-270), not de Azevedo's eq. (23)
-        self.bus = diffusion.BusActor(behavior, aid, steps, 0.0, trace=trace)
+        self.bus = _BusQP(behavior, aid, steps, trace=trace)
         self.trace, self.steps = trace, steps
         self.algorithm: FDGDMAlgorithm | None = None
         units = self.bus.units.values()
@@ -163,7 +284,11 @@ def setup(params: dict, network: Network, full: Network, args):
     returns ``(behavior, agents, routes) -> outcome``."""
     steps_n, delay_s = len(network.time_index), args.delay_s
     graph = topology_graph(network, args.topology)
-    active = {c.bus for c in diffusion._dispatchable(network)}
+    active = {
+        c.bus
+        for c in network.components.values()
+        if c.kind != LOAD and not predispatched(c.kind, c.cost[0])
+    }
     peers = bridged_peers(graph, active)
 
     def add_roles(behavior, agents, routes):
@@ -191,7 +316,7 @@ def setup(params: dict, network: Network, full: Network, args):
                 addresses={a.aid: a.addr for a in agents.values()},
             )
         )
-        # the active buses report per iteration, the relays once (diffusion's add_fixed, D-237)
+        # the active buses report per iteration, the relays once (``add_fixed``, as D-237)
         trace = IterationTrace(len(active), lambda: host.context.current_timestamp)
         algorithms = []
         for agent in buses:

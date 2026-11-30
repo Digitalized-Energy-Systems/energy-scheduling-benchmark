@@ -14,8 +14,8 @@ import networkx as nx
 import numpy as np
 from distributed_resource_optimization import (
     ConsensusActor,
-    ConsensusCoordinator,
     ConsensusInnovationsAlgorithm,
+    PeerCoordinator,
     power_step,
 )
 from distributed_resource_optimization.carrier.mango_carrier import (
@@ -258,7 +258,7 @@ def setup(params: dict, network: Network, full: Network, args):
         # lossy links (S5): a round ends for everyone at t0 + (k+1)·2·delay_s (Q-L1); t0 after the
         # slowest start message. Lossless runs keep waiting for every λ (unchanged baseline).
         lossy = args.loss_rate > 0
-        coordinator = ConsensusCoordinator(
+        coordinator = PeerCoordinator(
             [a.addr for a in buses],
             np.zeros(steps_n),
             settle_s=settle_s(routes, aids, host.aid, delay_s),
