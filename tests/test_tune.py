@@ -239,6 +239,9 @@ def test_pilot_stability_and_top():
     runs = [("a", 1.0, True), ("a", 2.0, True), ("a", 4.0, False), ("a", 8.0, True)]
     runs += [("b", 1.0, True), ("b", 2.0, True), ("b", 2.0, False), ("c", 3.0, False)]
     assert tune.pilot_top(runs) == {"a": 2.0, "b": 1.0, "c": 3.0}
+    # D-279: unstable steps below the first stable one are slow, the scan starts there
+    runs = [("d", 1.0, False), ("d", 2.0, False), ("d", 4.0, True), ("d", 8.0, True)]
+    assert tune.pilot_top(runs + [("d", 16.0, False)]) == {"d": 8.0}
 
 
 def test_grid_edges_flags_a_range_end():
