@@ -35,7 +35,7 @@ from ..outputs import IterationTrace, Outcome
 from ..problem import storage
 from ..problem.qp import QP
 from ..problem.rules import predispatched
-from ..world import leader, longest_hops, settle_s, topology_graph
+from ..world import DELAY_S, leader, longest_hops, settle_s, topology_graph
 
 #: 2026-11-27 D-276: share of the way from x̄ to an interior point at which ∇F is taken (see project)
 INWARD = 1e-6
@@ -284,7 +284,7 @@ def setup(params: dict, network: Network, full: Network, args):
     (the ones without dispatchable units alone, as relays), the first one also hosts the
     coordinator (start split, stop flags, ``settle_s``); the grid exchange takes no part (C5);
     returns ``(behavior, agents, routes) -> outcome``."""
-    steps_n, delay_s = len(network.time_index), args.delay_s
+    steps_n, delay_s = len(network.time_index), DELAY_S
     graph = topology_graph(network, args.topology)
     active = {
         c.bus

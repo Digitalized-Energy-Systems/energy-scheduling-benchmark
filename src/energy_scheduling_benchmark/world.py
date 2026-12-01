@@ -75,11 +75,15 @@ def topology_graph(network: Network, kind: str) -> nx.Graph:
     return graph
 
 
+#: 2026-12-01 D-332: simulated delay per hop, s, for every run (the --delay-s flag was never used)
+DELAY_S = 0.01
+
+
 def build_world(
     network: Network,
     topology: str = "grid",
     loss_rate: float = 0.0,
-    delay_s: float = 0.01,
+    delay_s: float = DELAY_S,
     seed: int = 0,
     trace=None,
 ):

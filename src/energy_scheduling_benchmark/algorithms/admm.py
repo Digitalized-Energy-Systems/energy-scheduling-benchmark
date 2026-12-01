@@ -32,7 +32,7 @@ from ..outputs import IterationTrace, Outcome
 from ..problem import storage
 from ..problem.qp import QP
 from ..problem.rules import predispatched
-from ..world import leader, longest_hops
+from ..world import DELAY_S, leader, longest_hops
 
 #: esb-tune: 32 fixed ρ (= consensus' count, Q-A5; 2026-11-16 D-136 corrects D-119's 128),
 #: log-spaced over six decades around the median 2c₂ of the dispatchable thermal units (€/MWh per
@@ -173,7 +173,7 @@ def setup(params: dict, network: Network, full: Network, args):
     """Benchmark wiring (algorithm interface, :mod:`.algorithms`): the coordinator on the first
     bus agent (leader), a :class:`BusParticipant` on every bus agent; the grid exchange takes no
     part (Q-E2 A, D-118); returns ``(behavior, agents, routes) -> outcome``."""
-    steps_n, delay_s = len(network.time_index), args.delay_s
+    steps_n, delay_s = len(network.time_index), DELAY_S
 
     def add_roles(behavior, agents, routes):
         buses, host = list(agents.values()), leader(agents)

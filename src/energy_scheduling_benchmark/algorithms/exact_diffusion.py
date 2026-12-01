@@ -31,7 +31,7 @@ from mango_energy_environments import LOAD, STORAGE, Component, Network
 from ..outputs import IterationTrace, Outcome
 from ..problem import storage
 from ..problem.rules import predispatched
-from ..world import leader, longest_hops
+from ..world import DELAY_S, leader, longest_hops
 
 #: 2026-11-26 D-254: esb-tune grid, 32 μ = g / the largest bus sensitivity Σ 1/(2c₂) (MW per
 #: €/MWh), g log-spaced 0.01…1.9 — μ·σ² < 2 by analogy with Yuan Part II Lemma 6 (a 2-agent
@@ -168,7 +168,7 @@ def setup(params: dict, network: Network, full: Network, args):
     topology (Hastings weights from the degrees in the packets), the first one also hosts the
     coordinator (start, ``max_iter``); the grid exchange takes no part (C5); returns
     ``(behavior, agents, routes) -> outcome``."""
-    steps_n, delay_s = len(network.time_index), args.delay_s
+    steps_n, delay_s = len(network.time_index), DELAY_S
 
     def add_roles(behavior, agents, routes):
         buses, host = list(agents.values()), leader(agents)

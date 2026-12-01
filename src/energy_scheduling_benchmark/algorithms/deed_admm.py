@@ -27,7 +27,7 @@ from mango_energy_environments import LOAD, STORAGE, THERMAL, Component, Network
 from ..outputs import IterationTrace, Outcome
 from ..problem import storage
 from ..problem.rules import predispatched
-from ..world import leader, longest_hops, settle_s, topology_graph
+from ..world import DELAY_S, leader, longest_hops, settle_s, topology_graph
 
 #: esb-tune grid (2026-11-17 D-177; 32 candidates as D-136): β = g/λ_max(L) of the bus topology
 #: (Q-Z3 A; every g < 2 keeps Assumption 1) × 8 γ log-spaced ×10^±3 around the median 2c₂ of
@@ -253,7 +253,7 @@ def setup(params: dict, network: Network, full: Network, args):
     """Benchmark wiring (algorithm interface, :mod:`.algorithms`): bus agents as peers on the
     topology, the first one also hosts the coordinator (start / stop / flags, Q-Z4 A); the grid
     exchange takes no part (Q-E2 A); returns ``(behavior, agents, routes) -> outcome``."""
-    steps_n, delay_s = len(network.time_index), args.delay_s
+    steps_n, delay_s = len(network.time_index), DELAY_S
 
     def add_roles(behavior, agents, routes):
         buses, host = list(agents.values()), leader(agents)
