@@ -200,10 +200,10 @@ pilot's budget and tops in the note and `sweep.json`; `--no-pilot` keeps the bou
 
 Every sweep run is kept for plots (S4b, D-147–D-152):
 `<--out, default outputs/sweeps>/<algorithm>/<network>/<topology>_[no]storage/` (a re-sweep
-replaces it only with `--replace`, else esb-tune stops — D-154) holds `central_<day>/` and `<candidate>_<day>/` (normal run output:
+replaces it only with `--replace`, else esb-tune stops — D-154; it also stops when a central run is not optimal, D-330) holds `central_<day>/` and `<candidate>_<day>/` (normal run output:
 `meta.json` = end result, `trace.csv` = convergence curve), `sweep.csv` (one row per candidate ×
 day: parameters, `status` ok / failed / skipped = not run after a failed or pruned day,
-stop_reason, iterations, `solved_at` (first iteration of the target, empty = not solved), total_cost,
+stop_reason (`error` = the run raised, no `folder`; the sweep goes on, D-330), iterations, `solved_at` (first iteration of the target, empty = not solved), total_cost,
 gap, `imbalance` (/ demand), score (= |gap| + imbalance, for the figures), sim/wall time, `folder`) and
 `sweep.json` (args, central cost per day, `eps`, best per variant, chosen set, `tier`, `solved`). Gap curve = trace `cost` / central
 `total_cost` − 1. ROSA's come back with `./hpc.sh pull` into `../hpc-results/sweeps/`.

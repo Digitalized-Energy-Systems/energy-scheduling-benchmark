@@ -293,3 +293,40 @@ def test_pilot_without_information_keeps_the_bound_grid(tmp_path):
     record = json.loads((store / "sweep.json").read_text())
     assert record["pilot"]["top"] == {}  # no information at 3 it.
     assert "L_eff" in record["grid_note"]  # the bound-scaled grid
+
+
+def test_sweep_survives_a_raising_candidate(monkeypatch, tmp_path, capsys):
+    # 2026-12-01 D-330: a candidate whose run raises (here: an unknown --set key) is a failed row
+    # and an unstable pilot run; the sweep goes on and still picks the good one
+    _grid(monkeypatch, (1.2,), (0.73,), decaying=False)
+    grid = consensus.sweep_grid
+
+    def with_a_bad_one(*a, **kw):
+        cands, note = grid(*a, **kw)
+        return [{**cands[0], "kapa": 1.0}, *cands], note
+
+    monkeypatch.setattr(consensus, "sweep_grid", with_a_bad_one)
+    best = tune.sweep(_args(max_iter=300, out=tmp_path))
+    assert best is not None and "kapa" not in best
+    store = tmp_path / "consensus" / "toy" / "ring_storage"
+    bad = pd.read_csv(store / "sweep.csv").iloc[0]
+    assert bad.status == "failed" and bad.stop_reason == tune.ERROR
+    if (store / "pilot.csv").exists():
+        assert not pd.read_csv(store / "pilot.csv").stable.iloc[0]
+    assert "ValueError" in capsys.readouterr().out
+
+
+def test_sweep_stops_if_the_central_is_not_optimal(monkeypatch, tmp_path):
+    # 2026-12-01 D-330: no optimum to tune against — stop before any candidate runs
+    from concurrent.futures import ThreadPoolExecutor
+
+    monkeypatch.setattr(
+        tune, "ProcessPoolExecutor", ThreadPoolExecutor
+    )  # _meta patchable
+    monkeypatch.setattr(
+        tune,
+        "_meta",
+        lambda argv: ({"stop_reason": "infeasible", "total_cost": None}, "c"),
+    )
+    with pytest.raises(SystemExit, match="not optimal \\(infeasible\\)"):
+        tune.sweep(_args(out=tmp_path))

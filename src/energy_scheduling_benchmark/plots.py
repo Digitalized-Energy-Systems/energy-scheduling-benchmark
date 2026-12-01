@@ -28,6 +28,7 @@ import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
 from .compare import compare, load_runs
+from .tune import read_trace
 
 COLORS = {"consensus": "#1f77b4", "admm": "#d62728"}
 #: chosen set + this many best others in a sweep's PDF convergence figure (D-159)
@@ -156,7 +157,12 @@ def sweep_convergence(store: Path, table: pd.DataFrame, record: dict, cands) -> 
     colors = px.colors.qualitative.Dark24
     for _, r in table[table.status != "skipped"].iterrows():
         c = cands.loc[r.candidate]
-        trace = pd.read_csv(store / r.folder / "trace.csv")
+        # 2026-12-01 D-330: a run that raised has no folder, one that never iterated an empty trace
+        trace = (
+            None if pd.isna(r.folder) else read_trace(store / r.folder / "trace.csv")
+        )
+        if trace is None:
+            continue
         add_curves(
             fig, trace, record["central"][r.day]["total_cost"], days.index(r.day) + 1,
             name=f"{'★ ' if r.candidate == best else ''}{c.label}",
@@ -367,10 +373,11 @@ def plot_runs(root: Path) -> None:
             vertical_spacing=0.06,
         )  # fmt: skip
         for _, r in case.iterrows():
-            trace = Path(r.run) / "trace.csv"
-            if trace.exists():  # non-iterative algorithms (dummy) have none
+            # none for non-iterative algorithms (dummy), empty for a run that never iterated
+            trace = read_trace(Path(r.run) / "trace.csv")  # 2026-12-01 D-330
+            if trace is not None:
                 add_curves(
-                    fig, pd.read_csv(trace), r.central_cost,
+                    fig, trace, r.central_cost,
                     topologies.index(r.topology) + 1, name=r.label, legendgroup=r.label,
                     line=dict(color=color(r.algorithm)),
                 )  # fmt: skip
