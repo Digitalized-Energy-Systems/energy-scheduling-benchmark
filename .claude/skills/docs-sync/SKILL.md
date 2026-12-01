@@ -62,6 +62,7 @@ and read each section a fact touches. Per file:
 | `docs/<feature>-plan.md` | `Status:` line = second paragraph (draft → planned → implemented and merged, with commits), every question answered or explicitly open, design matches what was built (note deviations from the plan) |
 | `docs/design.md` | a plan whose steps are all done is merged here (D-283): its paper → code mapping, design and chosen answers verbatim as a new section (keep its ids, add a **Later** note for changes after its date), the plan removed (`git show <hash>:docs/<plan>.md` in `docs/README.md`), code headers and living docs repointed to the section |
 | `docs/README.md` | index row per plan/record exists; its status column matches the plan's `Status:` line |
+| `docs/paper/*.md` | updated **from** the Overleaf `.tex` files (D-320; read only, never write the `.tex`): Jonas's text in `docs/paper/6aeb07ad93f2e4b33c762337/sections/<name>.tex` mirrored into `<name>.md` under the section heading (title, keywords: `main.tex` → `00-abstract.md`); Claude's `## Notes` parts kept (`docs/paper/README.md`) |
 | `docs/deviations.md` | every paper deviation the feature added/removed/changed (P*, C*), with reason and decision reference; superseded entries marked |
 | `docs/restart-plan.md` | §4 Progress: append the finished step (the "Next" bullet only points at TODO) |
 | `docs/hpc-runbook.md`, root `hpc_sweeps.sh`, `run_all.sh`, `hpc-requirements.txt` | commands, flags, defaults, dates and file names still valid; header comments match |
