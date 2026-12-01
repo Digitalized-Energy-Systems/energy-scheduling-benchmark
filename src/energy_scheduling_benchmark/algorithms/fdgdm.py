@@ -195,6 +195,7 @@ class BusActor(FDGDMActor):
         self.algorithm: FDGDMAlgorithm | None = None
         units = self.bus.units.values()
         # 2026-11-27 D-272: u = the largest 2c₂ (storage: its band) — an upper bound of F_i''
+        # (2026-12-01 D-327: not with storage, whose F_i' jumps; it swings, a result, provisional)
         self.curvature = max((2 * c.cost[1] for c in units), default=1.0)
         # 2026-11-27 D-274: eq. (24)'s ε = 0.01 on the paper's 45 kW box, relative to the bus
         self.eps = eps_ratio * sum(c.params["p_nom"] for c in units)
@@ -242,7 +243,8 @@ class BusActor(FDGDMActor):
         if not self.bus.units:
             return np.zeros(self.steps)
         try:
-            # eq. (16) on the bus total (D-270)
+            # eq. (16) on the bus total (D-270); 2026-12-01 D-326: where limits bind at the optimum the
+            # clip deletes ΣP each round (Bai's optimum is interior) — a result, provisional
             x_bar = (
                 self.bus._project(x) if self._box is None else np.clip(x, *self._box)
             )
