@@ -44,7 +44,7 @@ def test_solved_rule(tmp_path):
     run = lambda alg, cost, short, folder, stop="max_iter": {  # noqa: E731
         **window, **setting, "algorithm": alg, "total_cost": cost, "shortfall_mwh": short,
         "surplus_mwh": 0.0, "demand_mwh": 100.0, "run": str(tmp_path / folder),
-        "stop_reason": stop,
+        "stop_reason": stop, "limit_violation_mw": 0.0, "soc_violation_mwh": 0.0,
     }  # fmt: skip
     (tmp_path / "traced").mkdir()
     pd.DataFrame(
@@ -64,8 +64,12 @@ def test_solved_rule(tmp_path):
             ),  # values fine, the run failed
         ]
     )
+    runs.loc[len(runs)] = run("off_limits", 100.0, 0.0, "l") | {
+        "limit_violation_mw": 0.5
+    }
     rows = compare(runs)[0].set_index("algorithm")
     assert rows.loc["cheap"].gap_pct < 0 and not rows.loc["cheap"].solved
     assert rows.loc["traced"].solved and rows.loc["traced"].solved_at == 2
     assert not rows.loc["off_at_end"].solved
     assert not rows.loc["failed"].solved
+    assert not rows.loc["off_limits"].solved  # 2026-12-01 D-325: outside a unit limit

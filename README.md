@@ -128,7 +128,8 @@ before 2026-11-12), imbalance shortfall/surplus, messages
 sent/delivered/lost, iterations, stop reason, `sim_time_s` = simulated time of the stop (time to
 solution of a distributed run; communication only — mango's simulation has no computation-time
 model, agents compute in zero simulated time; `null` for central), wall time,
-`renewable_available_mwh`, `demand_mwh` (total load), `storage_simultaneous_mwh` = MWh charged and discharged in the same
+`renewable_available_mwh`, `demand_mwh` (total load), `limit_violation_mw` / `soc_violation_mwh` (worst step
+outside a unit's [p_min, p_max] / a storage's [0, p_nom·max_hours] or below its start at the end, 0 = none, D-325), `storage_simultaneous_mwh` = MWh charged and discharged in the same
 hour, central only, expected 0). Distributed runs also write `trace.csv`: one row per iteration k
 (the state at λ after k updates) with `sim_time_s`, `imbalance_mwh` (Σ over hours of
 |Σ agents' mismatch|) = `shortfall_mwh` + `surplus_mwh` (the mismatch split by sign, as in
@@ -220,7 +221,8 @@ imbalance shortfall/surplus, iterations, stop reason, messages, wall time, windo
 `tuned_solved` = whether the tuned set reached esb-tune's target, empty without a sweep set, D-199;
 `solved_at` = the first iteration from which |gap| and imbalance/demand stay ≤ esb-tune's `EPS` = 1e-3
 to the end of `trace.csv` plus the final meta values, empty = `solved` false — a negative gap from
-unserved demand is no win, and a stalled / diverged / is_not_converged run is never solved, D-321) plus a printed markdown table. Missing runs go to stderr: runs without
+unserved demand is no win, and a stalled / diverged / is_not_converged run or a schedule more than 1e-3 MW / MWh
+outside its limits is never solved, D-321, D-325) plus a printed markdown table. Missing runs go to stderr: runs without
 their central run (skipped) and, per network, windows an algorithm setting lacks that other runs
 have. The batch over the standard grid is `../run_all.sh` (workspace root): all `esb-run`s (central and
 admm on complete only, the other algorithms on every topology, D-167) on synthetic_50,

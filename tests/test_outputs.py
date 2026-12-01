@@ -89,6 +89,10 @@ async def test_write_run(tmp_path, grid):
     assert meta["messages"] == messages
     assert meta["network_sha256"] is None
     assert meta["inputs"] == {"network": "toy", "seed": 0}
+    assert meta["limit_violation_mw"] == 0.0
+    # charging 1 MW for every hour overfills the battery: E ends at E0 + η·steps > E_max
+    e_max = battery.params["p_nom"] * battery.params["max_hours"]
+    assert meta["soc_violation_mwh"] == pytest.approx(e0 + eta * steps - e_max)
 
 
 def _write_empty(tmp_path, algorithm, stop_reason, grid=True):
@@ -130,3 +134,26 @@ async def test_stalled_run_without_schedules_has_no_cost(tmp_path):
     """A diverged distributed run (nothing scheduled, no grid exchange) must not look like cost 0."""
     meta, _, _ = _write_empty(tmp_path, "consensus", "stalled", grid=False)
     assert meta["total_cost"] is None
+
+
+async def test_write_run_reports_limit_violations(tmp_path):
+    # 2026-12-01 D-325: the worst step outside a unit's limits and a storage's energy range
+    from energy_scheduling_benchmark.problem import storage
+
+    net = datasets.load("toy")
+    _, behavior, agents, _, _ = build_world(net)
+    gas, battery = net.components["gas"], net.components["battery"]
+    behavior.act(agents["bus0"].aid, "set_schedule", gas.p_max + 2.5, "gas")
+    behavior.act(agents["bus0"].aid, "set_schedule", battery.p_max.copy(), "battery")
+    write_run(
+        tmp_path, behavior, messages={}, inputs={}, network_file=None, algorithm="dummy",
+        iterations=1, stop_reason="done", wall_time_s=0.0, grid_exchange=False,
+    )  # fmt: skip
+    meta = json.loads((tmp_path / "meta.json").read_text())
+    e = storage.soc(
+        battery, battery.p_max
+    )  # full discharge every hour: empties, ends below E0
+    e0 = battery.params["state_of_charge_initial"]
+    assert meta["limit_violation_mw"] == pytest.approx(2.5)
+    assert meta["soc_violation_mwh"] == pytest.approx(max(-e.min(), e0 - e[-1]))
+    assert meta["soc_violation_mwh"] > 0
