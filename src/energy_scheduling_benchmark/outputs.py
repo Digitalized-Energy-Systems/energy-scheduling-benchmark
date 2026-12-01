@@ -160,7 +160,8 @@ def write_run(
     ``storage_simultaneous_mwh`` = MWh charged and discharged in the same hour (central only,
     expected 0; ``null`` elsewhere).
     ``messages``: sent / delivered / lost counts.
-    ``inputs``: all CLI args incl. seed and network name; ``network_file``: the prepared ``.nc``
+    ``inputs``: all CLI args incl. seed and network name, plus ``co2_price`` (€/t of the window's
+    month, null for a network without one, D-309); ``network_file``: the prepared ``.nc``
     the run read (its SHA-256 goes into meta).
     """
     network = behavior.network

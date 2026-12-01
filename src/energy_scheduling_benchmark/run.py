@@ -124,9 +124,11 @@ def _parameters(args, network_name: str) -> tuple[dict, str]:
 async def run(args: argparse.Namespace) -> Path:
     network_file = datasets.prepared_path(args.network)
     network = full = window(load_network(network_file), args.start, args.hours)
+    # 2026-12-01 D-309: the window's CO₂ price, before without_storage (it shares the components)
+    co2_price = datasets.add_co2(network_file.stem, full, full.time_index[0])
     if not args.storage:
         network = without_storage(network)
-    inputs = {**vars(args), "start": str(network.time_index[0])}
+    inputs = {**vars(args), "start": str(network.time_index[0]), "co2_price": co2_price}
     began = time.perf_counter()
     params, variant = _parameters(args, network_file.stem)
     if params:

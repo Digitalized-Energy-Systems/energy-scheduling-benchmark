@@ -64,6 +64,21 @@ def test_lower_saxony_2025():
     assert nx.is_connected(connection_graph(net))
 
 
+def test_add_co2():
+    """The window's month sets the price (D-305, D-311); c₂ = k·c₁/p_nom on the new c₁ (D-308);
+    networks outside CO2_NETWORKS are left alone (D-310)."""
+    net = datasets.load("toy")
+    gas, coal = net.components["gas"], net.components["coal"]
+    gas.params |= {"co2_emissions": 0.198, "efficiency": 0.5}
+    assert datasets.add_co2("toy", net, "2025-12-02") is None
+    assert gas.cost == pytest.approx((30.0, 0.11 * 30 / 100))
+    price = datasets.add_co2("lower_saxony_2025", net, "2025-12-02 05:00")
+    assert price == datasets.CO2_PRICE[12] == 82.95
+    c1 = 30 + 82.95 * 0.198 / 0.5
+    assert gas.cost == pytest.approx((c1, 0.11 * c1 / 100))
+    assert coal.cost == pytest.approx((50.0, 0.11 * 50 / 60))  # no CO₂ data: unchanged
+
+
 @pytest.mark.parametrize("name", ["toy", *datasets.NETWORKS])
 def test_curvature_band_keeps_merit_order(name):
     """Renewables/storage at full output stay cheaper than the cheapest priced thermal unit."""

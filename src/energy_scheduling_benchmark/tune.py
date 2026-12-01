@@ -238,7 +238,12 @@ def sweep(args: argparse.Namespace) -> dict | None:
     alg = ALGORITHMS[args.algorithm]
     base = ["--network", args.network, "--topology", args.topology]
     base += ["--hours", str(args.hours)] + ([] if args.storage else ["--no-storage"])
-    raw = full = load_network(datasets.prepared_path(args.network))
+    path = datasets.prepared_path(args.network)
+    raw = full = load_network(path)
+    # 2026-12-01 D-309: the grid scaling (c₂) uses the first window's month, like the pilot
+    datasets.add_co2(
+        path.stem, full, args.start[0] if args.start else full.time_index[0]
+    )
     if not args.storage:
         raw = without_storage(raw)
     # 2026-11-23 D-198: one budget for every algorithm (was per algorithm, D-178)
