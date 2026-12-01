@@ -4,7 +4,8 @@ Read-only over ``<root>/<network>/<algorithm>/<run>/meta.json``. Each run is pai
 central run of the same network, window (start, hours), storage and grid-exchange setting; one row per
 non-central run goes into a CSV (default ``outputs/compare.csv``) and a printed markdown table.
 ``solved_at`` = the first iteration from which |gap| and imbalance/demand stay ≤ esb-tune's ``EPS``
-to the end of the run (empty = ``solved`` false: a negative gap from unserved demand is no win).
+to the end of the run (empty = ``solved`` false: a negative gap from unserved demand is no win); a
+failed run or a schedule outside a unit / storage limit (> ``LIMIT_TOL``) is never solved.
 Missing runs are reported, derived from what exists: a run without its central run (row
 skipped), and per network every window an algorithm setting lacks that another run has.
 
@@ -54,6 +55,8 @@ def load_runs(root: Path) -> pd.DataFrame:
                 "shortfall_mwh": meta["imbalance"]["shortfall_mwh"],
                 "surplus_mwh": meta["imbalance"]["surplus_mwh"],
                 "demand_mwh": meta["demand_mwh"],
+                "limit_violation_mw": meta["limit_violation_mw"],
+                "soc_violation_mwh": meta["soc_violation_mwh"],
                 "iterations": meta["iterations"],
                 "stop_reason": meta["stop_reason"],
                 "messages_sent": meta["messages"]["sent"],
@@ -123,13 +126,20 @@ def compare(runs: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
 
 #: 2026-12-01 D-321: stop reasons of a failed run, never solved (as esb-tune's ``score``)
 FAILED = ("stalled", "diverged", "is_not_converged")
+#: 2026-12-01 D-325: a schedule further outside a unit / storage limit (MW, MWh) is not solved
+LIMIT_TOL = 1e-3
 
 
 def _solved_at(r) -> int | None:
     """``tune.solved_at`` on the run's ``trace.csv`` plus its final ``meta.json`` values as the
     last row (a solved run is solved in what it reports); the final values alone without a trace
     or with the grid exchange (the trace has neither its import cost nor its balancing)."""
-    if pd.isna(r.total_cost) or pd.isna(r.central_cost) or r.stop_reason in FAILED:
+    if (
+        pd.isna(r.total_cost)
+        or pd.isna(r.central_cost)
+        or r.stop_reason in FAILED
+        or max(r.limit_violation_mw, r.soc_violation_mwh) > LIMIT_TOL
+    ):
         return None
     trace = None if r.grid_exchange else read_trace(Path(r.run) / "trace.csv")
     last = 0 if trace is None else int(trace.iteration.iloc[-1])
@@ -156,7 +166,8 @@ def _window(w) -> str:
 
 def markdown(df: pd.DataFrame) -> str:
     cols = ["network", "algorithm", "variant", "topology", "loss_rate", "start",
-            "storage", "gap_pct", "solved", "solved_at", "shortfall_mwh", "surplus_mwh", "iterations",
+            "storage", "gap_pct", "solved", "solved_at", "shortfall_mwh", "surplus_mwh",
+            "limit_violation_mw", "soc_violation_mwh", "iterations",
             "stop_reason",
             "messages_sent", "sim_time_s", "wall_time_s"]  # fmt: skip
     cells = df[cols].map(lambda v: f"{v:.4g}" if isinstance(v, float) else str(v))

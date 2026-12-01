@@ -157,6 +157,8 @@ def write_run(
     report their cost, also over only the units that got a schedule; ``imbalance`` = shortfall /
     surplus MWh of the final ``residual`` (islanded: a renewable surplus stays there, it is never
     curtailed); ``renewable_available_mwh`` = energy of the pre-dispatched units; ``demand_mwh`` = total load;
+    ``limit_violation_mw`` / ``soc_violation_mwh`` = the worst step outside a unit's [p_min, p_max] /
+    a storage's energy range [0, p_nom·max_hours] or below its start at the end (0 = none);
     ``storage_simultaneous_mwh`` = MWh charged and discharged in the same hour (central only,
     expected 0; ``null`` elsewhere).
     ``messages``: sent / delivered / lost counts.
@@ -182,11 +184,20 @@ def write_run(
             schedule[f"soc:{cid}"] = np.nan if p is None else storage.soc(c, p)
     schedule.index.name = "time"
 
-    total_cost = 0.0
+    total_cost = limit_violation = soc_violation = 0.0
     for cid, p in behavior.schedules.items():
         c = network.components[cid]
+        # 2026-12-01 D-325: worst step outside the unit limits (MW) / the storage energy range (MWh)
+        limit_violation = max(
+            limit_violation, float(np.max(np.maximum(p - c.p_max, c.p_min - p)))
+        )
         if c.kind == STORAGE:
             total_cost += storage.cost(c, p)
+            e, e0 = storage.soc(c, p), c.params["state_of_charge_initial"]
+            e_max = c.params["p_nom"] * c.params["max_hours"]
+            soc_violation = max(
+                soc_violation, float(np.max(np.maximum(e - e_max, -e))), e0 - e[-1]
+            )
         else:
             total_cost += float(np.sum(c.cost[0] * p + c.cost[1] * p**2))
     demand = sum(
@@ -217,6 +228,8 @@ def write_run(
             "shortfall_mwh": float(np.maximum(-residual, 0.0).sum()),
             "surplus_mwh": float(np.maximum(residual, 0.0).sum()),
         },
+        "limit_violation_mw": limit_violation,
+        "soc_violation_mwh": soc_violation,
         "demand_mwh": demand,  # 2026-12-01 D-321: the denominator of esb-compare's solved rule
         "storage_simultaneous_mwh": storage_simultaneous_mwh,
         "renewable_available_mwh": sum(
