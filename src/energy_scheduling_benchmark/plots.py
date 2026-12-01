@@ -332,22 +332,31 @@ def plot_runs(root: Path) -> None:
         + rows.storage.map({True: "", False: " no st."})
     )  # fmt: skip
     rows = rows.sort_values(["network", "start", "storage", "label"])
+    # 2026-12-01 D-321: an unsolved run is hatched; effort = up to solved_at (unsolved: the whole
+    # run), messages pro-rated (trace.csv has no message count)
+    rows["status"] = rows.solved.map({True: "solved", False: "unsolved"})
+    k = rows.solved_at.astype(float).where(rows.solved, rows.iterations)
+    rows["messages"] = (rows.messages_sent * k / rows.iterations).where(
+        rows.iterations > 0, rows.messages_sent
+    )
+    rows["iterations"] = k
     common = dict(
         x="case", color="label", barmode="group", facet_col="topology",
-        hover_data=["stop_reason", "run"],
+        hover_data=["stop_reason", "solved_at", "run"],
         # colour by algorithm (a label adds the tuning route, e.g. "admm[sweep]")
         color_discrete_map={r.label: color(r.algorithm) for r in rows.itertuples()},
+        pattern_shape="status", pattern_shape_map={"solved": "", "unsolved": "/"},
     )  # fmt: skip
     fig = px.bar(rows, y="gap_pct", **common, labels={"gap_pct": "gap [%]"})
     fig.update_layout(title="cost gap vs. central dispatch")
     save(fig, root / "plots" / "gap", width=1400, height=500)
     effort = rows.melt(
-        id_vars=["case", "label", "topology", "stop_reason", "run"],
-        value_vars=["iterations", "messages_sent"], var_name="metric", value_name="n",
+        id_vars=["case", "label", "topology", "status", "stop_reason", "solved_at", "run"],
+        value_vars=["iterations", "messages"], var_name="metric", value_name="n",
     )  # fmt: skip
     fig = px.bar(effort, y="n", facet_row="metric", **common)
     fig.update_yaxes(type="log", matches=None, title_text="")
-    fig.update_layout(title="effort: iterations and messages sent")
+    fig.update_layout(title="effort until solved (hatched: unsolved, whole run)")
     save(fig, root / "plots" / "effort", width=1400, height=700)
     for (network, start, storage), case in rows.groupby(
         ["network", "start", "storage"]

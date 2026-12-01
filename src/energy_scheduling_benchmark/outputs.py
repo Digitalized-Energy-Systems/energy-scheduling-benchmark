@@ -156,7 +156,7 @@ def write_run(
     ``null`` (CSV ``grid_exchange`` empty) when the central solve is not optimal. Distributed runs always
     report their cost, also over only the units that got a schedule; ``imbalance`` = shortfall /
     surplus MWh of the final ``residual`` (islanded: a renewable surplus stays there, it is never
-    curtailed); ``renewable_available_mwh`` = energy of the pre-dispatched units;
+    curtailed); ``renewable_available_mwh`` = energy of the pre-dispatched units; ``demand_mwh`` = total load;
     ``storage_simultaneous_mwh`` = MWh charged and discharged in the same hour (central only,
     expected 0; ``null`` elsewhere).
     ``messages``: sent / delivered / lost counts.
@@ -217,6 +217,7 @@ def write_run(
             "shortfall_mwh": float(np.maximum(-residual, 0.0).sum()),
             "surplus_mwh": float(np.maximum(residual, 0.0).sum()),
         },
+        "demand_mwh": demand,  # 2026-12-01 D-321: the denominator of esb-compare's solved rule
         "storage_simultaneous_mwh": storage_simultaneous_mwh,
         "renewable_available_mwh": sum(
             float(c.p_max.sum())

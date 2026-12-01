@@ -163,6 +163,7 @@ def test_surplus_hour_is_reported_not_curtailed(tmp_path):
     for meta in (central, consensus):
         assert meta["imbalance"]["surplus_mwh"] == pytest.approx(2.0, abs=1e-3)
         assert meta["renewable_available_mwh"] == 7.0
+        assert meta["demand_mwh"] == 12.0  # 2026-12-01 D-321
     assert consensus["total_cost"] == pytest.approx(central["total_cost"], rel=1e-3)
 
 

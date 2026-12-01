@@ -3,6 +3,8 @@
 Read-only over ``<root>/<network>/<algorithm>/<run>/meta.json``. Each run is paired with the
 central run of the same network, window (start, hours), storage and grid-exchange setting; one row per
 non-central run goes into a CSV (default ``outputs/compare.csv``) and a printed markdown table.
+``solved_at`` = the first iteration from which |gap| and imbalance/demand stay ≤ esb-tune's ``EPS``
+to the end of the run (empty = ``solved`` false: a negative gap from unserved demand is no win).
 Missing runs are reported, derived from what exists: a run without its central run (row
 skipped), and per network every window an algorithm setting lacks that another run has.
 
@@ -20,6 +22,8 @@ import sys
 from pathlib import Path
 
 import pandas as pd
+
+from .tune import read_trace, solved_at
 
 
 def load_runs(root: Path) -> pd.DataFrame:
@@ -49,6 +53,7 @@ def load_runs(root: Path) -> pd.DataFrame:
                 "total_cost": meta["total_cost"],
                 "shortfall_mwh": meta["imbalance"]["shortfall_mwh"],
                 "surplus_mwh": meta["imbalance"]["surplus_mwh"],
+                "demand_mwh": meta["demand_mwh"],
                 "iterations": meta["iterations"],
                 "stop_reason": meta["stop_reason"],
                 "messages_sent": meta["messages"]["sent"],
@@ -67,7 +72,8 @@ SETTING = ["algorithm", "variant", "topology", "loss_rate", "seed"]
 
 
 def compare(runs: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
-    """Rows with ``central_cost`` + ``gap_pct``, and the missing-run notices."""
+    """Rows with ``central_cost``, ``gap_pct``, ``solved_at`` and ``solved``, and the missing-run
+    notices."""
     missing = []
     settings = (
         runs.copy()
@@ -85,7 +91,9 @@ def compare(runs: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
                 missing.append(f"{label}: {_window(w)}")
     central = runs[runs.algorithm == "central"].drop_duplicates(WINDOW)  # any topology
     rows = runs[runs.algorithm != "central"].merge(
-        central[[*WINDOW, "total_cost"]].rename(columns={"total_cost": "central_cost"}),
+        central[[*WINDOW, "total_cost", "surplus_mwh"]].rename(
+            columns={"total_cost": "central_cost", "surplus_mwh": "central_surplus_mwh"}
+        ),
         on=WINDOW,
         how="left",
         indicator=True,
@@ -105,7 +113,40 @@ def compare(runs: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
     rows.insert(
         rows.columns.get_loc("total_cost"), "central_cost", rows.pop("central_cost")
     )
-    return rows.reset_index(drop=True), missing
+    # 2026-12-01 D-321: solved = esb-tune's target (|gap| and imbalance/demand ≤ EPS) to the end
+    rows["solved_at"] = pd.array(
+        [_solved_at(r) for r in rows.itertuples()], dtype="Int64"
+    )
+    rows["solved"] = rows.solved_at.notna()
+    return rows.drop(columns="central_surplus_mwh").reset_index(drop=True), missing
+
+
+#: 2026-12-01 D-321: stop reasons of a failed run, never solved (as esb-tune's ``score``)
+FAILED = ("stalled", "diverged", "is_not_converged")
+
+
+def _solved_at(r) -> int | None:
+    """``tune.solved_at`` on the run's ``trace.csv`` plus its final ``meta.json`` values as the
+    last row (a solved run is solved in what it reports); the final values alone without a trace
+    or with the grid exchange (the trace has neither its import cost nor its balancing)."""
+    if pd.isna(r.total_cost) or pd.isna(r.central_cost) or r.stop_reason in FAILED:
+        return None
+    trace = None if r.grid_exchange else read_trace(Path(r.run) / "trace.csv")
+    last = 0 if trace is None else int(trace.iteration.iloc[-1])
+    final = pd.DataFrame(
+        {
+            "iteration": [last if pd.isna(r.iterations) else int(r.iterations)],
+            "cost": [r.total_cost],
+            "shortfall_mwh": [r.shortfall_mwh],
+            "surplus_mwh": [r.surplus_mwh],
+        }
+    )
+    trace = final if trace is None else pd.concat([trace, final], ignore_index=True)
+    central = {
+        "total_cost": r.central_cost,
+        "imbalance": {"surplus_mwh": r.central_surplus_mwh},
+    }
+    return solved_at(trace, central, r.demand_mwh)
 
 
 def _window(w) -> str:
@@ -115,7 +156,8 @@ def _window(w) -> str:
 
 def markdown(df: pd.DataFrame) -> str:
     cols = ["network", "algorithm", "variant", "topology", "loss_rate", "start",
-            "storage", "gap_pct", "shortfall_mwh", "surplus_mwh", "iterations", "stop_reason",
+            "storage", "gap_pct", "solved", "solved_at", "shortfall_mwh", "surplus_mwh", "iterations",
+            "stop_reason",
             "messages_sent", "sim_time_s", "wall_time_s"]  # fmt: skip
     cells = df[cols].map(lambda v: f"{v:.4g}" if isinstance(v, float) else str(v))
     lines = [cols, ["---"] * len(cols), *cells.values.tolist()]
