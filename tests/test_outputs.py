@@ -29,6 +29,20 @@ def test_run_dir():
     assert run_dir(
         "o", "toy", "consensus", "ring", 0, 0, start, 24, False, "paper"
     ).name == ("ring_loss0_seed0_from20190114T00_24h_nostorage_paper")
+    # 2026-12-01 D-332: a grid-exchange run gets its own folder
+    assert run_dir(
+        "o",
+        "toy",
+        "consensus",
+        "ring",
+        0,
+        0,
+        start,
+        24,
+        False,
+        "paper",
+        grid_exchange=True,
+    ).name == ("ring_loss0_seed0_from20190114T00_24h_gridexchange_nostorage_paper")
 
 
 @pytest.mark.parametrize("grid", [False, True])

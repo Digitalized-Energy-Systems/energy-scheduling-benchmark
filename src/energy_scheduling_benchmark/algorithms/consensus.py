@@ -27,7 +27,7 @@ from mango_energy_environments import LOAD, STORAGE, Component, Network
 from ..outputs import IterationTrace, Outcome
 from ..problem import storage
 from ..problem.rules import predispatched
-from ..world import leader, longest_hops, settle_s, topology_graph
+from ..world import DELAY_S, leader, longest_hops, settle_s, topology_graph
 
 #: Floor on λ (€/MWh) = the marginal cost of the pre-dispatched renewables: in a surplus hour
 #: nobody can absorb, λ would fall without bound; at 0 renewables are the marginal unit, so 0 is
@@ -248,7 +248,7 @@ def setup(params: dict, network: Network, full: Network, args):
     *full*: the network with storage — the per-agent factors come from it also in a
     ``--no-storage`` run, as the one tuned set (tuned with storage) serves both (review 2026-11-11:
     without storage the factors moved up to 14× on PyPSA-Eur)."""
-    steps_n, delay_s = len(network.time_index), args.delay_s
+    steps_n, delay_s = len(network.time_index), DELAY_S
 
     def add_roles(behavior, agents, routes):
         alpha, beta = steps(params)

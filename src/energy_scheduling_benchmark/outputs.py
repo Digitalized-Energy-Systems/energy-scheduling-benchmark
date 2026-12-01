@@ -113,12 +113,15 @@ def run_dir(
     hours: int,
     storage: bool,
     variant: str = "",
+    grid_exchange: bool = False,
 ) -> Path:
     """``<root>/<network>/<algorithm>/<topology>_loss<rate>_seed<seed>_from<start>_<hours>h_
-    [no]storage[_<variant>]`` (reruns overwrite); *variant* tells algorithm settings apart."""
+    [gridexchange_][no]storage[_<variant>]`` (reruns overwrite); *variant* tells algorithm settings
+    apart; 2026-12-01 D-332: ``gridexchange_`` keeps a grid-exchange run from overwriting the
+    islanded one (before ``storage``: esb-compare reads the variant after it)."""
     name = (
         f"{topology}_loss{loss_rate:g}_seed{seed}_from{start:%Y%m%dT%H}_{hours}h_"
-        f"{'' if storage else 'no'}storage"
+        f"{'gridexchange_' if grid_exchange else ''}{'' if storage else 'no'}storage"
     ) + (f"_{variant}" if variant else "")
     return Path(root) / network / algorithm / name
 

@@ -37,7 +37,7 @@ from ..outputs import IterationTrace, Outcome
 from ..problem import storage
 from ..problem.qp import QP
 from ..problem.rules import predispatched
-from ..world import leader, longest_hops, topology_graph
+from ..world import DELAY_S, leader, longest_hops, topology_graph
 
 #: 2026-11-23 D-224: esb-tune grid, 8 μ × 2 ηα × 2 μ_IS = 32 (the paper: trial and error):
 #: ηα = factor × the largest unit c₂; 2026-11-27 D-260 (level 1): μ = g / L_eff, L_eff =
@@ -291,7 +291,7 @@ def setup(params: dict, network: Network, full: Network, args):
     topology (eq. 12 weights built from the degrees in the packets), the first one also hosts the
     coordinator (start, max_iter); the grid exchange takes no part (C5); returns
     ``(behavior, agents, routes) -> outcome``."""
-    steps_n, delay_s = len(network.time_index), args.delay_s
+    steps_n, delay_s = len(network.time_index), DELAY_S
     graph = topology_graph(network, args.topology)
     # 2026-11-23 D-228: d given at setup (the paper does not say how agents learn it)
     diameter = nx.diameter(graph) if len(graph) > 1 else 0

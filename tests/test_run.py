@@ -58,7 +58,6 @@ async def test_end_to_end_all_lost_times_out(tmp_path):
         algorithm="dummy",
         topology="grid",
         loss_rate=1.0,
-        delay_s=0.01,
         seed=0,
         grid_exchange=True,
         start=None,

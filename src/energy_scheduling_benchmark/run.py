@@ -67,9 +67,8 @@ async def _simulate(network, args, add_roles, trace=None):
         network,
         args.topology,
         args.loss_rate,
-        args.delay_s,
-        args.seed,
-        trace,
+        seed=args.seed,
+        trace=trace,
     )
     outcome = add_roles(behavior, agents, routes)
     async with world:
@@ -147,6 +146,7 @@ async def run(args: argparse.Namespace) -> Path:
         args.hours,
         args.storage,
         variant,
+        grid_exchange=args.grid_exchange,
     )
     no_messages = {"sent": 0, "delivered": 0, "lost": 0}
     if covered is not None:
@@ -204,7 +204,6 @@ def build_parser() -> argparse.ArgumentParser:
         default=0.0,
         help="fraction 0–1 per hop of the algorithm messages (control messages always arrive)",
     )
-    parser.add_argument("--delay-s", type=float, default=0.01)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument(
         "--grid-exchange",

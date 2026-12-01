@@ -85,7 +85,7 @@ esb-tune --network toy --topology ring --jobs 4   # sweep → [consensus.toy.rin
 esb-compare                      # all runs under outputs/ vs. their central run → outputs/compare.csv
 esb-plot runs                    # figures of the runs under outputs/ → outputs/plots/ (HTML + PDF)
 esb-plot sweeps hpc-results/sweeps   # figures of every sweep record → <sweep>/plots/ + overview
-esb-run --help   # --algorithm, --loss-rate (fraction per hop, algorithm messages only), --delay-s, --grid-exchange, --no-storage, --set, --out, --trace, ...
+esb-run --help   # --algorithm, --loss-rate (fraction per hop, algorithm messages only), --grid-exchange, --no-storage, --set, --out, --trace, ...
 ```
 
 ### Standard and tuning days
