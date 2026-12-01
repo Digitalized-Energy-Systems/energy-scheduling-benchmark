@@ -72,6 +72,21 @@ def _meta(argv: list[str]) -> tuple[dict, str]:
     return json.loads((out / "meta.json").read_text()), str(out)
 
 
+#: 2026-12-01 D-330: stop_reason of a candidate run that raised (a failed row, the sweep goes on)
+ERROR = "error"
+
+
+def _result(future) -> tuple[dict, str | None]:
+    """``future.result()`` of a ``_meta`` run; an exception becomes a failed run, no folder."""
+    try:
+        return future.result()
+    except Exception as e:  # noqa: BLE001 — one bad candidate must not end a multi-hour sweep
+        print(f"{ERROR}: {type(e).__name__}: {e}", flush=True)
+        return dict.fromkeys(
+            ("total_cost", "iterations", "sim_time_s", "wall_time_s")
+        ) | {"stop_reason": ERROR}, None
+
+
 def gap(cost: float, central_cost: float) -> float:
     """Relative cost gap; 0 when equal (a window the renewables cover can cost 0 in both)."""
     return 0.0 if cost == central_cost else cost / central_cost - 1
@@ -115,7 +130,7 @@ def stable(meta: dict, trace: pd.DataFrame | None) -> bool | None:
     stop = meta["stop_reason"]
     if stop == RENEWABLES_COVER:
         return True
-    if stop in ("diverged", "stalled"):
+    if stop in ("diverged", "stalled", ERROR):
         return False
     # 2026-11-27 D-266: an empty trace crashed the whole job (ROSA 21549940)
     if trace is None or trace.empty:
@@ -277,6 +292,12 @@ def sweep(args: argparse.Namespace) -> dict | None:
                 c.p_max.sum() for c in net.components.values() if c.kind == LOAD
             )
             central, out = centrals[w].result()
+            if central["stop_reason"] not in ("optimal", RENEWABLES_COVER):
+                # 2026-12-01 D-330: no optimum to tune against (its null cost crashed score())
+                raise SystemExit(
+                    f"central run not optimal ({central['stop_reason']}) for the window from "
+                    f"{net.time_index[0]}: {out}"
+                )
             windows.append((str(net.time_index[0]), central, float(demand), out))
 
         # 2026-11-27 D-261: pilot on the first window, then the grid under its largest stable step
@@ -301,12 +322,12 @@ def sweep(args: argparse.Namespace) -> dict | None:
             ]
             runs, prows = [], []
             for i, (c, future) in enumerate(zip(trial, futures)):
-                meta, out = future.result()
-                ok = stable(meta, read_trace(Path(out, "trace.csv")))
+                meta, out = _result(future)
+                ok = stable(meta, out and read_trace(Path(out, "trace.csv")))
                 runs.append((c.get(alg.VARIANT), c[alg.PILOT_KEY], ok))
                 prows.append(
                     {"candidate": i, **c, "stop_reason": meta["stop_reason"]}
-                    | {"stable": ok, "folder": os.path.relpath(out, store)}
+                    | {"stable": ok, "folder": out and os.path.relpath(out, store)}
                 )
                 verdict = {True: "stable", False: "unstable", None: "no information"}[
                     ok
@@ -351,16 +372,18 @@ def sweep(args: argparse.Namespace) -> dict | None:
             done, _ = wait(pending, return_when=FIRST_COMPLETED)
             for future in done:
                 i, w = pending.pop(future)
-                meta, out = future.result()
+                meta, out = _result(future)
                 label, central, demand, _ = windows[w]
                 s = score(meta, central, demand)
                 its = off = None
                 if s is not None:
                     g = abs(gap(meta["total_cost"], central["total_cost"]))
                     off = s - g  # imbalance / demand
-                    trace = Path(out, "trace.csv")
-                    if trace.exists():
-                        its = solved_at(pd.read_csv(trace), central, demand)
+                    trace = read_trace(
+                        Path(out, "trace.csv")
+                    )  # D-330: empty = no trace
+                    if trace is not None:
+                        its = solved_at(trace, central, demand)
                     elif g <= EPS and off <= EPS:
                         its = 0  # no iterations: the renewables cover the window
                 if meta["total_cost"] is not None:
@@ -376,7 +399,7 @@ def sweep(args: argparse.Namespace) -> dict | None:
                     "score": s,
                     "sim_time_s": meta["sim_time_s"],
                     "wall_time_s": meta["wall_time_s"],
-                    "folder": os.path.relpath(out, store),
+                    "folder": out and os.path.relpath(out, store),
                 }
                 print(
                     candidates[i],

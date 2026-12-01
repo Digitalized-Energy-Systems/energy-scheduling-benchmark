@@ -38,6 +38,12 @@ def test_sweep_plots(monkeypatch, tmp_path):
         seen[path.parent.parent.parts[-3], path.name] = html, {t.meta for t in fig.data}
 
     monkeypatch.setattr(plots, "save", spy)
+    # 2026-12-01 D-330: an empty trace.csv of a non-chosen candidate gets no curve, no crash
+    store = tmp_path / "consensus" / "toy" / "ring_storage"
+    table = plots.pd.read_csv(store / "sweep.csv")
+    chosen = plots.chosen(plots.json.loads((store / "sweep.json").read_text()))
+    other = table[(table.candidate != chosen) & table.folder.notna()].folder.iloc[0]
+    (store / other / "trace.csv").write_text("")
     plots.main(["sweeps", str(tmp_path)])
     for alg in algs:
         _written(
@@ -70,6 +76,8 @@ def test_run_plots(tmp_path):
     common += ["--out", str(tmp_path)]
     for alg in ("central", "consensus", "admm", "dummy"):  # dummy: no trace.csv
         esb_run([*common, "--algorithm", alg])
+    # 2026-12-01 D-330: a run that never iterated leaves an empty trace.csv: no curve, no crash
+    next(tmp_path.glob("toy/admm/*/trace.csv")).write_text("")
     plots.main(["runs", str(tmp_path)])
     _written(tmp_path / "plots", "gap", "effort", "convergence_toy_20240101_storage")
 
