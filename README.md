@@ -47,10 +47,12 @@ mango-agents comes from PyPI.
 Prepare once, run many times. `esb-prepare --network NAME` loads the raw network from
 `resources/networks/` (PyPSA `.nc`, or pandapower `.json` for SimBench), converts it into an MEE `Network`, applies the benchmark's preparation recipe
 (drop unusable units, quadratic cost incl. a curvature band for storage, storage defaults incl. a
-battery ageing cost — Xu et al. 2018 eq. 5 with DEA 2025 values — and a PHS wear cost — Zakeri &
+battery ageing cost — Xu et al. 2018 eq. 5 with DEA's 2030 projection — and a PHS wear cost — Zakeri &
 Syri 2015 variable O&M, `datasets.STORAGE_COST`) and saves it as NetCDF to
 `resources/prepared/NAME.nc` (committed; the recipe is stored in the file's `meta` attribute). The
-prepared file does not depend on the environment that runs it. Names: `toy` (tiny built-in 4-bus
+prepared file does not depend on the environment that runs it. lower_saxony_2025 and
+pypsa_eur_germany_100 get a CO₂ price on their thermal c₁ per run window (`datasets.add_co2`: the 2025
+German EUA auction price of the window's month, `datasets.CO2_PRICE`; plan `../docs/co2-price-plan.md`). Names: `toy` (tiny built-in 4-bus
 chain), `base_s_1_elec_2019`, `lower_saxony_2025` (PyPSA-Eur Germany unclustered,
 2025 weather/demand, cut to Lower Saxony, built by `resources/networks/build_lower_saxony_2025.py`;
 offshore wind dropped — it lands in Lower Saxony but serves all of Germany; replaces
@@ -118,8 +120,8 @@ Consensus is tuned with storage on; that set is used for runs with and without s
 
 Each run writes `outputs/<network>/<algorithm>/<topology>_loss<rate>_seed<seed>_from<start>_<hours>h_[no]storage[_<variant>]/`
 (consensus: variant = tuning route, plus `_set<hash>` when `--set` is used)
-with `schedule.csv` (time × unit MW, `grid_exchange`, `residual`, `soc:<storage>`) and `meta.json` (inputs,
-prepared-file SHA-256, total cost (`null` for a failed central solve or a run that scheduled
+with `schedule.csv` (time × unit MW, `grid_exchange`, `residual`, `soc:<storage>`) and `meta.json` (inputs incl.
+`co2_price` (€/t, `null` without one), prepared-file SHA-256, total cost (`null` for a failed central solve or a run that scheduled
 nothing without grid exchange), `grid_exchange` (import/export MWh, import share, import cost at
 4000 €/MWh; with `--grid-exchange` it takes the remaining imbalance after the run — named `slack`
 before 2026-11-12), imbalance shortfall/surplus, messages
