@@ -220,7 +220,7 @@ imbalance shortfall/surplus, iterations, stop reason, messages, wall time, windo
 `tuned_solved` = whether the tuned set reached esb-tune's target, empty without a sweep set, D-199;
 `solved_at` = the first iteration from which |gap| and imbalance/demand stay ≤ esb-tune's `EPS` = 1e-3
 to the end of `trace.csv` plus the final meta values, empty = `solved` false — a negative gap from
-unserved demand is no win, D-321) plus a printed markdown table. Missing runs go to stderr: runs without
+unserved demand is no win, and a stalled / diverged / is_not_converged run is never solved, D-321) plus a printed markdown table. Missing runs go to stderr: runs without
 their central run (skipped) and, per network, windows an algorithm setting lacks that other runs
 have. The batch over the standard grid is `../run_all.sh` (workspace root): all `esb-run`s (central and
 admm on complete only, the other algorithms on every topology, D-167) on synthetic_50,

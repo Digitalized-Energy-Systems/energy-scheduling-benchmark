@@ -41,9 +41,10 @@ def test_solved_rule(tmp_path):
 
     window = dict(network="n", start="s", hours=24, storage=True, grid_exchange=False)
     setting = dict(variant="", topology="grid", loss_rate=0.0, seed=0, iterations=3)
-    run = lambda alg, cost, short, folder: {  # noqa: E731
+    run = lambda alg, cost, short, folder, stop="max_iter": {  # noqa: E731
         **window, **setting, "algorithm": alg, "total_cost": cost, "shortfall_mwh": short,
         "surplus_mwh": 0.0, "demand_mwh": 100.0, "run": str(tmp_path / folder),
+        "stop_reason": stop,
     }  # fmt: skip
     (tmp_path / "traced").mkdir()
     pd.DataFrame(
@@ -58,9 +59,13 @@ def test_solved_rule(tmp_path):
             run(
                 "off_at_end", 100.0, 5.0, "traced"
             ),  # its trace is fine, its result is not
+            run(
+                "failed", 100.0, 0.0, "f", stop="stalled"
+            ),  # values fine, the run failed
         ]
     )
     rows = compare(runs)[0].set_index("algorithm")
     assert rows.loc["cheap"].gap_pct < 0 and not rows.loc["cheap"].solved
     assert rows.loc["traced"].solved and rows.loc["traced"].solved_at == 2
     assert not rows.loc["off_at_end"].solved
+    assert not rows.loc["failed"].solved

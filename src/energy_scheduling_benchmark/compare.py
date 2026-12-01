@@ -121,11 +121,15 @@ def compare(runs: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
     return rows.drop(columns="central_surplus_mwh").reset_index(drop=True), missing
 
 
+#: 2026-12-01 D-321: stop reasons of a failed run, never solved (as esb-tune's ``score``)
+FAILED = ("stalled", "diverged", "is_not_converged")
+
+
 def _solved_at(r) -> int | None:
     """``tune.solved_at`` on the run's ``trace.csv`` plus its final ``meta.json`` values as the
     last row (a solved run is solved in what it reports); the final values alone without a trace
     or with the grid exchange (the trace has neither its import cost nor its balancing)."""
-    if pd.isna(r.total_cost) or pd.isna(r.central_cost):
+    if pd.isna(r.total_cost) or pd.isna(r.central_cost) or r.stop_reason in FAILED:
         return None
     trace = None if r.grid_exchange else read_trace(Path(r.run) / "trace.csv")
     last = 0 if trace is None else int(trace.iteration.iloc[-1])
