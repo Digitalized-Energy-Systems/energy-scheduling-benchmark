@@ -31,3 +31,36 @@ def test_compare_pairs_runs_with_central(tmp_path, capsys):
     out = capsys.readouterr()
     assert "| toy | dummy |" in out.out and "missing:" in out.err
     assert (tmp_path / "compare.csv").read_text().startswith("network,algorithm,")
+
+
+def test_solved_rule(tmp_path):
+    # 2026-12-01 D-321: a negative gap from unserved demand is not solved; solved_at from trace.csv
+    import pandas as pd
+
+    from energy_scheduling_benchmark.compare import compare
+
+    window = dict(network="n", start="s", hours=24, storage=True, grid_exchange=False)
+    setting = dict(variant="", topology="grid", loss_rate=0.0, seed=0, iterations=3)
+    run = lambda alg, cost, short, folder: {  # noqa: E731
+        **window, **setting, "algorithm": alg, "total_cost": cost, "shortfall_mwh": short,
+        "surplus_mwh": 0.0, "demand_mwh": 100.0, "run": str(tmp_path / folder),
+    }  # fmt: skip
+    (tmp_path / "traced").mkdir()
+    pd.DataFrame(
+        {"iteration": [1, 2, 3], "cost": [120.0, 100.0, 100.0],
+         "shortfall_mwh": [0.0, 0.0, 0.0], "surplus_mwh": [0.0, 0.0, 0.0]}
+    ).to_csv(tmp_path / "traced" / "trace.csv", index=False)  # fmt: skip
+    runs = pd.DataFrame(
+        [
+            run("central", 100.0, 0.0, "c"),
+            run("cheap", 90.0, 5.0, "x"),  # −10 %, 5 % of the demand unserved
+            run("traced", 100.0, 0.0, "traced"),
+            run(
+                "off_at_end", 100.0, 5.0, "traced"
+            ),  # its trace is fine, its result is not
+        ]
+    )
+    rows = compare(runs)[0].set_index("algorithm")
+    assert rows.loc["cheap"].gap_pct < 0 and not rows.loc["cheap"].solved
+    assert rows.loc["traced"].solved and rows.loc["traced"].solved_at == 2
+    assert not rows.loc["off_at_end"].solved
