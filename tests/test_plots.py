@@ -71,6 +71,14 @@ def test_candidates_status_and_chosen(monkeypatch, tmp_path):
     assert cands.label[0].startswith("constant, kappa=")
 
 
+def test_colors_per_algorithm():
+    # 2026-12-01 D-333: every compared algorithm its own non-grey colour, dummy grey
+    algs = [a for a in plots.ALGORITHMS if a not in ("central", "dummy")]
+    colors = [plots.color(a) for a in algs]
+    assert len(set(colors)) == len(algs) and "#7f7f7f" not in colors
+    assert plots.color("dummy") == "#7f7f7f"
+
+
 def test_run_plots(tmp_path):
     common = ["--network", "toy", "--topology", "complete", "--hours", "6"]
     common += ["--out", str(tmp_path)]
