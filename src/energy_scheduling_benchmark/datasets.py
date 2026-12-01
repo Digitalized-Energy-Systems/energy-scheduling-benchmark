@@ -23,6 +23,7 @@ from mango_energy_environments import (
     LOAD,
     STORAGE,
     Network,
+    add_co2_price,
     add_quadratic_cost,
     drop_unusable_units,
     from_pandapower,
@@ -90,6 +91,31 @@ STORAGE_MAX_HOURS = {"PHS": 6.0, "battery": 2.0}
 SOC_INITIAL = 0.5
 #: Storage carriers removed: natural inflow is not modelled.
 DROP_STORAGE_CARRIERS = ("hydro",)
+
+#: CO₂ price (€/t) per month: the 2025 German EUA auction prices, DEHSt, "Auctioning (EU ETS 1):
+#: German Auctioning of Emission Allowances — Fourth Quarter 2025" (status January 2026), §1.2
+#: Table 2 (Aug, Dec: volume-weighted). Applied per run window, not at prepare time.
+# 2026-12-01 D-304/D-305: source and monthly prices (plan docs/co2-price-plan.md, P8)
+CO2_PRICE = {
+    1: 76.87, 2: 75.05, 3: 68.84, 4: 63.57, 5: 71.42, 6: 72.26,
+    7: 70.01, 8: 71.35, 9: 75.55, 10: 78.59, 11: 80.92, 12: 82.95,
+}  # fmt: skip
+#: Networks that get the CO₂ price: the 2025 PyPSA-Eur networks (D-310).
+CO2_NETWORKS = ("lower_saxony_2025", "pypsa_eur_germany_100")
+
+
+def add_co2(name: str, net: Network, when) -> float | None:
+    """Add the CO₂ price of *when*'s month to *net*'s thermal c₁ in place and rescale c₂ (k·c₁/p_nom
+    on the new c₁, D-308); the price, or None for a network without one (:data:`CO2_NETWORKS`)."""
+    # 2026-12-01 D-309: per window at run time (a unit has one cost for the whole year)
+    if name not in CO2_NETWORKS:
+        return None
+    # 2026-12-01 D-311: a window's first hour sets the month
+    price = CO2_PRICE[pd.Timestamp(when).month]
+    add_co2_price(net, price)
+    # shortcut: the recipe's default k and band; a network prepared with --k / --band needs them here
+    add_quadratic_cost(net, QUADRATIC_K, CURVATURE_BAND, BAND_KINDS)
+    return price
 
 
 def load(
