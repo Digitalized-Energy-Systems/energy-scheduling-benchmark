@@ -28,6 +28,9 @@ Change docs only; code changes found necessary are **reported, not made** (ask J
 - Commit doc changes locally per repo (`Docs: …`); the workspace root (TODO.md, docs/,
   CLAUDE.md) is its own git repo (`master`, since 2026-11-12) — commit there too. **Never `git push`.** In a background session, edit repo files in a
   worktree on `restructuring` and fast-forward merge it back.
+- **Overleaf repo** `~/development/esb/docs/paper/6aeb07ad93f2e4b33c762337/` (Jonas's Overleaf
+  project, own git repo, D-317): **never commit or push there without asking Jonas** — not even
+  doc fixes; report what looks out of date there instead.
 
 ## 1. Find what changed
 
