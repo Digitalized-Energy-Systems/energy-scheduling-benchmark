@@ -27,10 +27,14 @@ import plotly.express as px
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
+from .algorithms import ALGORITHMS
 from .compare import compare, load_runs
 from .tune import read_trace
 
-COLORS = {"consensus": "#1f77b4", "admm": "#d62728"}
+# 2026-12-01 D-333: colour-blind safe, one per algorithm in ALGORITHMS order (a new one gets the next);
+# dummy (a test baseline) keeps the grey fallback
+_ALGS = [a for a in ALGORITHMS if a not in ("central", "dummy")]
+COLORS = dict(zip(_ALGS, px.colors.qualitative.Safe, strict=False))
 #: chosen set + this many best others in a sweep's PDF convergence figure (D-159)
 PDF_BEST = 5
 
