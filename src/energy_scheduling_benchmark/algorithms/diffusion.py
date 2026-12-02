@@ -243,6 +243,8 @@ class BusActor(DiffusionActor):
             self.diverged = True
             raise RuntimeError(f"{self.aid}: estimate not finite (diverged)")
         p, lam, w_bar = self._dispatch(w)
+        # 2026-12-02 D-375: the dispatch at the combined estimate is the setpoint (and the trace row)
+        self.p = p
         # 2026-11-23 D-231: eq. (23) — penalty only outside what the bus can produce
         g = lam + 2 * self.penalty * (w - w_bar)
         if self.trace is not None:
@@ -258,11 +260,9 @@ class BusActor(DiffusionActor):
         )
 
     def finish(self) -> None:
-        # 2026-11-23 D-227: the setpoint is the own entry of the final estimate (Fig. 10);
-        # no estimate yet (the information sharing never converged): no dispatch
-        alg = self.algorithm
-        if self.units and alg is not None and alg.w is not None:
-            self.p = self._dispatch(alg.w[alg.own])[0]
+        # 2026-12-02 D-375 (revises D-227): the setpoint is the dispatch at the last combined
+        # estimate φ[own] — the state the trace records; the post-adapt w[own] = φ[own] − μ∇F is
+        # offset by μ·λ. No gradient call yet (the information sharing never converged): no dispatch
         for cid, p in (self.fixed | self.p).items():
             self.behavior.act(self.aid, "set_schedule", p, cid)
 
