@@ -22,12 +22,13 @@ from distributed_resource_optimization.carrier.mango_carrier import (
     CoordinatorRole,
     DistributedOptimizationRole,
 )
-from mango_energy_environments import LOAD, STORAGE, Component, Network
+from mango_energy_environments import LOAD, STORAGE, Network
 
 from ..outputs import IterationTrace, Outcome
 from ..problem import storage
 from ..problem.rules import predispatched
 from ..world import DELAY_S, leader, longest_hops, settle_s, topology_graph
+from .bus import read_bus, unit_cost
 
 #: Floor on λ (€/MWh) = the marginal cost of the pre-dispatched renewables: in a surplus hour
 #: nobody can absorb, λ would fall without bound; at 0 renewables are the marginal unit, so 0 is
@@ -175,35 +176,17 @@ class BusActor(ConsensusActor):
         self.behavior, self.aid, self.lam_abort = behavior, aid, lam_abort
         self.diverged = False
         self.trace, self.k = trace, 0
-        observe = behavior.observe
-        self.load = 0.0  # net load: own load − own pre-dispatched units
-        self.respond, self.tol, self.fixed, self.cost = {}, {}, {}, {}
-        self.fixed_cost = 0.0  # the pre-dispatched units' cost (constant)
-        for cid in observe(aid, "components"):
-            s = observe(aid, "statics", cid)
-            if s["kind"] == LOAD:
-                self.load = self.load + observe(aid, "demand", cid)
-                continue
-            p_min, p_max = observe(aid, "p_min", cid), observe(aid, "p_max", cid)
-            c1, c2 = s["cost"]
-            if predispatched(s["kind"], c1):
-                self.fixed[cid] = p_max
-                self.load = self.load - p_max
-                self.fixed_cost += float(np.sum(c1 * p_max + c2 * p_max**2))
-                continue
-            self.tol[cid] = eps_p * s["p_nom"]
-            if s["kind"] == STORAGE:
-                params = {
-                    k: v for k, v in s.items() if k not in ("kind", "bus", "cost")
-                }
-                c = Component(s["kind"], s["bus"], p_min, p_max, s["cost"], params)
-                self.respond[cid] = storage.response(c)
-                self.cost[cid] = lambda p, c=c: storage.cost(c, p)
-            else:
-                self.respond[cid] = _generator(cid, s["cost"], p_min, p_max)
-                self.cost[cid] = lambda p, c1=c1, c2=c2: float(
-                    np.sum(c1 * p + c2 * p**2)
-                )
+        steps = len(behavior.network.time_index)
+        self.load, self.fixed, self.fixed_cost, self.units = read_bus(
+            behavior, aid, steps
+        )
+        self.tol = {cid: eps_p * c.params["p_nom"] for cid, c in self.units.items()}
+        self.respond = {
+            cid: storage.response(c)
+            if c.kind == STORAGE
+            else _generator(cid, c.cost, c.p_min, c.p_max)
+            for cid, c in self.units.items()
+        }
         self.p: dict | None = None
         self.prev: dict | None = None
 
@@ -214,7 +197,9 @@ class BusActor(ConsensusActor):
         self.prev, self.p = self.p, {cid: f(lam) for cid, f in self.respond.items()}
         mismatch = sum(self.p.values(), np.zeros_like(lam)) - self.load
         if self.trace is not None:
-            cost = self.fixed_cost + sum(self.cost[cid](p) for cid, p in self.p.items())
+            cost = self.fixed_cost + sum(
+                unit_cost(self.units[cid], p) for cid, p in self.p.items()
+            )
             self.trace.add(self.k, mismatch, cost, lam)
         self.k += 1
         return mismatch

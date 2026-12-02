@@ -29,13 +29,14 @@ from distributed_resource_optimization.carrier.mango_carrier import (
     CoordinatorRole,
     DistributedOptimizationRole,
 )
-from mango_energy_environments import LOAD, STORAGE, Component, Network
+from mango_energy_environments import LOAD, STORAGE, Network
 
 from ..outputs import IterationTrace, Outcome
 from ..problem import storage
 from ..problem.qp import QP
 from ..problem.rules import predispatched
 from ..world import DELAY_S, leader, longest_hops, settle_s, topology_graph
+from .bus import read_bus, unit_cost
 
 #: 2026-11-27 D-276: share of the way from x̄ to an interior point at which ∇F is taken (see project)
 INWARD = 1e-6
@@ -67,33 +68,16 @@ def split(shares: dict) -> dict:
     return {p: np.vstack([frac * s[1], held]) for p, s in shares.items()}
 
 
-# 2026-11-30 D-280: FDGDM's own bus QPs (no import from another algorithm): parse the bus, projection QP (eq. 16), dispatch QP (∇F, schedule)
+# 2026-11-30 D-280: FDGDM's own bus QPs (no import from another algorithm): projection QP (eq. 16), dispatch QP (∇F, schedule); the bus is read by .bus (D-334)
 class _BusQP:
     """The bus's dispatchable units, its net load and pre-dispatched units, and two cached QPs."""
 
     def __init__(self, behavior, aid: str, steps: int, trace=None):
         self.behavior, self.aid, self.trace = behavior, aid, trace
         self.diverged = False
-        observe = behavior.observe
-        self.load, self.fixed, self.fixed_cost = 0.0, {}, 0.0
-        self.units: dict[str, Component] = {}
-        for cid in observe(aid, "components"):
-            s = observe(aid, "statics", cid)
-            if s["kind"] == LOAD:
-                self.load = self.load + observe(aid, "demand", cid)
-                continue
-            p_min, p_max = observe(aid, "p_min", cid), observe(aid, "p_max", cid)
-            if predispatched(s["kind"], s["cost"][0]):
-                self.fixed[cid] = p_max
-                self.load = self.load - p_max
-                c1, c2 = s["cost"]
-                self.fixed_cost += float(np.sum(c1 * p_max + c2 * p_max**2))
-                continue
-            params = {k: v for k, v in s.items() if k not in ("kind", "bus", "cost")}
-            self.units[cid] = Component(
-                s["kind"], s["bus"], p_min, p_max, s["cost"], params
-            )
-        self.load = np.zeros(steps) + self.load  # a bus without loads: 0 per hour
+        self.load, self.fixed, self.fixed_cost, self.units = read_bus(
+            behavior, aid, steps
+        )
         self.p: dict[str, np.ndarray] = {}
         if self.units:
             self._build(steps)
@@ -176,12 +160,7 @@ class _BusQP:
 
     def _cost(self, p: dict) -> float:
         return self.fixed_cost + sum(
-            storage.cost(self.units[cid], v)
-            if self.units[cid].kind == STORAGE
-            else float(
-                np.sum(self.units[cid].cost[0] * v + self.units[cid].cost[1] * v**2)
-            )
-            for cid, v in p.items()
+            unit_cost(self.units[cid], v) for cid, v in p.items()
         )
 
 
