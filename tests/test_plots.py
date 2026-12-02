@@ -57,6 +57,27 @@ def test_sweep_plots(monkeypatch, tmp_path):
     _written(tmp_path / "plots", *(f"overview_{a}" for a in algs))
 
 
+def test_sweep_grid_of_an_unknown_algorithm(tmp_path):
+    # 2026-12-02 D-338: other parameter names get the line plot vs. the first numeric one (was a
+    # KeyError 'steps', which stopped esb-plot sweeps for every sweep)
+    table = plots.pd.DataFrame(
+        {
+            "candidate": [0, 0, 1, 1],
+            "flag": [True] * 4,  # not numeric: never the x axis
+            "alpha": [0.1, 0.1, 1.0, 1.0],
+            "day": ["2024-01-01 00:00", "2024-01-02 00:00"] * 2,
+            "status": "ok",
+            "iterations": [10, 12, 20, 22],
+            "gap": [1e-4, 2e-4, 3e-4, 1e-4],
+            "score": [1.0, 2.0, 3.0, 4.0],
+        }
+    )
+    args = {"algorithm": "new", "network": "toy", "topology": "ring", "storage": True}
+    record = {"chosen_candidate": 0, "args": args}
+    plots.sweep_grid(tmp_path, table, record, plots.candidates(table, record))
+    _written(tmp_path / "plots", "grid")
+
+
 def test_candidates_status_and_chosen(monkeypatch, tmp_path):
     _grid(monkeypatch, (1.2, 0.05, 0.02), (0.73,), decaying=False)
     starts = ["2024-01-01 00:00", "2024-01-01 06:00", "2024-01-01 12:00"]
