@@ -84,7 +84,7 @@ BAND_KINDS = (STORAGE,)
 #: Table A1 (median of the reviewed sources; IQR 0.20–0.79, range 0.19–0.84; euro inflation-
 #: adjusted to ~2013, footnote 2; unchanged by the 2016 corrigendum) — replaces the placeholder 0
 #: (DEA ch. 160), decided 2026-11-10/11 (Jonas). Their VOM is per MWh discharged (eq. 5), as our c₁.
-# 2026-11-30 D-301: the battery values are DEA's 2030 column (was labelled 2025; 2025 = 19.59 €/MWh)
+# 2026-11-30 D-301: the battery values are DEA's 2030 column (its 2025 column: 19.59 €/MWh)
 STORAGE_COST = {"battery": 65_000 / (6_000 * 0.97), "PHS": 0.22}
 #: Storage energy capacity in hours of p_nom per carrier (old Q25); others keep the network's.
 STORAGE_MAX_HOURS = {"PHS": 6.0, "battery": 2.0}

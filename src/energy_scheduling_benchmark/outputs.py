@@ -17,7 +17,7 @@ from mango_energy_environments import LOAD, STORAGE, CopperPlateBehavior
 from .problem import storage
 from .problem.rules import GRID_IMPORT_PRICE, predispatched
 
-#: schedule.csv column + meta block of the grid exchange (was "slack", audit 2026-11-12 Q-A6)
+#: schedule.csv column + meta block of the grid exchange (audit 2026-11-12 Q-A6)
 GRID_EXCHANGE = "grid_exchange"
 
 #: stop_reason of a run that needed no ED: pre-dispatched units cover the load in every hour

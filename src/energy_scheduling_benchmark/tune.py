@@ -261,12 +261,12 @@ def sweep(args: argparse.Namespace) -> dict | None:
     )
     if not args.storage:
         raw = without_storage(raw)
-    # 2026-11-23 D-198: one budget for every algorithm (was per algorithm, D-178)
+    # 2026-11-23 D-198: one budget for every algorithm
     args.max_iter = args.max_iter or BUDGET
     fixed = alg.SWEEP_RUN | {"max_iter": args.max_iter}
     sets = [x for k, v in fixed.items() for x in ("--set", f"{k}={v}")]
     starts = args.start or [None]
-    # 2026-11-17 D-147/D-149: every run is kept here for plots (was a temporary directory)
+    # 2026-11-17 D-147/D-149: every run is kept here for plots
     store = Path(args.out, args.algorithm, args.network, args.topology)
     store = store.with_name(f"{store.name}_{'' if args.storage else 'no'}storage")
     # 2026-11-17 D-154: never delete earlier records unasked (a local check wiped them silently)

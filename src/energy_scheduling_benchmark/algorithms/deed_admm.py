@@ -37,8 +37,8 @@ from .bus import read_bus
 SWEEP_G = (0.6, 1.0, 1.5, 1.9)
 SWEEP_GAMMAS = 8
 SWEEP_DECADES = 3
-#: 2026-11-23 D-196: stop rule off in the sweeps (as admm; revises D-176), esb-tune measures the
-#: target from the trace; the budget is esb-tune's 10 000 for every algorithm (D-198, was D-178)
+#: 2026-11-23 D-196: stop rule off in the sweeps (as admm), esb-tune measures the
+#: target from the trace; the budget is esb-tune's 10 000 for every algorithm (D-198)
 SWEEP_RUN = {"eps_abs": float("-inf"), "eps_rel": 0.0}
 #: esb-tune notes the best γ per β
 VARIANT = "beta"

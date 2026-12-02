@@ -4,8 +4,8 @@ Agents: one per bus, owning all components at it incl. its load (KH12 §III-C). 
 (sorted) also carries the leader role (start, stop, collecting reports, :func:`leader`); there is no
 separate leader agent (Q-B7, Jonas 2026-11-13). The leader role knows no demand beyond its own
 bus; it only learns it from the bus agents' messages. The grid exchange (``--grid-exchange``) is
-no agent: it takes the remaining imbalance after the run (``outputs.write_run``; the slack agent
-had no role and was removed, audit 2026-11-12 Q-A6).
+no agent: it takes the remaining imbalance after the run (``outputs.write_run``; audit 2026-11-12
+Q-A6).
 """
 
 from __future__ import annotations
@@ -75,7 +75,7 @@ def topology_graph(network: Network, kind: str) -> nx.Graph:
     return graph
 
 
-#: 2026-12-01 D-332: simulated delay per hop, s, for every run (the --delay-s flag was never used)
+#: 2026-12-01 D-332: simulated delay per hop, s, for every run
 DELAY_S = 0.01
 
 

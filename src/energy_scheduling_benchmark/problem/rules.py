@@ -11,8 +11,7 @@ import numpy as np
 from mango_energy_environments import LOAD, RENEWABLE, STORAGE, THERMAL, Network
 
 #: Grid import price (€/MWh) of ``--grid-exchange`` runs, export is free (Q3: SDAC harmonised
-#: maximum clearing price). Was SLACK_IMPORT_PRICE (renamed with the slack agent's removal,
-#: audit 2026-11-12 Q-A6).
+#: maximum clearing price; audit 2026-11-12 Q-A6).
 GRID_IMPORT_PRICE = 4000.0
 
 

@@ -1,6 +1,6 @@
 """What every algorithm reads of its own bus, and the cost of one unit's schedule.
 
-2026-12-02 D-334 (audit fix 9): shared by all algorithms (D-280's exception), was a copy in each;
+2026-12-02 D-334 (audit fix 9): shared by all algorithms (D-280's exception);
 D-336: the peer wiring (``setup`` / ``add_roles`` / ``outcome``) stays a copy in each algorithm.
 """
 

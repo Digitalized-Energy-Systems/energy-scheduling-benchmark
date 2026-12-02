@@ -195,7 +195,7 @@ def build_parser() -> argparse.ArgumentParser:
         default="toy",
         help="dataset name (its resources/prepared/<name>.nc) or a prepared .nc file",
     )
-    # default central: the reference optimum (was the dummy test fixture; audit Q-A12a)
+    # default central: the reference optimum (audit Q-A12a)
     parser.add_argument("--algorithm", choices=ALGORITHMS, default="central")
     parser.add_argument("--topology", choices=TOPOLOGIES, default="grid")
     parser.add_argument(
@@ -208,7 +208,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--grid-exchange",
         action="store_true",
-        help="import/export at the grid connection after the run (islanded default; was --slack)",
+        help="import/export at the grid connection after the run (islanded default)",
     )
     parser.add_argument(
         "--start",

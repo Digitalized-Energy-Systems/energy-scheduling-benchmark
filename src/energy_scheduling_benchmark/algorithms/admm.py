@@ -41,7 +41,7 @@ from .bus import read_bus, unit_cost
 SWEEP_CANDIDATES = 32
 SWEEP_DECADES = 3  # each side of the centre
 #: settings of every sweep run: stop rule off (2026-11-23 D-196, Beiranvand §4.4: the same
-#: stopping conditions for all; ε_abs −inf, ε_rel 0 → tolerance −inf; revises D-140/D-142);
+#: stopping conditions for all; ε_abs −inf, ε_rel 0 → tolerance −inf);
 #: esb-tune measures the target from the trace and picks the winner (``select``, D-194)
 SWEEP_RUN = {"eps_abs": float("-inf"), "eps_rel": 0.0}
 VARIANT = "adaptive"
@@ -189,7 +189,7 @@ def setup(params: dict, network: Network, full: Network, args):
 
         def outcome() -> Outcome:
             counts = {"missing_replies": coordinator.missing_replies}
-            if not role.done:  # 2026-12-02 D-335: public flag, was role._done_future
+            if not role.done:  # 2026-12-02 D-335: DRO's public flag
                 return Outcome("stalled", None, counts, None, trace.frame())
             stop = "converged" if coordinator.converged else "max_iter"
             return Outcome(

@@ -31,6 +31,57 @@ This package is one of three with separate responsibilities:
 Dependencies point one way only: energy-scheduling-benchmark → the other two; mango-energy-environments
 and distributed-resource-optimization never import each other.
 
+## How it works
+
+The current state in one page (2026-12-02, audit fix 14, D-349); details in the sections below
+and in `../docs/design.md`.
+
+**One run.** `esb-prepare --network NAME` (once) converts a PyPSA `.nc` or pandapower JSON with
+MEE's `from_pypsa` / `from_pandapower` into a `Network`, applies the preparation recipe (drop
+unusable units, quadratic cost, storage defaults, CO₂ price) and saves `resources/prepared/NAME.nc`.
+`esb-run` cuts a window (`--start`, `--hours`), builds the mango world (`world.build_world`: one
+agent per bus, the topology and its routes, 0.01 s per hop, seeded loss), lets the algorithm's
+`setup` add its roles, starts the leader (the first bus), steps the discrete-event world until no
+event is left and writes `schedule.csv`, `meta.json` and `trace.csv` (`outputs.write_run`).
+`--algorithm central` solves the same problem as one cvxpy model: the reference optimum.
+`esb-compare` pairs every run with its central run (`compare.csv`), `esb-plot` draws the figures,
+`esb-tune` sweeps an algorithm's parameters on the tuning days.
+
+**The Network (MEE).** `Network(time_index, components, lines)`; a `Component(kind, bus, p_min,
+p_max, cost=(c₁, c₂), params)` holds one value per hour in MW, positive = injection. Kinds: `gen`
+(thermal), `sgen` (renewable), `load` (`p_max` = its demand), `storage` (net power = discharge −
+charge, `p_min` = −charge limit). `params`: `carrier` and `p_nom` (MW) on every generator and
+storage; storage also `max_hours`, `efficiency_store`, `efficiency_dispatch`,
+`state_of_charge_initial` (MWh); emitting generators `co2_emissions`, `efficiency`. Lines are bus
+pairs: in the copper-plate model they only decide which agents talk to each other.
+
+**observe / act (MEE `CopperPlateBehavior`).** Each agent is bound to all components of its bus.
+`observe(aid, "components")` → its component ids; `observe(aid, "statics", cid)` → kind, bus,
+cost and params; `observe(aid, "p_min" | "p_max" | "demand", cid)` → arrays per hour;
+`act(aid, "set_schedule", p, cid)` sets a unit's schedule. `balance()` = injections − demand per
+hour: the run's residual.
+
+**An algorithm (ESB ↔ DRO).** A module in `algorithms/` with `setup(params, network, full, args)`
+→ `add_roles(behavior, agents, routes)` → `outcome() -> Outcome(stop_reason, iterations, counts,
+sim_time_s, trace)`. Its bus actor reads the bus with `bus.read_bus` (net load = load −
+pre-dispatched units at `p_max` — renewables and thermal c₁ ≤ 0 —, the dispatchable units) and offers DRO a generic
+interface (price response, gradient or local QP); DRO's algorithm runs in a
+`DistributedOptimizationRole`, the leader's `CoordinatorRole` starts and stops it, and each bus
+finally calls `act(…, "set_schedule", …)`. Checklist: [Adding an algorithm](#adding-an-algorithm).
+
+**Metrics** (`meta.json`, `compare.csv`):
+
+- gap = total cost / central optimum − 1 (`gap_pct`); imbalance = shortfall + surplus MWh of the
+  per-hour residual;
+- solved = |gap| and imbalance / demand ≤ 1e-3 to the end of the run, no unit / storage limit
+  broken by more than 1e-3 MW / MWh, not failed (stalled, diverged); `solved_at` = the first
+  such iteration;
+- iterations: trace row k = the state after k updates (k = 0: the start);
+- messages: every hop of every message, control messages included; sent = delivered + lost, only
+  the algorithms' own messages can be lost;
+- `sim_time_s` = simulated time of the stop, communication only (agents compute in zero simulated
+  time); `wall_time_s` = host time of the run, machine-dependent.
+
 ## Install
 
 ```bash

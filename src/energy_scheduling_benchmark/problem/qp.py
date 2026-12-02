@@ -6,7 +6,7 @@ the sweep time (audit 2026-11-12, T1); results are bit-identical to ``problem.so
 (test_storage).
 """
 
-# 2026-11-17 D-145: one helper for storage.response and the ADMM bus (was duplicated)
+# 2026-11-17 D-145: one helper for storage.response and the ADMM bus
 from __future__ import annotations
 
 import clarabel

@@ -2,7 +2,7 @@
 
 ``[<algorithm>]`` = defaults (= the paper values), ``[<algorithm>.<network>.<topology>.<route>]``
 = a tuned set per route: ``manual`` (hand-tuned, with a note) or ``sweep`` (written by esb-tune).
-Generic for every algorithm since audit 2026-11-12 Q-A4 (was consensus-only).
+Generic for every algorithm (audit 2026-11-12 Q-A4).
 """
 
 from __future__ import annotations
@@ -32,8 +32,7 @@ def parameters(
     """``[<algorithm>]`` defaults, then the *tuning* route's set, then *overrides* (``--set``).
 
     ``tuning=None``: the first set that exists of "manual", "sweep", else "paper" with a warning
-    on stderr — the paper values stall on most benchmark networks (audit 2026-11-12 Q-A10;
-    was manual → paper).
+    on stderr — the paper values stall on most benchmark networks (audit 2026-11-12 Q-A10).
     """
     table = _read()[algorithm]
     defaults = {k: v for k, v in table.items() if not isinstance(v, dict)}
