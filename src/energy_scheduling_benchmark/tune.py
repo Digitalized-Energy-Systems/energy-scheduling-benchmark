@@ -529,7 +529,7 @@ def main(argv: list[str] | None = None) -> None:
         "--max-iter",
         type=int,
         default=None,
-        help="fixed budget per candidate (default: the algorithm's SWEEP_RUN max_iter, else 3000)",
+        help="fixed budget per candidate (default 10 000 for every algorithm, D-198)",
     )
     parser.add_argument("--jobs", type=int, default=1, help="parallel runs (processes)")
     parser.add_argument(

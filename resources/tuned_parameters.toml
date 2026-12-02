@@ -1,4 +1,4 @@
-# Consensus + innovations parameters (docs/consensus-plan.md §7 I4–I6, I11–I15).
+# Consensus + innovations parameters (docs/design.md §2.1, I4–I6, I11–I15).
 # Routes (esb-run --tuning): paper = the [consensus] values below (the papers' numbers, used in
 # MW / €/MWh as printed); manual = [consensus.<network>.<topology>.manual] (hand-tuned, with a
 # note on how); sweep = [consensus.<network>.<topology>.sweep] (written by esb-tune).
@@ -22,10 +22,10 @@ max_iter = 10000
 # "capacity" = bus j runs with s_j·α, s_j·β, s_j = median / its dispatchable capacity (esb-tune sets)
 agent_scale = "none"
 # sweep-only divergence abort (audit 2026-11-12 T4): a bus agent ends the run once |λ| exceeds it
-# (€/MWh; esb-tune sets 4000 = the slack import price), stop_reason "diverged"; inf = off
+# (€/MWh; esb-tune sets 4000 = the grid import price), stop_reason "diverged"; inf = off
 lam_abort = inf
 
-# Exchange ADMM parameters (Boyd et al. 2011 §7.3.2; docs/admm-exchange-plan.md, D-117–D-135).
+# Exchange ADMM parameters (Boyd et al. 2011 §7.3.2; docs/design.md §2.2, D-117–D-135).
 # Routes as consensus. paper = adaptive ρ eq. 3.13 (Boyd gives no fixed ρ; Q-E6, D-122);
 # sweep = [admm.<network>.<topology>.sweep], a fixed ρ written by esb-tune.
 [admm]
@@ -38,7 +38,7 @@ eps_abs = 1e-4
 eps_rel = 1e-3
 max_iter = 10000
 
-# DEED-ADMM parameters (Zhu et al. 2025 Algorithm 1; docs/deed-admm-plan.md, D-126–D-133, D-175–D-177).
+# DEED-ADMM parameters (Zhu et al. 2025 Algorithm 1; docs/design.md §2.3, D-126–D-133, D-175–D-177).
 # Routes as consensus. paper = §V: W = I − βL with β = 0.2, γ = 0.05 (Q-Z3 A; diverges where
 # β·λ_max(L) ≥ 2, a result); sweep = [deed_admm.<network>.<topology>.sweep] (β = g/λ_max(L), γ).
 [deed_admm]

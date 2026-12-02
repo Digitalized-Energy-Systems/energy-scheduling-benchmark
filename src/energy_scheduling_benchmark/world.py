@@ -26,7 +26,7 @@ TOPOLOGIES = ("grid", "complete", "ring")
 class CountingCommunication(SimpleCommunicationSimulation):
     """mango's loss/delay simulation that also counts sent and lost messages (per hop), and never
     loses a DRO ``ControlMessage`` (start, stop, converged reports; also inside a routed
-    envelope). Only the algorithms' own messages (consensus λ, dummy offers) are lossy — the
+    envelope). Only the algorithms' own messages (their exchanges, ADMM's scatter and replies, dummy offers) are lossy — the
     benchmark measures the algorithm under lossy links (KH12 §IV), not our self-made protocol (S5
     Q-L2, Jonas 2026-11-11; deviation from M4 "all messages lossy", deviations.md C8). The DRO
     marker replaced a hard-coded list of message classes (audit 2026-11-12 Q-A4).

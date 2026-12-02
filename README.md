@@ -357,7 +357,7 @@ src/energy_scheduling_benchmark/
 ├── problem/
 │   ├── rules.py      # rules shared by all: pre-dispatched units, grid import price, no-dispatch window
 │   ├── storage.py    # shared storage model + price response (central dispatch + algorithms)
-│   └── qp.py         # cvxpy QP canonicalised once, re-solved by Clarabel (storage response, ADMM bus)
+│   └── qp.py         # cvxpy QP canonicalised once, re-solved by Clarabel (storage response; ADMM, diffusion, FDGDM bus QPs)
 ├── datasets.py   # benchmark networks + preparation recipe; esb-prepare
 ├── parameters.py # algorithm parameters per route (tuned_parameters.toml)
 ├── algorithms/
