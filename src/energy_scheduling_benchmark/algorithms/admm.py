@@ -72,7 +72,7 @@ class BusParticipant(DistributedAlgorithm):
     central dispatch) is canonicalised once; per message only q changes, a new ρ (adaptive route)
     rebuilds the solver (:class:`.qp.QP`, as :func:`.storage.response`)."""
 
-    def __init__(self, behavior, aid: str, trace: IterationTrace | None = None) -> None:
+    def __init__(self, behavior, aid: str, trace: IterationTrace) -> None:
         self.behavior, self.aid, self.trace = behavior, aid, trace
         steps = len(behavior.network.time_index)
         load, self.fixed, self.fixed_cost, self.units = read_bus(behavior, aid, steps)
