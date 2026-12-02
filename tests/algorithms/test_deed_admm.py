@@ -37,6 +37,16 @@ def test_deed_admm_reaches_central_cost_on_toy(tmp_path, topology):
     assert trace.lambda_spread.iloc[-1] < 1e-3  # one common price
 
 
+def test_deed_admm_trace_row_k_is_after_k_updates(tmp_path):
+    # 2026-12-02 D-352: row k = the state after k updates (as consensus): rows 1 … max_iter
+    common = ["--hours", "24", "--out", str(tmp_path), "--tuning", "paper"]
+    main(["--algorithm", "deed_admm", *common, "--set", "max_iter=20"])
+    run = _meta(tmp_path, "toy", "deed_admm")
+    trace = pd.read_csv(next(tmp_path.glob("toy/deed_admm/*/trace.csv")))
+    assert run["stop_reason"] == "max_iter" and run["iterations"] == 20
+    assert list(trace.iteration) == list(range(1, 21))
+
+
 def test_deed_admm_trace_imbalance_is_the_schedules(tmp_path):
     # 2026-11-23 (S4d D-196, esb-tune reads it): the trace counted the sink as supply — after
     # 40 it. on toy 193 MWh short where the schedules are 290 MWh short

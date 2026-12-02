@@ -58,7 +58,8 @@ def test_admm_reaches_central_cost_on_toy(tmp_path, topology):
     assert run["messages"]["missing_replies"] == 0
     assert run["sim_time_s"] >= 2 * 0.01 * it
     trace = pd.read_csv(next(tmp_path.glob("toy/admm/*/trace.csv")))
-    assert list(trace.iteration) == list(range(it))
+    # row k = after k updates (D-352)
+    assert list(trace.iteration) == list(range(1, it + 1))
     assert trace.cost.iloc[-1] == pytest.approx(run["total_cost"], rel=1e-6)
     assert trace.lambda_spread.iloc[-1] < 1e-3  # every bus at the same marginal cost
 

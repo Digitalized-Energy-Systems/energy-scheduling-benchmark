@@ -196,7 +196,8 @@ class BusParticipant(DEEDParticipant):
         if self.trace is not None:
             # price = −λ̃ (λ multiplies supply − demand; ∂c/∂x = −λ); mismatch = the schedules'
             # supply − demand: the coupling + the sink, no schedule (2026-11-23 D-202: as meta.json)
-            self.trace.add(self.k, new + self.p[self.sink], self.cost(), -lam_t)
+            # 2026-12-02 D-352: row k + 1 = the state after this update (k + 1 updates), as consensus
+            self.trace.add(self.k + 1, new + self.p[self.sink], self.cost(), -lam_t)
         self.k += 1
         return new - old
 

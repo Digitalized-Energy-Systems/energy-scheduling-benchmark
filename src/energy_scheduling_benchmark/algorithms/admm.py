@@ -135,7 +135,8 @@ class BusParticipant(DistributedAlgorithm):
                 unit_cost(self.units[cid], p) for cid, p in self.p.items()
             )
             # the bus's marginal cost ∂f/∂x = ρ(w − x), w = −v: λ at the fixed point
-            self.trace.add(message_data.k - 1, x, cost, -rho * (v + x))
+            # 2026-12-02 D-352: row k = the answer of round k (after k updates), as consensus
+            self.trace.add(message_data.k, x, cost, -rho * (v + x))
         carrier.reply_to_other(ADMMAnswer(x=x), meta)
 
 
