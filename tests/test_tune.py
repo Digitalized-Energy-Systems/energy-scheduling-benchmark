@@ -43,6 +43,7 @@ def _args(**kw):
 def _grid(monkeypatch, alpha, beta, decaying=True):
     """A small consensus grid; decaying candidates (if kept) use the paper exponent."""
     monkeypatch.setattr(consensus, "SWEEP_ALPHA", alpha)
+    monkeypatch.setattr(consensus, "SWEEP_ALPHA_CONSTANT", alpha)
     monkeypatch.setattr(consensus, "SWEEP_BETA_CONSTANT", beta)
     monkeypatch.setattr(consensus, "SWEEP_BETA_DECAYING", (0.3,) if decaying else ())
     monkeypatch.setattr(consensus, "SWEEP_ALPHA_EXP", (0.98,))
