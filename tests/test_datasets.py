@@ -163,6 +163,5 @@ def test_prepare_prints_typical_days(monkeypatch, capsys):
     out = capsys.readouterr().out.splitlines()
     assert '  [synthetic_10]="2019-01-16 2019-04-25 2019-06-13 2019-10-09"' in out
     readme = (Path(__file__).parents[1] / "README.md").read_text()
-    assert (
-        out[-2] in readme and out[-1] in readme
-    )  # the two README table rows, verbatim
+    # the two README table rows, verbatim
+    assert out[-2] in readme and out[-1] in readme

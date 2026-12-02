@@ -222,9 +222,8 @@ def main(argv: list[str] | None = None) -> None:
     path = prepare(args.network, k=args.k, band=args.band, out=args.out)
     print(path)
     net = load_network(path)
-    if (
-        len(net.time_index) < 8760
-    ):  # not a full year (toy: 24 h): no seasons, no typical days
+    # not a full year (toy: 24 h): no seasons, no typical days
+    if len(net.time_index) < 8760:
         return
     # 2026-12-02 D-340: the typical days, ready to paste where they live (run_all.sh, hpc_sweeps.sh,
     # README table)
