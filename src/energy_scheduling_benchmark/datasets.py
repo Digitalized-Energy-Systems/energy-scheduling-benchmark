@@ -43,7 +43,7 @@ NETWORKS = {
     "base_s_1_elec_2019": NETWORKS_DIR / "base_s_1_elec_2019.nc",
     # built by resources/networks/build_lower_saxony_2025.py (replaces lower_saxony_2030, 2026-11-11)
     "lower_saxony_2025": NETWORKS_DIR / "lower_saxony_2025.nc",
-    # built by resources/networks/build_synthetic.py (balanced bus sensitivities)
+    # built by resources/networks/build_synthetic.py; frozen since 2026-11-10 (Jonas)
     "synthetic_10": NETWORKS_DIR / "synthetic_10.nc",
     "synthetic_50": NETWORKS_DIR / "synthetic_50.nc",
     # PyPSA-Eur run with resources/networks/config.germany-100-2025.yaml (copy of the config in
