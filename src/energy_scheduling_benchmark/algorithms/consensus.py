@@ -109,8 +109,11 @@ def laplacian_max(
 #: factors of 1 / max_sensitivity, β₀ and β = κ·γ factors of 1 / laplacian_max — of S·L with the
 #: per-bus factors (2026-11-27 D-265, plan T1 level 1: was λ_max(L), 4–36× too large; Sivaprasad et
 #: al. 2020 §4.2).
-SWEEP_ALPHA = (0.1, 0.3, 1.0, 1.5)
-SWEEP_BETA_CONSTANT = (0.1, 0.3, 1.0, 1.5)
+SWEEP_ALPHA = (0.1, 0.3, 1.0, 1.5)  # decaying α₀
+#: 2026-12-02 D-373: the constant grid shifted towards its winners (8 of 9 at the smallest κ and the
+#: largest β of the 2026-11-30 re-sweep; Choi App. E), still 16 candidates; β up to 1.9 as D-181
+SWEEP_ALPHA_CONSTANT = (0.01, 0.03, 0.1, 0.3)
+SWEEP_BETA_CONSTANT = (0.3, 1.0, 1.5, 1.9)
 SWEEP_BETA_DECAYING = (0.3, 1.0)
 #: decaying α exponents: the paper's 0.98 decays too fast for a 3000-iteration budget
 #: (synthetic_10: −100 %, T5); both > 0.5, so Σα² < ∞ (KH12 Theorem 5).
@@ -151,7 +154,7 @@ def sweep_grid(
             "kappa": r(a / sens),
             "gamma": r(g / lmax / r(a / sens)),
         }
-        for a in SWEEP_ALPHA
+        for a in SWEEP_ALPHA_CONSTANT
         for g in SWEEP_BETA_CONSTANT
     ]
     note = f"α grid × 1/{sens:.4g} MW per €/MWh, β grid × 1/λ_max(S·L) = 1/{lmax:.4g}"

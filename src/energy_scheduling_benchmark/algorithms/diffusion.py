@@ -45,7 +45,9 @@ from .bus import read_bus, unit_cost
 #: max(stiffest bus curvature κ, 2ηα) — the penalty's slope outside the limits bounds the step too
 #: (Sivaprasad et al. 2020 §4.2: bounds from the method's mathematics; López-Ibáñez et al. 2016
 #: §2.1: one parameter's range depends on another's)
-SWEEP_G = tuple(np.geomspace(0.01, 1.9, 8))
+#: 2026-12-02 D-374: one decade lower (was 0.01; winners at the smallest μ on lower_saxony_2025 /
+#: pypsa complete in the 2026-11-30 re-sweep), still 8 μ
+SWEEP_G = tuple(np.geomspace(0.001, 1.9, 8))
 #: 2026-11-27 D-261 (level 2, Choi et al. 2019 §4): esb-tune's pilot tries 16 μ·L_eff over four
 #: decades and puts the grid under the largest stable one (the bound is only a ballpark here:
 #: measured ×2–3 on grid / ring, ×10–25 on complete)
