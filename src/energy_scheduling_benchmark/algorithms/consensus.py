@@ -170,8 +170,8 @@ class BusActor(ConsensusActor):
         behavior,
         aid: str,
         eps_p: float,
-        lam_abort: float = np.inf,
-        trace: IterationTrace | None = None,
+        lam_abort: float,
+        trace: IterationTrace,
     ) -> None:
         self.behavior, self.aid, self.lam_abort = behavior, aid, lam_abort
         self.diverged = False

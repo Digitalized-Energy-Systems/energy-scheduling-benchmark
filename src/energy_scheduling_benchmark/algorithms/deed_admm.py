@@ -81,9 +81,7 @@ class BusParticipant(DEEDParticipant):
     charge / discharge 0…p_nom, SOC 0…E_max with E_T ≥ E_0, sink 0…pre-dispatched infeed;
     X = I, Y = 0); line 14 updates ν. Start all zero (Q-E4 A, D-120)."""
 
-    def __init__(
-        self, behavior, aid: str, gamma: float, trace: IterationTrace | None = None
-    ) -> None:
+    def __init__(self, behavior, aid: str, gamma: float, trace: IterationTrace) -> None:
         self.behavior, self.aid, self.gamma, self.trace = behavior, aid, gamma, trace
         T = len(behavior.network.time_index)
         self.T = T
@@ -152,7 +150,7 @@ class BusParticipant(DEEDParticipant):
         self.sink = block(isink)
         E[:, block(isink)] = -eye
         bound(select(isink), 0.0, infeed)  # Q-Z2 A
-        self.M = np.vstack(rows) if rows else np.zeros((0, n))
+        self.M = np.vstack(rows)  # never empty: the sink bound is always there
         self.lo, self.hi = np.concatenate(lo), np.concatenate(hi)
         # lines 8–10: min ½pᵀHp + gᵀp s.t. E p = d, H = Q + γ(SᵀS + YᵀY + MᵀM)
         S = np.zeros((T, n))

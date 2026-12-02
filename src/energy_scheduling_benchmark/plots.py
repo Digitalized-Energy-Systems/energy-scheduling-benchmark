@@ -143,11 +143,8 @@ def candidates(table: pd.DataFrame, record: dict) -> pd.DataFrame:
 
 
 def chosen(record: dict) -> int | None:
-    """Index of the set esb-tune picked."""
-    if "chosen_candidate" in record:  # 2026-11-18 D-182
-        return record["chosen_candidate"]
-    best = record["best"]  # records before D-182: the lowest rank key
-    return min(best, key=lambda b: b["rank"])["candidate"] if best else None
+    """Index of the set esb-tune picked (2026-11-18 D-182)."""
+    return record["chosen_candidate"]
 
 
 def sweep_convergence(store: Path, table: pd.DataFrame, record: dict, cands) -> None:
