@@ -72,6 +72,13 @@ max_iter = 10000  # no other stop (Yuan's Alg. 1 repeats forever, D-255)
 eps_ratio = 0.00022222  # eq. (24) ε = 0.01 on the paper's 45 kW box (0.01/45), × Σ p_nom per bus (D-274)
 max_iter = 10000
 
+# DPD-TV (Camisa et al. 2021 eqs. 2–3; docs/dpd-tv-plan.md, D-365–D-372). The paper picks α₀ by hand
+# (§6): step0 is a placeholder, use the sweep sets [dpd_tv.<network>.<topology>.sweep] (D-369).
+[dpd_tv]
+step0 = 0.1  # α₀ of α^t = α₀/(t + 1)^0.6, MW per €/MWh (D-369)
+m_factor = 1.1  # M = m_factor · T · max(c₁ + 2c₂·p_nom) of the run network (D-368)
+max_iter = 10000  # no other stop (the paper runs a fixed number of iterations, D-370)
+
 # toy (2024-01-01, 24 h): hand-tuned 2026-11-08; κ = 0.05, γ = 4 oscillates on ring/complete
 # (α·dP/dλ at bus0 ≈ 1.75), κ = 0.03 is stable on all three; gap vs central −0.014 / −0.015 /
 # −0.019 % (residual imbalance ≈ 0.2 MWh), 495 / 254 / 207 iterations.
