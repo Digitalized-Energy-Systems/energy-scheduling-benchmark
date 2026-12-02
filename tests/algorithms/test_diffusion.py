@@ -86,6 +86,13 @@ def test_ring_reaches_central(tmp_path):
     assert run["stop_reason"] == "max_iter" and run["iterations"] == 4000
     assert run["total_cost"] == pytest.approx(central["total_cost"], rel=0.02)
     assert run["imbalance"]["shortfall_mwh"] + run["imbalance"]["surplus_mwh"] < 25
+    # 2026-12-02 D-375: the schedule is the dispatch at the last combined estimate = the trace's
+    # last row (was the post-adapt estimate, μ·∇F off — the solved check then saw another state)
+    folder = next(tmp_path.glob("toy/diffusion/*"))
+    last = (folder / "trace.csv").read_text().splitlines()[-1].split(",")
+    assert float(last[5]) == pytest.approx(run["total_cost"], rel=1e-9)
+    assert float(last[3]) == pytest.approx(run["imbalance"]["shortfall_mwh"], abs=1e-6)
+    assert float(last[4]) == pytest.approx(run["imbalance"]["surplus_mwh"], abs=1e-6)
 
 
 def test_lazy_weights_reach_central(tmp_path, monkeypatch):
