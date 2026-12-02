@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import networkx as nx
 import numpy as np
 import pytest
@@ -150,3 +152,17 @@ def test_typical_days():
     days = datasets.typical_days(load_network(datasets.prepared_path("synthetic_10")))
     assert days["winter"] == ("2019-01-16", "2019-01-09")
     assert all(standard != tuning for standard, tuning in days.values())
+
+
+def test_prepare_prints_typical_days(monkeypatch, capsys):
+    """2026-12-02 D-340: esb-prepare prints the days ready to paste; toy (24 h) only its path."""
+    monkeypatch.setattr(datasets, "prepare", lambda n, **kw: datasets.prepared_path(n))
+    datasets.main(["--network", "toy"])
+    assert len(capsys.readouterr().out.splitlines()) == 1
+    datasets.main(["--network", "synthetic_10"])
+    out = capsys.readouterr().out.splitlines()
+    assert '  [synthetic_10]="2019-01-16 2019-04-25 2019-06-13 2019-10-09"' in out
+    readme = (Path(__file__).parents[1] / "README.md").read_text()
+    assert (
+        out[-2] in readme and out[-1] in readme
+    )  # the two README table rows, verbatim

@@ -96,8 +96,8 @@ network and meteorological season DJF / MAM / JJA / SON, full days only): the da
 residual load (load − available pre-dispatched units, i.e. renewables + thermal c₁ ≤ 0, MWh — the
 same rule as the runs) is closest to the season's median day is the
 standard day, the second-closest is the tuning day. The dates live here, in `../run_all.sh`
-(standard days, its defaults) and in `../hpc_sweeps.sh` (tuning days), not in code; regenerate with
-`datasets.typical_days(load_network(datasets.prepared_path(name)))` after re-preparing a network.
+(standard days, its defaults) and in `../hpc_sweeps.sh` (tuning days), not in code; `esb-prepare` prints
+them ready to paste into all three after (re-)preparing a network (D-340).
 Since 2026-11-18 only synthetic_50, lower_saxony_2025 and pypsa_eur_germany_100 are tuned (and
 run, D-169) — D-193; the other rows stay for reference.
 
@@ -283,6 +283,21 @@ agents and returns `outcome() -> outputs.Outcome` (stop reason, iterations, mess
 start / stop / report messages subclass DRO's `ControlMessage`, so they stay reliable on lossy
 links. `algorithms/consensus.py` is the worked example, `algorithms/dummy.py` the smallest one;
 its tests go to `tests/algorithms/test_<name>.py`.
+
+Checklist (audit fix 10, D-341):
+
+1. `algorithms/<name>.py` with `setup`; each bus agent reads its bus with `bus.read_bus` and prices a
+   schedule with `bus.unit_cost` (D-334); a peer algorithm copies the wiring of `consensus.py` (D-336).
+2. Register it in `algorithms.ALGORITHMS`: `run_all.sh` then runs it on every topology (a
+   `FIXED_TOPOLOGY` row there if its result does not depend on the topology, D-167) and `esb-plot`
+   gives it the next colour (D-333).
+3. A `[<name>]` section in `resources/tuned_parameters.toml` with its defaults, `max_iter` included.
+4. Tunable: `sweep_grid`, `SWEEP_RUN`, `VARIANT` — `esb-tune`, `hpc.sh submit` and `hpc_sweeps.sh` then
+   take it (D-339); `esb-plot sweeps` draws its grid against ρ / μ / γ, else its first numeric parameter (D-338).
+5. Start / stop / report messages subclass DRO's `ControlMessage`.
+6. Tests in `tests/algorithms/test_<name>.py`.
+7. Docs: a row in the algorithm table (§ Running), its deviations in `../docs/deviations.md`, its
+   design in `../docs/design.md`.
 
 ## Package layout
 

@@ -28,6 +28,7 @@ from mango_energy_environments import (
     drop_unusable_units,
     from_pandapower,
     from_pypsa,
+    load_network,
     save_network,
     set_storage_defaults,
 )
@@ -179,7 +180,7 @@ def typical_days(network: Network) -> dict[str, tuple[str, str]]:
     """Per season (standard day, tuning day): the full days whose residual load (load −
     available pre-dispatched units, MWh — the same rule as the runs, ``problem.rules.predispatched``) is
     closest / second-closest to the season's median day (decisions 2026-11-09). The dates live in
-    the README and ``run_all.sh``; regenerate with ``typical_days(load_network(prepared_path(name)))``."""
+    the README, ``run_all.sh`` and ``hpc_sweeps.sh``; ``esb-prepare`` prints them (D-340)."""
     comps = network.components.values()
     residual = sum(c.p_max for c in comps if c.kind == LOAD) - sum(
         c.p_max for c in comps if c.kind != LOAD and predispatched(c.kind, c.cost[0])
@@ -218,7 +219,23 @@ def main(argv: list[str] | None = None) -> None:
         "--out", help="output .nc (default resources/prepared/<name>.nc)"
     )
     args = parser.parse_args(argv)
-    print(prepare(args.network, k=args.k, band=args.band, out=args.out))
+    path = prepare(args.network, k=args.k, band=args.band, out=args.out)
+    print(path)
+    net = load_network(path)
+    if (
+        len(net.time_index) < 8760
+    ):  # not a full year (toy: 24 h): no seasons, no typical days
+        return
+    # 2026-12-02 D-340: the typical days, ready to paste where they live (run_all.sh, hpc_sweeps.sh,
+    # README table)
+    days = typical_days(net)
+    std, tun = ([d[i] for d in days.values()] for i in (0, 1))
+    n = args.network
+    print(f"# typical days ({' '.join(days)})")
+    print(f'# run_all.sh STANDARD_DAYS\n  [{n}]="{" ".join(std)}"')
+    print(f'# hpc_sweeps.sh TUNING_DAYS\n  [{n}]="{" ".join(tun)}"')
+    print(f"# README table\n| {n} | standard | {' | '.join(std)} |")
+    print(f"| | tuning | {' | '.join(tun)} |")
 
 
 def _from_pandapower_json(path: Path) -> Network:
