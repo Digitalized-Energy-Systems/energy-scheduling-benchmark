@@ -26,13 +26,14 @@ from distributed_resource_optimization.carrier.mango_carrier import (
     DistributedOptimizationRole,
     OptimizationFinishedMessage,
 )
-from mango_energy_environments import LOAD, STORAGE, THERMAL, Component, Network
+from mango_energy_environments import STORAGE, THERMAL, Network
 
 from ..outputs import IterationTrace, Outcome
 from ..problem import storage
 from ..problem.qp import QP
 from ..problem.rules import predispatched
 from ..world import DELAY_S, leader, longest_hops
+from .bus import read_bus, unit_cost
 
 #: esb-tune: 32 fixed ρ (= consensus' count, Q-A5; 2026-11-16 D-136 corrects D-119's 128),
 #: log-spaced over six decades around the median 2c₂ of the dispatchable thermal units (€/MWh per
@@ -73,43 +74,21 @@ class BusParticipant(DistributedAlgorithm):
 
     def __init__(self, behavior, aid: str, trace: IterationTrace | None = None) -> None:
         self.behavior, self.aid, self.trace = behavior, aid, trace
-        observe = behavior.observe
         steps = len(behavior.network.time_index)
-        load = np.zeros(steps)
-        self.fixed: dict = {}
-        self.fixed_cost = 0.0
-        self.cost: dict = {}
+        load, self.fixed, self.fixed_cost, self.units = read_bus(behavior, aid, steps)
         exprs, cost, cons = {}, 0, []
-        for cid in observe(aid, "components"):
-            s = observe(aid, "statics", cid)
-            if s["kind"] == LOAD:
-                load = load + observe(aid, "demand", cid)
-                continue
-            p_min, p_max = observe(aid, "p_min", cid), observe(aid, "p_max", cid)
-            c1, c2 = s["cost"]
-            if predispatched(s["kind"], c1):
-                self.fixed[cid] = p_max
-                load = load - p_max
-                self.fixed_cost += float(np.sum(c1 * p_max + c2 * p_max**2))
-                continue
-            if s["kind"] == STORAGE:
-                params = {
-                    k: v for k, v in s.items() if k not in ("kind", "bus", "cost")
-                }
-                c = Component(s["kind"], s["bus"], p_min, p_max, s["cost"], params)
+        for cid, c in self.units.items():
+            c1, c2 = c.cost
+            if c.kind == STORAGE:
                 p_c, p_d = cp.Variable(steps), cp.Variable(steps)
                 cons += storage.constraints(c, p_c, p_d)
                 exprs[cid] = [(p_d, 1.0), (p_c, -1.0)]
                 cost += c1 * cp.sum(p_d) + c2 * cp.sum_squares(p_d - p_c)
-                self.cost[cid] = lambda p, c=c: storage.cost(c, p)
             else:
                 p = cp.Variable(steps)
-                cons += [p >= p_min, p <= p_max]
+                cons += [p >= c.p_min, p <= c.p_max]
                 exprs[cid] = [(p, 1.0)]
                 cost += c1 * cp.sum(p) + c2 * cp.sum_squares(p)
-                self.cost[cid] = lambda p, c1=c1, c2=c2: float(
-                    np.sum(c1 * p + c2 * p**2)
-                )
         x = cp.Variable(steps)
         net = sum((sign * v for parts in exprs.values() for v, sign in parts), 0)
         problem = cp.Problem(cp.Minimize(cost), [*cons, x == net - load])
@@ -152,7 +131,9 @@ class BusParticipant(DistributedAlgorithm):
         v, rho = np.asarray(message_data.v, dtype=float), message_data.rho
         x = self._solve(v, rho)
         if self.trace is not None:
-            cost = self.fixed_cost + sum(self.cost[cid](p) for cid, p in self.p.items())
+            cost = self.fixed_cost + sum(
+                unit_cost(self.units[cid], p) for cid, p in self.p.items()
+            )
             # the bus's marginal cost ∂f/∂x = ρ(w − x), w = −v: λ at the fixed point
             self.trace.add(message_data.k - 1, x, cost, -rho * (v + x))
         carrier.reply_to_other(ADMMAnswer(x=x), meta)
@@ -208,7 +189,7 @@ def setup(params: dict, network: Network, full: Network, args):
 
         def outcome() -> Outcome:
             counts = {"missing_replies": coordinator.missing_replies}
-            if role._done_future is None or not role._done_future.done():
+            if not role.done:  # 2026-12-02 D-335: public flag, was role._done_future
                 return Outcome("stalled", None, counts, None, trace.frame())
             stop = "converged" if coordinator.converged else "max_iter"
             return Outcome(

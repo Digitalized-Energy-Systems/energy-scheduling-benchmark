@@ -26,12 +26,13 @@ from distributed_resource_optimization.carrier.mango_carrier import (
     CoordinatorRole,
     DistributedOptimizationRole,
 )
-from mango_energy_environments import LOAD, STORAGE, Component, Network
+from mango_energy_environments import LOAD, STORAGE, Network
 
 from ..outputs import IterationTrace, Outcome
 from ..problem import storage
 from ..problem.rules import predispatched
 from ..world import DELAY_S, leader, longest_hops
+from .bus import read_bus, unit_cost
 
 #: 2026-11-26 D-254: esb-tune grid, 32 μ = g / the largest bus sensitivity Σ 1/(2c₂) (MW per
 #: €/MWh), g log-spaced 0.01…1.9 — μ·σ² < 2 by analogy with Yuan Part II Lemma 6 (a 2-agent
@@ -81,50 +82,34 @@ def sweep_grid(
 class _Prices:
     """All components at one bus, seen through MEE's copper-plate behaviour."""
 
-    def __init__(self, behavior, aid: str, trace: IterationTrace) -> None:
+    def __init__(self, behavior, aid: str, steps: int, trace: IterationTrace) -> None:
         self.behavior, self.aid, self.trace, self.k = behavior, aid, trace, 0
-        observe = behavior.observe
-        self.load = 0.0  # net load: own load − own pre-dispatched units
-        self.respond, self.fixed, self.cost = {}, {}, {}
-        self.fixed_cost = 0.0  # the pre-dispatched units' cost (constant)
-        for cid in observe(aid, "components"):
-            s = observe(aid, "statics", cid)
-            if s["kind"] == LOAD:
-                self.load = self.load + observe(aid, "demand", cid)
-                continue
-            p_min, p_max = observe(aid, "p_min", cid), observe(aid, "p_max", cid)
-            c1, c2 = s["cost"]
-            if predispatched(s["kind"], c1):
-                self.fixed[cid] = p_max
-                self.load = self.load - p_max
-                self.fixed_cost += float(np.sum(c1 * p_max + c2 * p_max**2))
-                continue
-            if s["kind"] == STORAGE:
-                params = {
-                    k: v for k, v in s.items() if k not in ("kind", "bus", "cost")
-                }
-                c = Component(s["kind"], s["bus"], p_min, p_max, s["cost"], params)
+        self.load, self.fixed, self.fixed_cost, self.units = read_bus(
+            behavior, aid, steps
+        )
+        self.respond = {}
+        for cid, c in self.units.items():
+            if c.kind == STORAGE:
                 self.respond[cid] = storage.response(c)
-                self.cost[cid] = lambda p, c=c: storage.cost(c, p)
-            else:
-                if c2 <= 0:
-                    raise ValueError(
-                        f"{cid}: exact diffusion needs c2 > 0 (prepare with a curvature band)"
-                    )
-                # argmin c₁p + c₂p² − λp on [p_min, p_max] = clip((λ − c₁)/(2c₂))
-                self.respond[cid] = lambda lam, c1=c1, c2=c2, lo=p_min, hi=p_max: (
-                    np.clip((lam - c1) / (2 * c2), lo, hi)
+                continue
+            c1, c2 = c.cost
+            if c2 <= 0:
+                raise ValueError(
+                    f"{cid}: exact diffusion needs c2 > 0 (prepare with a curvature band)"
                 )
-                self.cost[cid] = lambda p, c1=c1, c2=c2: float(
-                    np.sum(c1 * p + c2 * p**2)
-                )
+            # argmin c₁p + c₂p² − λp on [p_min, p_max] = clip((λ − c₁)/(2c₂))
+            self.respond[cid] = lambda lam, c1=c1, c2=c2, lo=c.p_min, hi=c.p_max: (
+                np.clip((lam - c1) / (2 * c2), lo, hi)
+            )
         self.p: dict | None = None
 
     def innovation(self, lam: np.ndarray) -> np.ndarray:
         self.p = {cid: f(lam) for cid, f in self.respond.items()}
         mismatch = sum(self.p.values(), np.zeros_like(lam)) - self.load
         if self.trace is not None:
-            cost = self.fixed_cost + sum(self.cost[cid](p) for cid, p in self.p.items())
+            cost = self.fixed_cost + sum(
+                unit_cost(self.units[cid], p) for cid, p in self.p.items()
+            )
             self.trace.add(self.k, mismatch, cost, lam)
         self.k += 1
         return mismatch
@@ -139,7 +124,7 @@ class BusActor(ExactDiffusionActor):
 
     def __init__(self, behavior, aid: str, steps: int, trace: IterationTrace) -> None:
         # 2026-11-26 D-253: units clipped inside the λ-response (no Ces flag loop); D-256: no λ floor
-        self.bus = _Prices(behavior, aid, trace)
+        self.bus = _Prices(behavior, aid, steps, trace)
         self.steps, self.diverged = steps, False
         self.algorithm: ExactDiffusionAlgorithm | None = None
 

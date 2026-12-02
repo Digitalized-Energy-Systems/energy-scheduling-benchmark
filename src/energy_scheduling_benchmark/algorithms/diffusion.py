@@ -38,6 +38,7 @@ from ..problem import storage
 from ..problem.qp import QP
 from ..problem.rules import predispatched
 from ..world import DELAY_S, leader, longest_hops, topology_graph
+from .bus import read_bus, unit_cost
 
 #: 2026-11-23 D-224: esb-tune grid, 8 μ × 2 ηα × 2 μ_IS = 32 (the paper: trial and error):
 #: ηα = factor × the largest unit c₂; 2026-11-27 D-260 (level 1): μ = g / L_eff, L_eff =
@@ -135,26 +136,9 @@ class BusActor(DiffusionActor):
         self.behavior, self.aid, self.penalty = behavior, aid, penalty
         self.lam_abort, self.trace = lam_abort, trace
         self.algorithm, self.diverged = None, False
-        observe = behavior.observe
-        self.load, self.fixed, self.fixed_cost = 0.0, {}, 0.0
-        self.units: dict[str, Component] = {}
-        for cid in observe(aid, "components"):
-            s = observe(aid, "statics", cid)
-            if s["kind"] == LOAD:
-                self.load = self.load + observe(aid, "demand", cid)
-                continue
-            p_min, p_max = observe(aid, "p_min", cid), observe(aid, "p_max", cid)
-            if predispatched(s["kind"], s["cost"][0]):
-                self.fixed[cid] = p_max
-                self.load = self.load - p_max
-                c1, c2 = s["cost"]
-                self.fixed_cost += float(np.sum(c1 * p_max + c2 * p_max**2))
-                continue
-            params = {k: v for k, v in s.items() if k not in ("kind", "bus", "cost")}
-            self.units[cid] = Component(
-                s["kind"], s["bus"], p_min, p_max, s["cost"], params
-            )
-        self.load = np.zeros(steps) + self.load  # a bus without loads: 0 per hour
+        self.load, self.fixed, self.fixed_cost, self.units = read_bus(
+            behavior, aid, steps
+        )
         self.p: dict[str, np.ndarray] = {}
         if self.units:
             self._build(steps)
@@ -268,12 +252,7 @@ class BusActor(DiffusionActor):
 
     def _cost(self, p: dict) -> float:
         return self.fixed_cost + sum(
-            storage.cost(self.units[cid], v)
-            if self.units[cid].kind == STORAGE
-            else float(
-                np.sum(self.units[cid].cost[0] * v + self.units[cid].cost[1] * v**2)
-            )
-            for cid, v in p.items()
+            unit_cost(self.units[cid], v) for cid, v in p.items()
         )
 
     def finish(self) -> None:

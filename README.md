@@ -297,6 +297,7 @@ src/energy_scheduling_benchmark/
 ├── algorithms/
 │   ├── __init__.py   # ALGORITHMS registry + the algorithm interface
 │   ├── central.py    # central dispatch: the reference optimum (cvxpy)
+│   ├── bus.py        # shared by all: read_bus (net load, pre-dispatched, units), unit_cost (D-334)
 │   ├── consensus.py  # consensus + innovations: bus actor, sweep grid, setup
 │   ├── admm.py       # exchange ADMM: bus participant, sweep grid, setup
 │   ├── deed_admm.py  # DEED-ADMM: bus participant (Algorithm 1 lines 5–11, 14), sweep grid, setup

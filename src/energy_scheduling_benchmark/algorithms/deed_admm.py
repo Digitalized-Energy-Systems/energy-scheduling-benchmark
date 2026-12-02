@@ -22,12 +22,13 @@ from distributed_resource_optimization.carrier.mango_carrier import (
     CoordinatorRole,
     DistributedOptimizationRole,
 )
-from mango_energy_environments import LOAD, STORAGE, THERMAL, Component, Network
+from mango_energy_environments import STORAGE, THERMAL, Network
 
 from ..outputs import IterationTrace, Outcome
 from ..problem import storage
 from ..problem.rules import predispatched
 from ..world import DELAY_S, leader, longest_hops, settle_s, topology_graph
+from .bus import read_bus
 
 #: esb-tune grid (2026-11-17 D-177; 32 candidates as D-136): β = g/λ_max(L) of the bus topology
 #: (Q-Z3 A; every g < 2 keeps Assumption 1) × 8 γ log-spaced ×10^±3 around the median 2c₂ of
@@ -84,37 +85,17 @@ class BusParticipant(DEEDParticipant):
         self, behavior, aid: str, gamma: float, trace: IterationTrace | None = None
     ) -> None:
         self.behavior, self.aid, self.gamma, self.trace = behavior, aid, gamma, trace
-        observe = behavior.observe
         T = len(behavior.network.time_index)
         self.T = T
-        load, infeed = np.zeros(T), np.zeros(T)
-        self.fixed: dict = {}
-        self.fixed_cost = 0.0
-        units, stores = [], []
-        for cid in observe(aid, "components"):
-            s = observe(aid, "statics", cid)
-            if s["kind"] == LOAD:
-                load = load + observe(aid, "demand", cid)
-                continue
-            p_min, p_max = observe(aid, "p_min", cid), observe(aid, "p_max", cid)
-            c1, c2 = s["cost"]
-            if predispatched(s["kind"], c1):
-                self.fixed[cid] = p_max
-                infeed = infeed + p_max
-                self.fixed_cost += float(np.sum(c1 * p_max + c2 * p_max**2))
-            elif s["kind"] == STORAGE:
-                params = {
-                    k: v for k, v in s.items() if k not in ("kind", "bus", "cost")
-                }
-                stores.append(
-                    (
-                        cid,
-                        Component(s["kind"], s["bus"], p_min, p_max, s["cost"], params),
-                    )
-                )
-            else:
-                units.append((cid, c1, c2, p_min, p_max))
-        self.d = load - infeed  # line 9: A y + B z = d, A = 1
+        # line 9: A y + B z = d, A = 1; d = the net load
+        self.d, self.fixed, self.fixed_cost, comps = read_bus(behavior, aid, T)
+        infeed = sum(self.fixed.values(), np.zeros(T))
+        units = [
+            (cid, *c.cost, c.p_min, c.p_max)
+            for cid, c in comps.items()
+            if c.kind != STORAGE
+        ]
+        stores = [(cid, c) for cid, c in comps.items() if c.kind == STORAGE]
         eye = np.eye(T)
         n = (len(units) + 1 + 2 * len(stores) + 1) * T  # u…, y, (ch, dis)…, s
         self.Q, self.c = np.zeros((n, n)), np.zeros(n)  # cost ½pᵀQp + cᵀp
