@@ -161,7 +161,11 @@ def test_parameter_routes(capsys):
         )  # typo
 
 
-def test_sweep_writes_nothing_if_no_candidate_runs_through(monkeypatch):
+def test_sweep_writes_nothing_if_no_candidate_runs_through(tmp_path, monkeypatch):
+    # 2026-12-02 D-353: a copy, so a regression cannot change the committed tuned sets
+    path = tmp_path / "p.toml"
+    shutil.copy(parameters.PARAMETERS, path)
+    monkeypatch.setattr(parameters, "PARAMETERS", path)
     _grid(monkeypatch, (8,), (4.8,), decaying=False)
     before = parameters.PARAMETERS.read_text()
     assert tune.sweep(_args(max_iter=500, write=True)) is None  # β > 2/λ_max diverges
