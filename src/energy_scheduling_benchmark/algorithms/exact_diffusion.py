@@ -1,7 +1,7 @@
 """Exact diffusion (Yuan et al. 2019, Alg. 1) for economic dispatch: the bus actor, its parameters
 and the benchmark wiring (``setup``; algorithm interface: :mod:`.algorithms`).
 
-Plan: ``docs/exact-diffusion-plan.md`` (S8b, D-248–D-257). The generic algorithm is DRO's
+Design: ``docs/design.md`` §2.5 (S8b, D-248–D-257). The generic algorithm is DRO's
 ``ExactDiffusionAlgorithm`` (adapt, correct, combine with Ā = (I + A)/2, Hastings weights). Here it
 runs on the economic-dispatch dual (Ces et al. 2025 §3.4 form): every bus agent holds a price
 vector λ (€/MWh per hour) and J_k(λ) = −min_P [C_k(P) − λP] − λD_k is its (negated) dual over the

@@ -96,7 +96,7 @@ DROP_STORAGE_CARRIERS = ("hydro",)
 #: CO₂ price (€/t) per month: the 2025 German EUA auction prices, DEHSt, "Auctioning (EU ETS 1):
 #: German Auctioning of Emission Allowances — Fourth Quarter 2025" (status January 2026), §1.2
 #: Table 2 (Aug, Dec: volume-weighted). Applied per run window, not at prepare time.
-# 2026-12-01 D-304/D-305: source and monthly prices (plan docs/co2-price-plan.md, P8)
+# 2026-12-01 D-304/D-305: source and monthly prices (docs/design.md §1.3, P8)
 CO2_PRICE = {
     1: 76.87, 2: 75.05, 3: 68.84, 4: 63.57, 5: 71.42, 6: 72.26,
     7: 70.01, 8: 71.35, 9: 75.55, 10: 78.59, 11: 80.92, 12: 82.95,

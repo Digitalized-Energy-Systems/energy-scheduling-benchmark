@@ -103,7 +103,7 @@ Syri 2015 variable O&M, `datasets.STORAGE_COST`) and saves it as NetCDF to
 `resources/prepared/NAME.nc` (committed; the recipe is stored in the file's `meta` attribute). The
 prepared file does not depend on the environment that runs it. lower_saxony_2025 and
 pypsa_eur_germany_100 get a CO₂ price on their thermal c₁ per run window (`datasets.add_co2`: the 2025
-German EUA auction price of the window's month, `datasets.CO2_PRICE`; plan `../docs/co2-price-plan.md`). Names: `toy` (tiny built-in 4-bus
+German EUA auction price of the window's month, `datasets.CO2_PRICE`; design `../docs/design.md` §1.3). Names: `toy` (tiny built-in 4-bus
 chain), `base_s_1_elec_2019`, `lower_saxony_2025` (PyPSA-Eur Germany unclustered,
 2025 weather/demand, cut to Lower Saxony, built by `resources/networks/build_lower_saxony_2025.py`;
 offshore wind dropped — it lands in Lower Saxony but serves all of Germany; replaces
@@ -207,9 +207,9 @@ algorithm returns at once with `stop_reason = "renewables_cover"`.
 | `consensus` | consensus + innovations, Kar & Hug 2012 / Hug, Kar & Wu 2015 (design `../docs/design.md` §2.1, deviations `../docs/deviations.md`) | `[consensus]` in `resources/tuned_parameters.toml`: step sizes, tolerances, `max_iter`, `agent_scale` |
 | `admm` | exchange ADMM, Boyd et al. 2011 §7.3.2 with the surplus Σx ≥ 0 (design `../docs/design.md` §2.2, deviations E1–E6) | `[admm]`: ρ, adaptive ρ (μ, τ), stop tolerances `eps_abs` / `eps_rel`, `max_iter` |
 | `deed_admm` | DEED-ADMM, Zhu et al. 2025 Algorithm 1, reduced to electricity: peers on the topology exchange (λ, ξ), each bus solves its units / storage / surplus sink (design `../docs/design.md` §2.3, deviations Z1–Z9) | `[deed_admm]`: β (W = I − βL), γ, stop tolerances `eps_abs` / `eps_rel`, `max_iter` |
-| `diffusion` | diffusion, de Azevedo et al. 2017: every bus holds an estimate of all buses' outputs (combine-then-adapt + the eq. 21 nudge), the net demand by information sharing alongside; a bus's gradient = the marginal cost of its exact local dispatch (taken from just inside what it can produce, D-278) + the eq. 23 penalty outside it; no stop rule; a run whose information sharing never converged ends `stop_reason = "is_not_converged"` (plan `../docs/diffusion-plan.md`, deviations AZ1–AZ11) | `[diffusion]`: μ, μ_IS, penalty ηα, `eps_is`, `max_iter` (defaults are placeholders: the paper gives none) |
-| `exact_diffusion` | exact diffusion, Yuan et al. 2019 Algorithm 1 (adapt → correct → combine with Ā = (I + A)/2) on the economic-dispatch dual: every bus holds a price vector λ, its gradient = its units' answer to λ − its net load (the same price response as consensus's bus actor, its own copy, D-280); Hastings weights = diffusion's, one μ, λ⁰ = 0, no stop rule (plan `../docs/exact-diffusion-plan.md`, deviations XD1–XD7) | `[exact_diffusion]`: μ, `max_iter` (the μ default is a placeholder: Yuan gives none) |
-| `fdgdm` | FDGDM, Bai et al. 2022 (eq. 9 step with the eq. 15 weights from degree × curvature bound, eq. 16 projection, eq. 24 stop): every bus with dispatchable units holds its total per hour, ∇F = its exact local dispatch's marginal cost (diffusion's bus QPs); buses without units only relay (FDGDM neighbours bridged through them); the leader splits the residual load by thermal capacity, surplus hours held at 0 (plan `../docs/fdgdm-plan.md`, deviations FD1–FD7) | `[fdgdm]`: `eps_ratio` (eq. 24's 0.01/45), `max_iter`; nothing to tune (D-275) |
+| `diffusion` | diffusion, de Azevedo et al. 2017: every bus holds an estimate of all buses' outputs (combine-then-adapt + the eq. 21 nudge), the net demand by information sharing alongside; a bus's gradient = the marginal cost of its exact local dispatch (taken from just inside what it can produce, D-278) + the eq. 23 penalty outside it; no stop rule; a run whose information sharing never converged ends `stop_reason = "is_not_converged"` (design `../docs/design.md` §2.4, deviations AZ1–AZ11) | `[diffusion]`: μ, μ_IS, penalty ηα, `eps_is`, `max_iter` (defaults are placeholders: the paper gives none) |
+| `exact_diffusion` | exact diffusion, Yuan et al. 2019 Algorithm 1 (adapt → correct → combine with Ā = (I + A)/2) on the economic-dispatch dual: every bus holds a price vector λ, its gradient = its units' answer to λ − its net load (the same price response as consensus's bus actor, its own copy, D-280); Hastings weights = diffusion's, one μ, λ⁰ = 0, no stop rule (design `../docs/design.md` §2.5, deviations XD1–XD7) | `[exact_diffusion]`: μ, `max_iter` (the μ default is a placeholder: Yuan gives none) |
+| `fdgdm` | FDGDM, Bai et al. 2022 (eq. 9 step with the eq. 15 weights from degree × curvature bound, eq. 16 projection, eq. 24 stop): every bus with dispatchable units holds its total per hour, ∇F = its exact local dispatch's marginal cost (diffusion's bus QPs); buses without units only relay (FDGDM neighbours bridged through them); the leader splits the residual load by thermal capacity, surplus hours held at 0 (design `../docs/design.md` §2.6, deviations FD1–FD7) | `[fdgdm]`: `eps_ratio` (eq. 24's 0.01/45), `max_iter`; nothing to tune (D-275) |
 | `dummy` | merit order in the leader (first bus agent), a plumbing test | none |
 
 Parameters come in **tuning routes**, one set per network × topology (`--set key=value` overrides
@@ -241,7 +241,7 @@ whatever its gap, with `solved = true|false` and a `note` ("solved" or "unsucces
 gap per window, and "at the grid edge in …" when the winner is the smallest or largest value of a
 parameter with ≥ 3 values: Choi et al. 2019 App. E, D-262); nothing is written if every candidate fails.
 
-**Pilot** (level 2 of plan `../docs/sweep-scale-plan.md`, D-261; Choi et al. 2019 §4): algorithms with
+**Pilot** (level 2 of design `../docs/design.md` §3.2, D-261; Choi et al. 2019 §4): algorithms with
 `PILOT_KEY` (diffusion, exact_diffusion) first run 16 step values over four decades for `--pilot-iter`
 (default 1000) iterations on the first tuning day; a run is stable when it uses that budget and its
 imbalance has not grown. Per variant the largest step up to which every pilot step from the smallest stable

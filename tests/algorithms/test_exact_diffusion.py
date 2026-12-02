@@ -1,4 +1,4 @@
-"""Exact diffusion after Yuan et al. 2019 Alg. 1 on the ED dual (S8b, docs/exact-diffusion-plan.md)
+"""Exact diffusion after Yuan et al. 2019 Alg. 1 on the ED dual (S8b, docs/design.md §2.5)
 against central dispatch."""
 
 import json

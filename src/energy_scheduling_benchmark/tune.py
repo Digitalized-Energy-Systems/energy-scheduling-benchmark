@@ -19,7 +19,7 @@ Exact pruning (T3): once a variant has a solved candidate, another one stops aft
 is unsolved or needs more iterations than that one — it cannot win. Ties go to the earlier
 candidate, so the result does not depend on ``--jobs`` (T7). Runs go to ``--jobs`` processes (T2).
 
-Pilot (level 2, plan ``docs/sweep-scale-plan.md``, D-261; Choi et al. 2019 §4: "an initial set
+Pilot (level 2, design ``docs/design.md`` §3.2, D-261; Choi et al. 2019 §4: "an initial set
 of experiments over a relatively large search space" picks the final one): an algorithm with
 ``PILOT_KEY`` (diffusion, exact diffusion) first runs ``sweep_grid(..., pilot=True)`` — its step
 over four decades — for ``--pilot-iter`` iterations on the first window; a run is stable when it

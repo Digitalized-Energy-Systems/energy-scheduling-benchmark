@@ -49,7 +49,7 @@ eps_abs = 1e-4
 eps_rel = 1e-3
 max_iter = 10000
 
-# Diffusion parameters (de Azevedo et al. 2017 §III; docs/diffusion-plan.md, D-215–D-226). The paper
+# Diffusion parameters (de Azevedo et al. 2017 §III; docs/design.md §2.4, D-215–D-226). The paper
 # picks μ by trial and error and gives no η, α: these defaults are placeholders, use the sweep sets
 # [diffusion.<network>.<topology>.sweep] (esb-tune, D-224).
 [diffusion]
@@ -60,14 +60,14 @@ eps_is = 1e-4  # MW: the information sharing pass ends at max |Δx| ≤ eps_is (
 max_iter = 10000  # both passes; no other stop (the paper tracks forever, D-221)
 lam_abort = inf  # divergence abort on |∇F|; off, also in the sweep (D-247)
 
-# Exact diffusion (Yuan et al. 2019 Alg. 1 on the ED dual; docs/exact-diffusion-plan.md, D-248–D-256).
+# Exact diffusion (Yuan et al. 2019 Alg. 1 on the ED dual; docs/design.md §2.5, D-248–D-256).
 # Yuan gives μ only as "small" (Part II Thm. 1 bound): the default is a placeholder (stable on toy,
 # μ·35 MW per €/MWh < 2), use the sweep sets [exact_diffusion.<network>.<topology>.sweep] (D-254).
 [exact_diffusion]
 mu = 0.01  # €/MWh per MW, one for all buses (D-251)
 max_iter = 10000  # no other stop (Yuan's Alg. 1 repeats forever, D-255)
 
-# FDGDM (Bai et al. 2022; docs/fdgdm-plan.md, D-267–D-275): nothing to tune, eq. (15) fixes W (D-275).
+# FDGDM (Bai et al. 2022; docs/design.md §2.6, D-267–D-275): nothing to tune, eq. (15) fixes W (D-275).
 [fdgdm]
 eps_ratio = 0.00022222  # eq. (24) ε = 0.01 on the paper's 45 kW box (0.01/45), × Σ p_nom per bus (D-274)
 max_iter = 10000

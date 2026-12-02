@@ -1,4 +1,4 @@
-"""FDGDM after Bai et al. 2022 (S8c, docs/fdgdm-plan.md) against central dispatch: bridged relays,
+"""FDGDM after Bai et al. 2022 (S8c, docs/design.md §2.6) against central dispatch: bridged relays,
 the leader's start split, surplus hours held at 0, and eq. (16) at a binding limit (the toy)."""
 
 import json

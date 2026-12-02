@@ -1,7 +1,7 @@
 """FDGDM (Bai et al. 2022) for economic dispatch: the bus actor, the leader's start split and the
 benchmark wiring (``setup``; algorithm interface: :mod:`.algorithms`).
 
-Plan: ``docs/fdgdm-plan.md`` (S8c, D-267–D-275). The generic algorithm is DRO's
+Design: ``docs/design.md`` §2.6 (S8c, D-267–D-275). The generic algorithm is DRO's
 ``FDGDMAlgorithm`` (eq. 9 with the eq. 15 weights, eq. 16 projection, eq. 24 stop). Here every
 bus with dispatchable units holds x_i = its dispatchable total per hour, F_i = its exact local
 dispatch cost (units + storage P3 over the horizon, its own bus QPs ``_BusQP``), so

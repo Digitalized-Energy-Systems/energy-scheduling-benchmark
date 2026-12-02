@@ -1,7 +1,7 @@
 """Diffusion (de Azevedo et al. 2017) for economic dispatch: the bus actor, its parameters and the
 benchmark wiring (``setup``; algorithm interface: :mod:`.algorithms`).
 
-Plan: ``docs/diffusion-plan.md`` (S8a, D-215–D-231). The generic algorithm is DRO's
+Design: ``docs/design.md`` §2.4 (S8a, D-215–D-231). The generic algorithm is DRO's
 ``DiffusionAlgorithm`` (§III: information sharing eq. 13 with neighbour flags and restarts, CTA
 optimization eq. 16, nudge eqs. 20/21). Here every bus agent is one entry of w (D-215): it measures
 its net load (load − its pre-dispatched units) for the information sharing, and its cost is the

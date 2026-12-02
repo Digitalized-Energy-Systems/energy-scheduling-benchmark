@@ -1,4 +1,4 @@
-"""Diffusion after de Azevedo et al. 2017 (S8a, docs/diffusion-plan.md) against central dispatch."""
+"""Diffusion after de Azevedo et al. 2017 (S8a, docs/design.md §2.4) against central dispatch."""
 
 import json
 
