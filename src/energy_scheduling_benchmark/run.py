@@ -33,7 +33,7 @@ from .algorithms.central import solve_central
 from .outputs import RENEWABLES_COVER, run_dir, write_run
 from .parameters import TUNINGS, has_parameters, parameters
 from .problem.rules import no_dispatch
-from .world import TOPOLOGIES, build_world, leader
+from .world import TOPOLOGIES, build_world, hop_delay, leader
 
 
 def window(network: Network, start, hours: int) -> Network:
@@ -69,6 +69,7 @@ async def _simulate(network, args, add_roles, trace=None):
         args.loss_rate,
         seed=args.seed,
         trace=trace,
+        resend=args.resend,
     )
     outcome = add_roles(behavior, agents, routes)
     async with world:
@@ -133,7 +134,7 @@ async def run(args: argparse.Namespace) -> Path:
     if params:
         inputs[args.algorithm] = params
     # MWh charged + discharged in the same hour; only central knows it
-    simultaneous = sim_time_s = iteration_trace = None
+    simultaneous = sim_time_s = iteration_trace = delay_s = None
     covered = no_dispatch(network)
     out = run_dir(
         args.out,
@@ -147,6 +148,7 @@ async def run(args: argparse.Namespace) -> Path:
         args.storage,
         variant,
         grid_exchange=args.grid_exchange,
+        resend=args.resend,
     )
     no_messages = {"sent": 0, "delivered": 0, "lost": 0}
     if covered is not None:
@@ -168,6 +170,7 @@ async def run(args: argparse.Namespace) -> Path:
         behavior, messages, result = await _simulate(network, args, add_roles, trace)
         stop_reason, iterations = result.stop_reason, result.iterations
         sim_time_s, iteration_trace = result.sim_time_s, result.trace
+        delay_s = hop_delay(args.loss_rate)
     wall_time_s = time.perf_counter() - began
 
     write_run(
@@ -184,6 +187,7 @@ async def run(args: argparse.Namespace) -> Path:
         storage_simultaneous_mwh=simultaneous,
         sim_time_s=sim_time_s,
         iteration_trace=iteration_trace,
+        delay_s=delay_s,
     )
     return out
 
@@ -203,6 +207,11 @@ def build_parser() -> argparse.ArgumentParser:
         type=float,
         default=0.0,
         help="fraction 0–1 per hop of the algorithm messages (control messages always arrive)",
+    )
+    parser.add_argument(
+        "--resend",
+        action="store_true",
+        help="lost messages are resent (TCP-like) instead of dropped; the algorithms wait for all",
     )
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument(

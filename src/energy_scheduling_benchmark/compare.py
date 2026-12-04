@@ -46,6 +46,7 @@ def load_runs(root: Path) -> pd.DataFrame:
                 "tuned_solved": (i.get(algorithm) or {}).get("solved"),
                 "topology": i["topology"],
                 "loss_rate": i["loss_rate"],
+                "resend": i.get("resend", False),  # 2026-12-04 D-406: older runs = drop
                 "seed": i["seed"],
                 "start": i["start"],
                 "hours": i["hours"],
@@ -71,7 +72,7 @@ def load_runs(root: Path) -> pd.DataFrame:
 
 
 WINDOW = ["network", "start", "hours", "storage", "grid_exchange"]
-SETTING = ["algorithm", "variant", "topology", "loss_rate", "seed"]
+SETTING = ["algorithm", "variant", "topology", "loss_rate", "resend", "seed"]
 
 
 def compare(runs: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
@@ -81,15 +82,18 @@ def compare(runs: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
     settings = (
         runs.copy()
     )  # central does not depend on topology, loss or seed: one setting
-    settings.loc[settings.algorithm == "central", ["topology", "loss_rate", "seed"]] = (
-        "any",
-        0.0,
-        0,
-    )
+    settings.loc[
+        settings.algorithm == "central", ["topology", "loss_rate", "resend", "seed"]
+    ] = ("any", 0.0, False, 0)
     for network, net_runs in settings.groupby("network"):
         windows = set(net_runs[WINDOW[1:]].itertuples(index=False))
-        for (alg, variant, topology, loss, seed), own in net_runs.groupby(SETTING):
-            label = f"{network} {alg}{f'[{variant}]' if variant else ''} {topology}_loss{loss:g}_seed{seed}"
+        for (alg, variant, topology, loss, resend, seed), own in net_runs.groupby(
+            SETTING
+        ):
+            label = (
+                f"{network} {alg}{f'[{variant}]' if variant else ''} "
+                f"{topology}_loss{loss:g}{'_resend' if resend else ''}_seed{seed}"
+            )
             for w in sorted(windows - set(own[WINDOW[1:]].itertuples(index=False))):
                 missing.append(f"{label}: {_window(w)}")
     central = runs[runs.algorithm == "central"].drop_duplicates(WINDOW)  # any topology
@@ -165,7 +169,7 @@ def _window(w) -> str:
 
 
 def markdown(df: pd.DataFrame) -> str:
-    cols = ["network", "algorithm", "variant", "topology", "loss_rate", "start",
+    cols = ["network", "algorithm", "variant", "topology", "loss_rate", "resend", "start",
             "storage", "gap_pct", "solved", "solved_at", "shortfall_mwh", "surplus_mwh",
             "limit_violation_mw", "soc_violation_mwh", "iterations",
             "stop_reason",

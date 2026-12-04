@@ -239,7 +239,7 @@ def setup(params: dict, network: Network, full: Network, args):
         buses, host = list(agents.values()), leader(agents)
         aids = [a.aid for a in buses]
         # lossy links (S5, Q-Z6 A = consensus C8): round k ends at t0 + (k+1)·2·delay_s
-        lossy = args.loss_rate > 0
+        lossy = args.loss_rate > 0 and not args.resend  # resend: wait for all (D-403)
         coordinator = PeerCoordinator(
             [a.addr for a in buses],
             np.zeros(steps_n),  # λ_0 = 0 (Q-E4 A)

@@ -159,7 +159,7 @@ def setup(params: dict, network: Network, full: Network, args):
 
     def add_roles(behavior, agents, routes):
         buses, host = list(agents.values()), leader(agents)
-        lossy = args.loss_rate > 0
+        lossy = args.loss_rate > 0 and not args.resend  # resend: wait for all (D-403)
         # ≥ 1: the leader's messages to itself take one delay too (a one-bus network has 0 hops)
         hops = max(longest_hops(routes, [a.aid for a in buses], host.aid), 1)
         coordinator = create_exchange_admm_coordinator(

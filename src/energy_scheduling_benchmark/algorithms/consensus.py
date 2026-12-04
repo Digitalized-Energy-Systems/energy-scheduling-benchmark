@@ -245,7 +245,7 @@ def setup(params: dict, network: Network, full: Network, args):
         aids = [a.aid for a in buses]
         # lossy links (S5): a round ends for everyone at t0 + (k+1)·2·delay_s (Q-L1); t0 after the
         # slowest start message. Lossless runs keep waiting for every λ (unchanged baseline).
-        lossy = args.loss_rate > 0
+        lossy = args.loss_rate > 0 and not args.resend  # resend: wait for all (D-403)
         coordinator = PeerCoordinator(
             [a.addr for a in buses],
             np.zeros(steps_n),

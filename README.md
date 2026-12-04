@@ -136,7 +136,7 @@ esb-tune --network toy --topology ring --jobs 4   # sweep → [consensus.toy.rin
 esb-compare                      # all runs under outputs/ vs. their central run → outputs/compare.csv
 esb-plot runs                    # figures of the runs under outputs/ → outputs/plots/ (HTML + PDF)
 esb-plot sweeps hpc-results/sweeps   # figures of every sweep record → <sweep>/plots/ + overview
-esb-run --help   # --algorithm, --loss-rate (fraction per hop, algorithm messages only), --grid-exchange, --no-storage, --set, --out, --trace, ...
+esb-run --help   # --algorithm, --loss-rate (fraction per hop, algorithm messages only), --resend, --grid-exchange, --no-storage, --set, --out, --trace, ...
 ```
 
 ### Standard and tuning days
@@ -170,7 +170,7 @@ run, D-169) — D-193; the other rows stay for reference.
 
 Consensus is tuned with storage on; that set is used for runs with and without storage.
 
-Each run writes `outputs/<network>/<algorithm>/<topology>_loss<rate>_seed<seed>_from<start>_<hours>h_[no]storage[_<variant>]/`
+Each run writes `outputs/<network>/<algorithm>/<topology>_loss<rate>[_resend]_seed<seed>_from<start>_<hours>h_[no]storage[_<variant>]/`
 (consensus: variant = tuning route, plus `_set<hash>` when `--set` is used)
 with `schedule.csv` (time × unit MW, `grid_exchange`, `residual`, `soc:<storage>`) and `meta.json` (inputs incl.
 `co2_price` (€/t, `null` without one), prepared-file SHA-256, total cost (`null` for a failed central solve or a run that scheduled
@@ -179,7 +179,7 @@ nothing without grid exchange), `grid_exchange` (import/export MWh, import share
 before 2026-11-12), imbalance shortfall/surplus, messages
 sent/delivered/lost, iterations, stop reason, `sim_time_s` = simulated time of the stop (time to
 solution of a distributed run; communication only — mango's simulation has no computation-time
-model, agents compute in zero simulated time; `null` for central), wall time,
+model, agents compute in zero simulated time; `null` for central), `delay_s` (the run's hop delay: `sim_time_s / delay_s` = hops), wall time,
 `renewable_available_mwh`, `demand_mwh` (total load), `limit_violation_mw` / `soc_violation_mwh` (worst step
 outside a unit's [p_min, p_max] / a storage's [0, p_nom·max_hours] or below its start at the end, 0 = none, D-325), `storage_simultaneous_mwh` = MWh charged and discharged in the same
 hour, central only, expected 0). Distributed runs also write `trace.csv`: one row per iteration k
@@ -317,6 +317,11 @@ t0 + (k+1)·2·`delay_s`: a neighbour's λ missing by then is a failed link of t
 runs end a coordinator round 4·max_hops·`delay_s` after its scatter (twice the longest round
 trip; a reply due exactly at the deadline would tie with it): a bus whose reply is missing keeps its last
 x (meta `missing_replies`). Lossless runs wait for every message as before.
+With `--resend` (S5b, `../docs/comm-scenarios-plan.md`) a lost message is not dropped but resent, TCP-like
+(MEE's `RetransmitCommunication`: first timeout 2 × hop delay, doubled per further loss, in order per
+link); the algorithms then wait for every message as in a lossless run, so gap and iterations equal
+the lossless run and the loss shows in `sim_time_s` and the messages (`lost` = resends, sent =
+delivered + lost). Control messages stay on their own reliable channel, never delayed.
 
 The benchmark runs in mango's simulated world (discrete event, simulated delays and loss). The
 same agents also run unchanged on real mango TCP containers: `tests/test_tcp.py` spreads the toy

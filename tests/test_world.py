@@ -84,3 +84,32 @@ async def test_settle_time_for_multi_hop_reports():
         buses = [a.aid for a in agents.values()]
         # complete: every bus 1 hop → no wait; ring of 4 with the leader role on bus0: bus2 is 2 hops
         assert settle_s(routes, buses, agents["bus0"].aid, 0.01) == expected
+
+
+def test_resend_control_channel_and_counts():
+    from distributed_resource_optimization import (
+        StartCoordinatedDistributedOptimization,
+    )
+    from mango.simulation.communication import MessagePackage
+
+    from energy_scheduling_benchmark.world import CountingResend
+
+    class Draws:  # rng stub: lost, lost, through
+        values = [0.1, 0.2, 0.9]
+
+        def random(self):
+            return self.values.pop(0)
+
+    # S5b (D-404, D-406): the λ a→b is lost twice (waits 2 + 4 s), a control message on the same
+    # link arrives after one delay — never lost, not held back by the resent λ
+    comm = CountingResend(0.5, 1.0, Draws())
+    lam = MessagePackage("a", "b", 0.0, ("lambda", {}))
+    start = MessagePackage(
+        "a", "b", 0.0, (StartCoordinatedDistributedOptimization(None), {})
+    )
+    results = comm.calculate_communication(0.0, [lam, start]).package_results
+    assert [(r.reached, r.delay_s) for r in results] == [(True, 7.0), (True, 1.0)]
+    assert (comm.sent, comm.lost) == (
+        4,
+        2,
+    )  # 2 messages + 2 resends; sent = delivered + lost

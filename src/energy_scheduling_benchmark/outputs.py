@@ -114,13 +114,16 @@ def run_dir(
     storage: bool,
     variant: str = "",
     grid_exchange: bool = False,
+    resend: bool = False,
 ) -> Path:
-    """``<root>/<network>/<algorithm>/<topology>_loss<rate>_seed<seed>_from<start>_<hours>h_
+    """``<root>/<network>/<algorithm>/<topology>_loss<rate>[_resend]_seed<seed>_from<start>_<hours>h_
     [gridexchange_][no]storage[_<variant>]`` (reruns overwrite); *variant* tells algorithm settings
     apart; 2026-12-01 D-332: ``gridexchange_`` keeps a grid-exchange run from overwriting the
-    islanded one (before ``storage``: esb-compare reads the variant after it)."""
+    islanded one (before ``storage``: esb-compare reads the variant after it); 2026-12-04 D-406:
+    ``_resend`` marks the resend communication scenario."""
     name = (
-        f"{topology}_loss{loss_rate:g}_seed{seed}_from{start:%Y%m%dT%H}_{hours}h_"
+        f"{topology}_loss{loss_rate:g}{'_resend' if resend else ''}_seed{seed}"
+        f"_from{start:%Y%m%dT%H}_{hours}h_"
         f"{'gridexchange_' if grid_exchange else ''}{'' if storage else 'no'}storage"
     ) + (f"_{variant}" if variant else "")
     return Path(root) / network / algorithm / name
@@ -141,6 +144,7 @@ def write_run(
     storage_simultaneous_mwh: float | None = None,
     sim_time_s: float | None = None,
     iteration_trace: pd.DataFrame | None = None,
+    delay_s: float | None = None,
 ) -> None:
     """Write ``schedule.csv`` and ``meta.json`` (and ``trace.csv``) into *out_dir*.
 
@@ -244,6 +248,8 @@ def write_run(
         "iterations": iterations,
         "stop_reason": stop_reason,
         "sim_time_s": sim_time_s,
+        # 2026-12-04 D-406: the run's hop delay (D-398), so sim_time_s compares in hops
+        "delay_s": delay_s,
         "wall_time_s": wall_time_s,
     }
 

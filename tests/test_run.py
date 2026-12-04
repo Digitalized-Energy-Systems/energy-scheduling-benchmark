@@ -15,7 +15,7 @@ from mango_energy_environments import (
 )
 
 from energy_scheduling_benchmark import datasets
-from energy_scheduling_benchmark.run import main, run, window
+from energy_scheduling_benchmark.run import build_parser, main, run, window
 
 
 def test_window():
@@ -58,6 +58,7 @@ async def test_end_to_end_all_lost_times_out(tmp_path):
         algorithm="dummy",
         topology="grid",
         loss_rate=1.0,
+        resend=False,
         seed=0,
         grid_exchange=True,
         start=None,
@@ -216,3 +217,21 @@ def test_algorithm_interface(tmp_path):
     }  # the tunable ones (sweep_grid)
     with pytest.raises(SystemExit, match="no parameters"):
         main(["--algorithm", "dummy", "--set", "kappa=1", "--out", str(tmp_path)])
+
+
+async def test_resend_equals_lossless_but_slower(tmp_path):
+    # S5b (D-403): every message arrives, the algorithm waits for all — the lossless trajectory
+    def go(*extra):
+        argv = ["--algorithm", "consensus", "--hours", "6", "--out", str(tmp_path)]
+        return run(build_parser().parse_args([*argv, *extra]))
+
+    lossless = await go()
+    resend = await go("--loss-rate", "0.2", "--resend")
+    a, b = (json.loads((p / "meta.json").read_text()) for p in (lossless, resend))
+    assert "_loss0.2_resend_seed0_" in resend.name
+    assert b["iterations"] == a["iterations"]
+    assert b["total_cost"] == pytest.approx(a["total_cost"], rel=1e-4)
+    assert b["messages"]["rounds_by_deadline"] == 0 and b["messages"]["lost"] > 0
+    assert b["messages"]["sent"] == b["messages"]["delivered"] + b["messages"]["lost"]
+    assert (a["delay_s"], b["delay_s"]) == (0.01, 1.0)
+    assert b["sim_time_s"] / b["delay_s"] > a["sim_time_s"] / a["delay_s"]  # in hops

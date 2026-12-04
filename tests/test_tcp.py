@@ -76,7 +76,7 @@ async def test_toy_consensus_on_tcp_containers(tmp_path):
     params = parameters(
         "consensus", "toy", "grid"
     )  # toy's manual set, as the simulated run
-    args = argparse.Namespace(loss_rate=0.0)
+    args = argparse.Namespace(loss_rate=0.0, resend=False)
     outcome = consensus.setup(params, network, network, args)(behavior, agents, routes)
     host = leader(agents)
     role = next(r for r in host.roles if isinstance(r, CoordinatorRole))

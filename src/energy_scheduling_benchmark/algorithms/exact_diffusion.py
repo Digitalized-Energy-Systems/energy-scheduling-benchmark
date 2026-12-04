@@ -158,9 +158,8 @@ def setup(params: dict, network: Network, full: Network, args):
     def add_roles(behavior, agents, routes):
         buses, host = list(agents.values()), leader(agents)
         aids = [a.aid for a in buses]
-        lossy = (
-            args.loss_rate > 0
-        )  # round deadline t0 + (k+1)·2·delay_s (as consensus C8)
+        # round deadline t0 + (k+1)·2·delay_s (as consensus C8); resend: wait for all (D-403)
+        lossy = args.loss_rate > 0 and not args.resend
         coordinator = PeerCoordinator(
             [a.addr for a in buses],
             (),  # no λ⁰ here: the actor's start (D-252) sets the periods

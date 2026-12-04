@@ -275,7 +275,7 @@ def setup(params: dict, network: Network, full: Network, args):
     def add_roles(behavior, agents, routes):
         buses, host = list(agents.values()), leader(agents)
         aids = [a.aid for a in buses]
-        lossy = args.loss_rate > 0
+        lossy = args.loss_rate > 0 and not args.resend  # resend: wait for all (D-403)
         # a relayed packet travels several hops: the round deadline covers the longest (C8)
         hops = max(
             (nx.shortest_path_length(graph, a, b) for a in peers for b in peers[a]),

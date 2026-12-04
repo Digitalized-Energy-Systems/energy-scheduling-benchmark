@@ -284,9 +284,8 @@ def setup(params: dict, network: Network, full: Network, args):
             a.aid for a in buses
         ]  # agent ids are the bus names; one entry each (D-215)
         active = [i for i, b in enumerate(aids) if b in active_buses]
-        lossy = (
-            args.loss_rate > 0
-        )  # round deadline t0 + (k+1)·2·delay_s (as consensus C8)
+        # round deadline t0 + (k+1)·2·delay_s (as consensus C8); resend: wait for all (D-403)
+        lossy = args.loss_rate > 0 and not args.resend
         coordinator = PeerCoordinator(
             [a.addr for a in buses],
             (),  # no λ: the periods are the measurement's (D-238)

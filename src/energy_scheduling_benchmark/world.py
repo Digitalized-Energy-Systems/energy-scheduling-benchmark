@@ -15,12 +15,25 @@ import random
 import networkx as nx
 from distributed_resource_optimization import ControlMessage, next_hops, unwrap
 from mango import RoleAgent, auto_assign, graph_topology, topology_to_aid_graph
-from mango.simulation.communication import PackageResult, SimpleCommunicationSimulation
+from mango.simulation.communication import (
+    CommunicationSimulationResult,
+    PackageResult,
+    SimpleCommunicationSimulation,
+)
 from mango.simulation.environment import DefaultEnvironment
 from mango.simulation.world import create_world
-from mango_energy_environments import CopperPlateBehavior, Network
+from mango_energy_environments import (
+    CopperPlateBehavior,
+    Network,
+    RetransmitCommunication,
+)
 
 TOPOLOGIES = ("grid", "complete", "ring")
+
+
+def _control(message) -> bool:
+    """A DRO ``ControlMessage`` (start, stop, reports), also inside a routed envelope."""
+    return isinstance(unwrap(message.content[0]), ControlMessage)  # (content, meta)
 
 
 class CountingCommunication(SimpleCommunicationSimulation):
@@ -42,14 +55,36 @@ class CountingCommunication(SimpleCommunicationSimulation):
     def calculate_communication(self, current_time, messages):
         result = super().calculate_communication(current_time, messages)
         for i, (message, r) in enumerate(zip(messages, result.package_results)):
-            content = unwrap(
-                message.content[0]
-            )  # MessagePackage.content = (content, meta)
-            if not r.reached and isinstance(content, ControlMessage):
+            if not r.reached and _control(message):
                 result.package_results[i] = PackageResult(True, r.delay_s)
         self.sent += len(messages)
         self.lost += sum(not r.reached for r in result.package_results)
         return result
+
+
+class CountingResend(RetransmitCommunication):
+    """The resend scenario (S5b, D-399): MEE's TCP-like model — a lost message is resent — for
+    the algorithms' messages. A ``ControlMessage`` travels on its own reliable channel: one delay,
+    never lost, neither waits for nor holds back a link's resent messages (2026-12-04 D-404).
+    ``sent`` counts every transmission (messages + resends), ``lost`` the lost attempts (D-406),
+    so sent = delivered + lost as in the drop scenario."""
+
+    sent = 0
+
+    @property
+    def lost(self) -> int:
+        return self.resends
+
+    def calculate_communication(self, current_time, messages):
+        resends, results = self.resends, []
+        for message in messages:
+            if _control(message):
+                results.append(PackageResult(True, self.default_delay_s))
+            else:
+                model = super().calculate_communication(current_time, [message])
+                results.append(model.package_results[0])
+        self.sent += len(messages) + self.resends - resends
+        return CommunicationSimulationResult(results)
 
 
 def topology_graph(network: Network, kind: str) -> nx.Graph:
@@ -93,6 +128,7 @@ def build_world(
     loss_rate: float = 0.0,
     seed: int = 0,
     trace=None,
+    resend: bool = False,
 ):
     """Create the world with one ``RoleAgent`` per topology node; callers add the roles.
 
@@ -100,7 +136,8 @@ def build_world(
     agent, ``routes`` maps aid → its routing table for the DRO roles (``routes=routes[aid]``).
     """
     behavior = CopperPlateBehavior(network)
-    communication = CountingCommunication(
+    # 2026-12-04 D-400: lost algorithm messages resent (TCP-like, MEE) or dropped (mango)
+    communication = (CountingResend if resend else CountingCommunication)(
         loss_percent=loss_rate,
         default_delay_s=hop_delay(loss_rate),
         rng=random.Random(seed),
