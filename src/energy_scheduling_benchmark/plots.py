@@ -333,7 +333,8 @@ def plot_runs(root: Path) -> None:
     if runs.empty:
         raise SystemExit(f"no runs under {root}/<network>/<algorithm>/<run>/")
     rows, _ = compare(runs)
-    # shortcut: lossless runs only; the loss dimension gets its own figure at S5 step 3
+    # shortcut: lossless runs only; the loss dimension (drop / resend) gets its own figure — own plan
+    # after the lossy runs (2026-12-04 D-410)
     rows = rows[rows.loss_rate == 0].copy()
     if rows.empty:  # e.g. an S5 batch folder: say so instead of writing empty figures
         print(f"no lossless runs with a central run under {root}: no figures")

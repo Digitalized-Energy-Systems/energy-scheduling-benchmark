@@ -281,7 +281,10 @@ have. The batch over the standard grid is `../run_all.sh` (workspace root): all 
 complete only, every other algorithm on every topology — admm too since D-380, D-167; fdgdm skipped since
 D-397, DPD-TV kept, D-396) on synthetic_50,
 lower_saxony_2025 and pypsa_eur_germany_100 (D-169; `NETWORKS=` for the others), then
-`esb-compare` and `esb-plot runs` (D-164).
+`esb-compare` and `esb-plot runs` (D-164). `LOSS_RATES="0.01 0.05 0.2"` runs the lossy grid instead (default
+0 = lossless): complete only, central skipped, each rate dropped with seeds 0 1 2 and resent (`--resend`)
+with seed 0 (D-407, D-408; `SCENARIOS=drop` or `resend` narrows); `esb-plot runs` still draws the lossless
+runs only (the loss figure comes with its own plan, D-410).
 
 `esb-plot` (plan B4, D-157–D-163; extra `[plot]`) draws every figure twice, interactive HTML and a
 PDF for print, next to its data; convergence curves run over iteration, |gap| on a log axis (the
