@@ -147,7 +147,8 @@ network and meteorological season DJF / MAM / JJA / SON, full days only): the da
 residual load (load − available pre-dispatched units, i.e. renewables + thermal c₁ ≤ 0, MWh — the
 same rule as the runs) is closest to the season's median day is the
 standard day, the second-closest is the tuning day. The dates live here, in `../run_all.sh`
-(standard days, its defaults) and in `../hpc_sweeps.sh` (tuning days), not in code; `esb-prepare` prints
+(standard days, its defaults; a copy of the tuning days for `DAYS=tuning`, D-377) and in `../hpc_sweeps.sh` (tuning
+days), not in code; `esb-prepare` prints
 them ready to paste into all three after (re-)preparing a network (D-340).
 Since 2026-11-18 only synthetic_50, lower_saxony_2025 and pypsa_eur_germany_100 are tuned (and
 run, D-169) — D-193; the other rows stay for reference.
@@ -276,8 +277,8 @@ to the end of `trace.csv` plus the final meta values, empty = `solved` false —
 unserved demand is no win, and a stalled / diverged / is_not_converged run or a schedule more than 1e-3 MW / MWh
 outside its limits is never solved, D-321, D-325) plus a printed markdown table. Missing runs go to stderr: runs without
 their central run (skipped) and, per network, windows an algorithm setting lacks that other runs
-have. The batch over the standard grid is `../run_all.sh` (workspace root): all `esb-run`s (central and
-admm on complete only, the other algorithms on every topology, D-167) on synthetic_50,
+have. The batch over the standard grid is `../run_all.sh` (workspace root): all `esb-run`s (central on
+complete only, every other algorithm on every topology — admm too since D-380, D-167) on synthetic_50,
 lower_saxony_2025 and pypsa_eur_germany_100 (D-169; `NETWORKS=` for the others), then
 `esb-compare` and `esb-plot runs` (D-164).
 
