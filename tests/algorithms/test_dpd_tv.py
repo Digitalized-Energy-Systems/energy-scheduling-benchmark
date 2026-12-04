@@ -1,4 +1,4 @@
-"""DPD-TV after Camisa et al. 2021 (S8d, docs/dpd-tv-plan.md) against central dispatch."""
+"""DPD-TV after Camisa et al. 2021 (S8d, docs/design.md §2.7) against central dispatch."""
 
 import json
 

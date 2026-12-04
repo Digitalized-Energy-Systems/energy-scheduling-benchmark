@@ -1,7 +1,7 @@
 """DPD-TV (Camisa et al. 2021) for economic dispatch: the bus actor, its parameters and the
 benchmark wiring (``setup``; algorithm interface: :mod:`.algorithms`).
 
-Design: ``docs/dpd-tv-plan.md`` §4 (S8d, D-365–D-372). The generic algorithm is DRO's
+Design: ``docs/design.md`` §2.7 (S8d, D-365–D-372). The generic algorithm is DRO's
 ``DPDTVAlgorithm`` (allocation update y_i += α^t Σ_j (μ_i − μ_j), eq. 3). Here every bus agent
 solves eq. (2) over the horizon: its units in their limits, storage P3, a scalar relaxation ρ ≥ 0
 at cost M·ρ, and one coupling row per hour
