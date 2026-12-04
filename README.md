@@ -314,13 +314,13 @@ only learns it from the bus agents' messages. Topologies: `grid` (buses joined b
 `ring` (over the buses), `complete`; non-neighbours are reached hop by hop, every hop counted.
 `--loss-rate p` loses each hop of the **algorithms' own messages** (consensus λ, DEED-ADMM (λ, ξ), ADMM scatter and replies, dummy offers) with
 probability p; control messages (start, stop, converged reports) always arrive (decided 2026-11-11,
-`../docs/message-loss-plan.md`). Lossy consensus and DEED-ADMM runs end each round for every agent at
+`../docs/design.md` §4.1). Lossy consensus and DEED-ADMM runs end each round for every agent at
 t0 + (k+1)·2·`delay_s`: a neighbour's λ missing by then is a failed link of that round (Kar & Hug
 2012 §IV; DEED-ADMM: the edge's weight stays with the receiver, D-133); meta `messages` then also reports `rounds_by_deadline` and `missing_edges`. Lossy ADMM
 runs end a coordinator round 4·max_hops·`delay_s` after its scatter (twice the longest round
 trip; a reply due exactly at the deadline would tie with it): a bus whose reply is missing keeps its last
 x (meta `missing_replies`). Lossless runs wait for every message as before.
-With `--resend` (S5b, `../docs/comm-scenarios-plan.md`) a lost message is not dropped but resent, TCP-like
+With `--resend` (S5b, `../docs/design.md` §4.2) a lost message is not dropped but resent, TCP-like
 (MEE's `RetransmitCommunication`: first timeout 2 × hop delay, doubled per further loss, in order per
 link); the algorithms then wait for every message as in a lossless run, so gap and iterations equal
 the lossless run and the loss shows in `sim_time_s` and the messages (`lost` = resends, sent =
