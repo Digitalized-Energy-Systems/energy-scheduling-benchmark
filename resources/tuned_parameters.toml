@@ -139,34 +139,34 @@ note = "esb-tune (\u03b1 grid \u00d7 1/43.66 MW per \u20ac/MWh, \u03b2 grid \u00
 [consensus.lower_saxony_2025.ring.sweep]
 agent_scale = "capacity"
 steps = "constant"
-kappa = 0.00334
-gamma = 8.674
+kappa = 0.003342
+gamma = 10.98
 solved = false
-note = "esb-tune (\u03b1 grid \u00d7 1/29.94 MW per \u20ac/MWh, \u03b2 grid \u00d7 1/\u03bb_max(S\u00b7L) = 1/51.77, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: constant agent_scale=capacity, kappa=0.00334, gamma=8.674 \u2014 24 h gap 2025-12-30 00:00:00: +44.0329%; 2025-04-20 00:00:00: +5.1747%; 2025-08-12 00:00:00: +46.8985%; 2025-11-02 00:00:00: +62.9788%, imbalance \u2264 7.1e-02, not solved, at the grid edge in kappa/gamma | decaying agent_scale=capacity, alpha0=0.0501, beta0=0.01931, alpha_exp=0.6 \u2014 24 h gap 2025-12-30 00:00:00: -49.3439%; 2025-04-20 00:00:00: -61.8418%; 2025-08-12 00:00:00: -45.7749%; 2025-11-02 00:00:00: -46.6680%, imbalance \u2264 1.8e-01, not solved, at the grid edge in alpha0"
+note = "esb-tune (\u03b1 grid \u00d7 1/29.92 MW per \u20ac/MWh, \u03b2 grid \u00d7 1/\u03bb_max(S\u00b7L) = 1/51.77, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: constant agent_scale=capacity, kappa=0.003342, gamma=10.98 \u2014 24 h gap 2025-12-30 00:00:00: +13.7464%; 2025-04-20 00:00:00: -0.1403%; 2025-08-12 00:00:00: +16.6058%; 2025-11-02 00:00:00: +22.4817%, imbalance \u2264 5.5e-02, not solved | decaying agent_scale=capacity, alpha0=0.05014, beta0=0.01931, alpha_exp=0.6 \u2014 24 h gap 2025-12-30 00:00:00: -74.9530%; 2025-04-20 00:00:00: -82.1116%; 2025-08-12 00:00:00: -73.7384%; 2025-11-02 00:00:00: -73.0215%, imbalance \u2264 2.6e-01, not solved, at the grid edge in alpha0"
 
 [consensus.lower_saxony_2025.grid.sweep]
 agent_scale = "capacity"
 steps = "constant"
-kappa = 0.00334
-gamma = 7.863
+kappa = 0.001003
+gamma = 17.46
 solved = false
-note = "esb-tune (\u03b1 grid \u00d7 1/29.94 MW per \u20ac/MWh, \u03b2 grid \u00d7 1/\u03bb_max(S\u00b7L) = 1/57.11, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: constant agent_scale=capacity, kappa=0.00334, gamma=7.863 \u2014 24 h gap 2025-12-30 00:00:00: +51.2467%; 2025-04-20 00:00:00: +6.7084%; 2025-08-12 00:00:00: +66.4759%; 2025-11-02 00:00:00: +116.4164%, imbalance \u2264 1.5e-01, not solved, at the grid edge in kappa/gamma | decaying agent_scale=capacity, alpha0=0.0501, beta0=0.005253, alpha_exp=0.6 \u2014 24 h gap 2025-12-30 00:00:00: -38.6959%; 2025-04-20 00:00:00: -58.9326%; 2025-08-12 00:00:00: -27.4304%; 2025-11-02 00:00:00: -0.2522%, imbalance \u2264 1.8e-01, not solved, at the grid edge in alpha0"
+note = "esb-tune (\u03b1 grid \u00d7 1/29.92 MW per \u20ac/MWh, \u03b2 grid \u00d7 1/\u03bb_max(S\u00b7L) = 1/57.11, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: constant agent_scale=capacity, kappa=0.001003, gamma=17.46 \u2014 24 h gap 2025-12-30 00:00:00: -22.0521%; 2025-04-20 00:00:00: -36.4463%; 2025-08-12 00:00:00: -6.7721%; 2025-11-02 00:00:00: +1.2280%, imbalance \u2264 1.2e-01, not solved | decaying agent_scale=capacity, alpha0=0.05014, beta0=0.005253, alpha_exp=0.6 \u2014 24 h gap 2025-12-30 00:00:00: -75.4264%; 2025-04-20 00:00:00: -79.7980%; 2025-08-12 00:00:00: -68.8335%; 2025-11-02 00:00:00: -57.9450%, imbalance \u2264 2.6e-01, not solved, at the grid edge in alpha0"
 
 [consensus.pypsa_eur_germany_100.ring.sweep]
 agent_scale = "capacity"
 steps = "constant"
-kappa = 0.0002265
-gamma = 132.7
+kappa = 0.0002266
+gamma = 168.0
 solved = false
-note = "esb-tune (\u03b1 grid \u00d7 1/441.5 MW per \u20ac/MWh, \u03b2 grid \u00d7 1/\u03bb_max(S\u00b7L) = 1/49.92, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: constant agent_scale=capacity, kappa=0.0002265, gamma=132.7 \u2014 24 h gap 2025-12-27 00:00:00: +33.1267%; 2025-03-28 00:00:00: +35.2913%; 2025-07-12 00:00:00: +22.7777%; 2025-10-31 00:00:00: +32.8848%, imbalance \u2264 5.6e-02, not solved, at the grid edge in kappa/gamma | decaying agent_scale=capacity, alpha0=0.003397, beta0=0.02003, alpha_exp=0.6 \u2014 24 h gap 2025-12-27 00:00:00: -15.0897%; 2025-03-28 00:00:00: -15.9779%; 2025-07-12 00:00:00: -23.2702%; 2025-10-31 00:00:00: -19.7636%, imbalance \u2264 1.0e-01, not solved, at the grid edge in alpha0"
+note = "esb-tune (\u03b1 grid \u00d7 1/441.2 MW per \u20ac/MWh, \u03b2 grid \u00d7 1/\u03bb_max(S\u00b7L) = 1/49.92, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: constant agent_scale=capacity, kappa=0.0002266, gamma=168.0 \u2014 24 h gap 2025-12-27 00:00:00: +7.1988%; 2025-03-28 00:00:00: +8.0153%; 2025-07-12 00:00:00: +9.2716%; 2025-10-31 00:00:00: +4.9118%, imbalance \u2264 2.5e-02, not solved | decaying agent_scale=capacity, alpha0=0.003399, beta0=0.02003, alpha_exp=0.6 \u2014 24 h gap 2025-12-27 00:00:00: -92.0564%; 2025-03-28 00:00:00: -92.3569%; 2025-07-12 00:00:00: -88.9172%; 2025-10-31 00:00:00: -91.3267%, imbalance \u2264 3.6e-01, not solved, at the grid edge in alpha0"
 
 [consensus.pypsa_eur_germany_100.grid.sweep]
 agent_scale = "capacity"
 steps = "constant"
-kappa = 0.0002265
-gamma = 66.49
+kappa = 0.0002266
+gamma = 44.31
 solved = false
-note = "esb-tune (\u03b1 grid \u00d7 1/441.5 MW per \u20ac/MWh, \u03b2 grid \u00d7 1/\u03bb_max(S\u00b7L) = 1/99.6, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: constant agent_scale=capacity, kappa=0.0002265, gamma=66.49 \u2014 24 h gap 2025-12-27 00:00:00: +10.2380%; 2025-03-28 00:00:00: +11.0856%; 2025-07-12 00:00:00: +8.5467%; 2025-10-31 00:00:00: +8.5985%, imbalance \u2264 2.9e-02, not solved, at the grid edge in kappa/gamma | decaying agent_scale=capacity, alpha0=0.003397, beta0=0.01004, alpha_exp=0.6 \u2014 24 h gap 2025-12-27 00:00:00: -8.4312%; 2025-03-28 00:00:00: -4.7910%; 2025-07-12 00:00:00: -21.0253%; 2025-10-31 00:00:00: -8.9662%, imbalance \u2264 9.4e-02, not solved, at the grid edge in alpha0"
+note = "esb-tune (\u03b1 grid \u00d7 1/441.2 MW per \u20ac/MWh, \u03b2 grid \u00d7 1/\u03bb_max(S\u00b7L) = 1/99.6, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: constant agent_scale=capacity, kappa=0.0002266, gamma=44.31 \u2014 24 h gap 2025-12-27 00:00:00: +0.0685%; 2025-03-28 00:00:00: +3.8843%; 2025-07-12 00:00:00: -2.5769%; 2025-10-31 00:00:00: -0.8158%, imbalance \u2264 1.9e-02, not solved | decaying agent_scale=capacity, alpha0=0.003399, beta0=0.01004, alpha_exp=0.6 \u2014 24 h gap 2025-12-27 00:00:00: -91.6492%; 2025-03-28 00:00:00: -91.8345%; 2025-07-12 00:00:00: -89.1469%; 2025-10-31 00:00:00: -89.9070%, imbalance \u2264 3.5e-01, not solved, at the grid edge in alpha0"
 
 [consensus.simbench_lower_saxony.complete.sweep]
 agent_scale = "capacity"
@@ -178,42 +178,42 @@ note = "esb-tune (\u03b1 grid \u00d7 1/43.66 MW per \u20ac/MWh, \u03b2 grid \u00
 [consensus.lower_saxony_2025.complete.sweep]
 agent_scale = "capacity"
 steps = "constant"
-kappa = 0.00334
-gamma = 0.2955
+kappa = 0.003342
+gamma = 0.3741
 solved = false
-note = "esb-tune (\u03b1 grid \u00d7 1/29.94 MW per \u20ac/MWh, \u03b2 grid \u00d7 1/\u03bb_max(S\u00b7L) = 1/1520, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: constant agent_scale=capacity, kappa=0.00334, gamma=0.2955 \u2014 24 h gap 2025-12-30 00:00:00: +1.9729%; 2025-04-20 00:00:00: +0.3425%; 2025-08-12 00:00:00: -0.9790%; 2025-11-02 00:00:00: +2.2969%, imbalance \u2264 9.7e-03, not solved, at the grid edge in kappa/gamma | decaying agent_scale=capacity, alpha0=0.0501, beta0=0.000658, alpha_exp=0.6 \u2014 24 h gap 2025-12-30 00:00:00: -49.7616%; 2025-04-20 00:00:00: -62.6630%; 2025-08-12 00:00:00: -50.7063%; 2025-11-02 00:00:00: -49.0732%, imbalance \u2264 1.8e-01, not solved, at the grid edge in alpha0"
+note = "esb-tune (\u03b1 grid \u00d7 1/29.92 MW per \u20ac/MWh, \u03b2 grid \u00d7 1/\u03bb_max(S\u00b7L) = 1/1520, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: constant agent_scale=capacity, kappa=0.003342, gamma=0.3741 \u2014 24 h gap 2025-12-30 00:00:00: -3.7176%; 2025-04-20 00:00:00: +0.4425%; 2025-08-12 00:00:00: -2.2094%; 2025-11-02 00:00:00: -4.4157%, imbalance \u2264 1.3e-02, not solved | decaying agent_scale=capacity, alpha0=0.05014, beta0=0.000658, alpha_exp=0.6 \u2014 24 h gap 2025-12-30 00:00:00: -74.4514%; 2025-04-20 00:00:00: -82.6055%; 2025-08-12 00:00:00: -73.7756%; 2025-11-02 00:00:00: -72.7034%, imbalance \u2264 2.7e-01, not solved, at the grid edge in alpha0"
 
 [consensus.pypsa_eur_germany_100.complete.sweep]
 agent_scale = "capacity"
 steps = "constant"
-kappa = 0.0002265
-gamma = 2.758
+kappa = 0.0006799
+gamma = 1.164
 solved = false
-note = "esb-tune (\u03b1 grid \u00d7 1/441.5 MW per \u20ac/MWh, \u03b2 grid \u00d7 1/\u03bb_max(S\u00b7L) = 1/2401, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 2; best: constant agent_scale=capacity, kappa=0.0002265, gamma=2.758 \u2014 24 h gap 2025-12-27 00:00:00: +1.1380%; 2025-03-28 00:00:00: +1.0989%; 2025-07-12 00:00:00: +1.0877%; 2025-10-31 00:00:00: +1.2053%, imbalance \u2264 1.7e-04, not solved, at the grid edge in kappa/gamma | decaying agent_scale=capacity, alpha0=0.003397, beta0=0.0001249, alpha_exp=0.6 \u2014 24 h gap 2025-12-27 00:00:00: -7.8539%; 2025-03-28 00:00:00: -5.3504%; 2025-07-12 00:00:00: -21.0462%; 2025-10-31 00:00:00: -8.5025%, imbalance \u2264 9.2e-02, not solved, at the grid edge in alpha0"
+note = "esb-tune (\u03b1 grid \u00d7 1/441.2 MW per \u20ac/MWh, \u03b2 grid \u00d7 1/\u03bb_max(S\u00b7L) = 1/2401, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: constant agent_scale=capacity, kappa=0.0006799, gamma=1.164 \u2014 24 h gap 2025-12-27 00:00:00: +0.7192%; 2025-03-28 00:00:00: +1.1587%; 2025-07-12 00:00:00: +0.8590%; 2025-10-31 00:00:00: +0.7908%, imbalance \u2264 1.9e-03, not solved, at the grid edge in kappa | decaying agent_scale=capacity, alpha0=0.003399, beta0=0.0001249, alpha_exp=0.6 \u2014 24 h gap 2025-12-27 00:00:00: -91.3501%; 2025-03-28 00:00:00: -91.7179%; 2025-07-12 00:00:00: -89.0418%; 2025-10-31 00:00:00: -89.6927%, imbalance \u2264 3.5e-01, not solved, at the grid edge in alpha0"
 
 [consensus.synthetic_50.ring.sweep]
 agent_scale = "capacity"
 steps = "constant"
 kappa = 0.01677
-gamma = 5.876
+gamma = 7.443
 solved = false
-note = "esb-tune (\u03b1 grid \u00d7 1/17.88 MW per \u20ac/MWh, \u03b2 grid \u00d7 1/\u03bb_max(S\u00b7L) = 1/15.22, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: constant agent_scale=capacity, kappa=0.01677, gamma=5.876 \u2014 24 h gap 2019-01-15 00:00:00: +19.8657%; 2019-05-03 00:00:00: +23.3448%; 2019-07-02 00:00:00: +24.0333%; 2019-10-02 00:00:00: +22.5589%, imbalance \u2264 3.3e-02, not solved | decaying agent_scale=capacity, alpha0=0.08387, beta0=0.06569, alpha_exp=0.6 \u2014 24 h gap 2019-01-15 00:00:00: -19.3616%; 2019-05-03 00:00:00: -19.1409%; 2019-07-02 00:00:00: -18.9748%; 2019-10-02 00:00:00: -20.5241%, imbalance \u2264 2.2e-01, not solved, at the grid edge in alpha0"
+note = "esb-tune (\u03b1 grid \u00d7 1/17.88 MW per \u20ac/MWh, \u03b2 grid \u00d7 1/\u03bb_max(S\u00b7L) = 1/15.22, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: constant agent_scale=capacity, kappa=0.01677, gamma=7.443 \u2014 24 h gap 2019-01-15 00:00:00: +20.9655%; 2019-05-03 00:00:00: +24.0697%; 2019-07-02 00:00:00: +24.5820%; 2019-10-02 00:00:00: +23.3843%, imbalance \u2264 2.3e-02, not solved, at the grid edge in kappa | decaying agent_scale=capacity, alpha0=0.08387, beta0=0.06569, alpha_exp=0.6 \u2014 24 h gap 2019-01-15 00:00:00: -19.3616%; 2019-05-03 00:00:00: -19.1409%; 2019-07-02 00:00:00: -18.9748%; 2019-10-02 00:00:00: -20.5241%, imbalance \u2264 2.2e-01, not solved, at the grid edge in alpha0"
 
 [consensus.synthetic_50.grid.sweep]
 agent_scale = "capacity"
 steps = "constant"
 kappa = 0.005591
-gamma = 12.17
+gamma = 15.42
 solved = false
-note = "esb-tune (\u03b1 grid \u00d7 1/17.88 MW per \u20ac/MWh, \u03b2 grid \u00d7 1/\u03bb_max(S\u00b7L) = 1/22.04, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 2; best: constant agent_scale=capacity, kappa=0.005591, gamma=12.17 \u2014 24 h gap 2019-01-15 00:00:00: +5.8349%; 2019-05-03 00:00:00: +5.9055%; 2019-07-02 00:00:00: +5.8483%; 2019-10-02 00:00:00: +6.1596%, imbalance \u2264 6.9e-06, not solved, at the grid edge in kappa/gamma | decaying agent_scale=capacity, alpha0=0.08387, beta0=0.01361, alpha_exp=0.6 \u2014 24 h gap 2019-01-15 00:00:00: -40.8301%; 2019-05-03 00:00:00: -39.1390%; 2019-07-02 00:00:00: -39.4200%; 2019-10-02 00:00:00: -39.3895%, imbalance \u2264 2.6e-01, not solved, at the grid edge in alpha0"
+note = "esb-tune (\u03b1 grid \u00d7 1/17.88 MW per \u20ac/MWh, \u03b2 grid \u00d7 1/\u03bb_max(S\u00b7L) = 1/22.04, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 2; best: constant agent_scale=capacity, kappa=0.005591, gamma=15.42 \u2014 24 h gap 2019-01-15 00:00:00: +4.4760%; 2019-05-03 00:00:00: +4.4155%; 2019-07-02 00:00:00: +4.3597%; 2019-10-02 00:00:00: +4.5553%, imbalance \u2264 7.1e-06, not solved | decaying agent_scale=capacity, alpha0=0.08387, beta0=0.01361, alpha_exp=0.6 \u2014 24 h gap 2019-01-15 00:00:00: -40.8301%; 2019-05-03 00:00:00: -39.1390%; 2019-07-02 00:00:00: -39.4200%; 2019-10-02 00:00:00: -39.3895%, imbalance \u2264 2.6e-01, not solved, at the grid edge in alpha0"
 
 [consensus.synthetic_50.complete.sweep]
 agent_scale = "capacity"
 steps = "constant"
 kappa = 0.005591
-gamma = 0.9474
+gamma = 1.2
 solved = false
-note = "esb-tune (\u03b1 grid \u00d7 1/17.88 MW per \u20ac/MWh, \u03b2 grid \u00d7 1/\u03bb_max(S\u00b7L) = 1/283.2, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 2; best: constant agent_scale=capacity, kappa=0.005591, gamma=0.9474 \u2014 24 h gap 2019-01-15 00:00:00: +0.2321%; 2019-05-03 00:00:00: +0.2186%; 2019-07-02 00:00:00: +0.2039%; 2019-10-02 00:00:00: +0.1966%, imbalance \u2264 1.4e-05, not solved, at the grid edge in kappa/gamma | decaying agent_scale=capacity, alpha0=0.08387, beta0=0.003531, alpha_exp=0.6 \u2014 24 h gap 2019-01-15 00:00:00: -43.8559%; 2019-05-03 00:00:00: -39.9331%; 2019-07-02 00:00:00: -39.0653%; 2019-10-02 00:00:00: -40.9268%, imbalance \u2264 2.6e-01, not solved, at the grid edge in alpha0"
+note = "esb-tune (\u03b1 grid \u00d7 1/17.88 MW per \u20ac/MWh, \u03b2 grid \u00d7 1/\u03bb_max(S\u00b7L) = 1/283.2, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 2; best: constant agent_scale=capacity, kappa=0.005591, gamma=1.2 \u2014 24 h gap 2019-01-15 00:00:00: +0.1851%; 2019-05-03 00:00:00: +0.1786%; 2019-07-02 00:00:00: +0.1520%; 2019-10-02 00:00:00: +0.1396%, imbalance \u2264 1.4e-04, not solved | decaying agent_scale=capacity, alpha0=0.08387, beta0=0.003531, alpha_exp=0.6 \u2014 24 h gap 2019-01-15 00:00:00: -43.8559%; 2019-05-03 00:00:00: -39.9331%; 2019-07-02 00:00:00: -39.0653%; 2019-10-02 00:00:00: -40.9268%, imbalance \u2264 2.6e-01, not solved, at the grid edge in alpha0"
 
 [admm.synthetic_10.complete.sweep]
 adaptive = false
@@ -234,7 +234,7 @@ note = "esb-tune (\u03c1 log grid \u00d710^\u00b13 around median 2c\u2082 = 0.10
 adaptive = false
 rho = 0.07956
 solved = true
-note = "esb-tune (\u03c1 log grid \u00d710^\u00b13 around median 2c\u2082 = 1.441, 10000 it.) solved (\u03b5 0.001); best: False adaptive=False, rho=0.07956 \u2014 24 h gap 2019-01-15 00:00:00: +0.0000%; 2019-05-03 00:00:00: -0.0000%; 2019-07-02 00:00:00: +0.0000%; 2019-10-02 00:00:00: +0.0000%, imbalance \u2264 9.2e-12, solved within 70 it."
+note = "esb-tune (\u03c1 log grid \u00d710^\u00b13 around median 2c\u2082 = 1.441, 10000 it.) solved (\u03b5 0.001); best: False adaptive=False, rho=0.07956 \u2014 24 h gap 2019-01-15 00:00:00: +0.0000%; 2019-05-03 00:00:00: -0.0000%; 2019-07-02 00:00:00: +0.0000%; 2019-10-02 00:00:00: +0.0000%, imbalance \u2264 9.2e-12, solved within 71 it."
 
 [admm.simbench_lower_saxony.complete.sweep]
 adaptive = false
@@ -245,7 +245,7 @@ note = "esb-tune (\u03c1 log grid \u00d710^\u00b13 around median 2c\u2082 = 0.13
 adaptive = false
 rho = 0.07956
 solved = true
-note = "esb-tune (\u03c1 log grid \u00d710^\u00b13 around median 2c\u2082 = 1.441, 10000 it.) solved (\u03b5 0.001); best: False adaptive=False, rho=0.07956 \u2014 24 h gap 2019-01-15 00:00:00: +0.0000%; 2019-05-03 00:00:00: -0.0000%; 2019-07-02 00:00:00: +0.0000%; 2019-10-02 00:00:00: +0.0000%, imbalance \u2264 9.2e-12, solved within 70 it."
+note = "esb-tune (\u03c1 log grid \u00d710^\u00b13 around median 2c\u2082 = 1.441, 10000 it.) solved (\u03b5 0.001); best: False adaptive=False, rho=0.07956 \u2014 24 h gap 2019-01-15 00:00:00: +0.0000%; 2019-05-03 00:00:00: -0.0000%; 2019-07-02 00:00:00: +0.0000%; 2019-10-02 00:00:00: +0.0000%, imbalance \u2264 9.2e-12, solved within 71 it."
 
 [admm.simbench_lower_saxony.grid.sweep]
 adaptive = false
@@ -256,19 +256,19 @@ note = "esb-tune (\u03c1 log grid \u00d710^\u00b13 around median 2c\u2082 = 0.13
 adaptive = false
 rho = 0.07956
 solved = true
-note = "esb-tune (\u03c1 log grid \u00d710^\u00b13 around median 2c\u2082 = 1.441, 10000 it.) solved (\u03b5 0.001); best: False adaptive=False, rho=0.07956 \u2014 24 h gap 2019-01-15 00:00:00: +0.0000%; 2019-05-03 00:00:00: -0.0000%; 2019-07-02 00:00:00: +0.0000%; 2019-10-02 00:00:00: +0.0000%, imbalance \u2264 9.2e-12, solved within 70 it."
+note = "esb-tune (\u03c1 log grid \u00d710^\u00b13 around median 2c\u2082 = 1.441, 10000 it.) solved (\u03b5 0.001); best: False adaptive=False, rho=0.07956 \u2014 24 h gap 2019-01-15 00:00:00: +0.0000%; 2019-05-03 00:00:00: -0.0000%; 2019-07-02 00:00:00: +0.0000%; 2019-10-02 00:00:00: +0.0000%, imbalance \u2264 9.2e-12, solved within 71 it."
 
 [admm.lower_saxony_2025.complete.sweep]
 adaptive = false
-rho = 1.096
+rho = 1.49
 solved = true
-note = "esb-tune (\u03c1 log grid \u00d710^\u00b13 around median 2c\u2082 = 2.139, 10000 it.) solved (\u03b5 0.001); best: False adaptive=False, rho=1.096 \u2014 24 h gap 2025-12-30 00:00:00: +0.0000%; 2025-04-20 00:00:00: +0.0000%; 2025-08-12 00:00:00: +0.0000%; 2025-11-02 00:00:00: +0.0000%, imbalance \u2264 3.4e-10, solved within 53 it."
+note = "esb-tune (\u03c1 log grid \u00d710^\u00b13 around median 2c\u2082 = 2.908, 10000 it.) solved (\u03b5 0.001); best: False adaptive=False, rho=1.49 \u2014 24 h gap 2025-12-30 00:00:00: +0.0000%; 2025-04-20 00:00:00: +0.0000%; 2025-08-12 00:00:00: +0.0000%; 2025-11-02 00:00:00: +0.0000%, imbalance \u2264 1.1e-09, solved within 97 it."
 
 [admm.lower_saxony_2025.grid.sweep]
 adaptive = false
-rho = 1.096
+rho = 1.49
 solved = true
-note = "esb-tune (\u03c1 log grid \u00d710^\u00b13 around median 2c\u2082 = 2.139, 10000 it.) solved (\u03b5 0.001); best: False adaptive=False, rho=1.096 \u2014 24 h gap 2025-12-30 00:00:00: +0.0000%; 2025-04-20 00:00:00: +0.0000%; 2025-08-12 00:00:00: +0.0000%; 2025-11-02 00:00:00: +0.0000%, imbalance \u2264 3.4e-10, solved within 53 it."
+note = "esb-tune (\u03c1 log grid \u00d710^\u00b13 around median 2c\u2082 = 2.908, 10000 it.) solved (\u03b5 0.001); best: False adaptive=False, rho=1.49 \u2014 24 h gap 2025-12-30 00:00:00: +0.0000%; 2025-04-20 00:00:00: +0.0000%; 2025-08-12 00:00:00: +0.0000%; 2025-11-02 00:00:00: +0.0000%, imbalance \u2264 1.1e-09, solved within 97 it."
 
 [admm.simbench_lower_saxony.ring.sweep]
 adaptive = false
@@ -277,186 +277,233 @@ note = "esb-tune (\u03c1 log grid \u00d710^\u00b13 around median 2c\u2082 = 0.13
 
 [admm.pypsa_eur_germany_100.complete.sweep]
 adaptive = false
-rho = 0.03141
+rho = 0.09311
 solved = true
-note = "esb-tune (\u03c1 log grid \u00d710^\u00b13 around median 2c\u2082 = 0.3644, 10000 it.) solved (\u03b5 0.001); best: False adaptive=False, rho=0.03141 \u2014 24 h gap 2025-12-27 00:00:00: +0.0000%; 2025-03-28 00:00:00: +0.0000%; 2025-07-12 00:00:00: -0.0000%; 2025-10-31 00:00:00: +0.0000%, imbalance \u2264 2.8e-11, solved within 38 it."
+note = "esb-tune (\u03c1 log grid \u00d710^\u00b13 around median 2c\u2082 = 0.6918, 10000 it.) solved (\u03b5 0.001); best: False adaptive=False, rho=0.09311 \u2014 24 h gap 2025-12-27 00:00:00: +0.0000%; 2025-03-28 00:00:00: +0.0000%; 2025-07-12 00:00:00: +0.0000%; 2025-10-31 00:00:00: +0.0000%, imbalance \u2264 1.0e-10, solved within 56 it."
 
 [admm.lower_saxony_2025.ring.sweep]
 adaptive = false
-rho = 1.096
+rho = 1.49
 solved = true
-note = "esb-tune (\u03c1 log grid \u00d710^\u00b13 around median 2c\u2082 = 2.139, 10000 it.) solved (\u03b5 0.001); best: False adaptive=False, rho=1.096 \u2014 24 h gap 2025-12-30 00:00:00: +0.0000%; 2025-04-20 00:00:00: +0.0000%; 2025-08-12 00:00:00: +0.0000%; 2025-11-02 00:00:00: +0.0000%, imbalance \u2264 3.4e-10, solved within 53 it."
+note = "esb-tune (\u03c1 log grid \u00d710^\u00b13 around median 2c\u2082 = 2.908, 10000 it.) solved (\u03b5 0.001); best: False adaptive=False, rho=1.49 \u2014 24 h gap 2025-12-30 00:00:00: +0.0000%; 2025-04-20 00:00:00: +0.0000%; 2025-08-12 00:00:00: +0.0000%; 2025-11-02 00:00:00: +0.0000%, imbalance \u2264 1.1e-09, solved within 97 it."
 
 [admm.pypsa_eur_germany_100.grid.sweep]
 adaptive = false
-rho = 0.03141
+rho = 0.09311
 solved = true
-note = "esb-tune (\u03c1 log grid \u00d710^\u00b13 around median 2c\u2082 = 0.3644, 10000 it.) solved (\u03b5 0.001); best: False adaptive=False, rho=0.03141 \u2014 24 h gap 2025-12-27 00:00:00: +0.0000%; 2025-03-28 00:00:00: +0.0000%; 2025-07-12 00:00:00: -0.0000%; 2025-10-31 00:00:00: +0.0000%, imbalance \u2264 2.8e-11, solved within 38 it."
+note = "esb-tune (\u03c1 log grid \u00d710^\u00b13 around median 2c\u2082 = 0.6918, 10000 it.) solved (\u03b5 0.001); best: False adaptive=False, rho=0.09311 \u2014 24 h gap 2025-12-27 00:00:00: +0.0000%; 2025-03-28 00:00:00: +0.0000%; 2025-07-12 00:00:00: +0.0000%; 2025-10-31 00:00:00: +0.0000%, imbalance \u2264 1.0e-10, solved within 56 it."
 
 [admm.pypsa_eur_germany_100.ring.sweep]
 adaptive = false
-rho = 0.03141
+rho = 0.09311
 solved = true
-note = "esb-tune (\u03c1 log grid \u00d710^\u00b13 around median 2c\u2082 = 0.3644, 10000 it.) solved (\u03b5 0.001); best: False adaptive=False, rho=0.03141 \u2014 24 h gap 2025-12-27 00:00:00: +0.0000%; 2025-03-28 00:00:00: +0.0000%; 2025-07-12 00:00:00: -0.0000%; 2025-10-31 00:00:00: +0.0000%, imbalance \u2264 2.8e-11, solved within 38 it."
+note = "esb-tune (\u03c1 log grid \u00d710^\u00b13 around median 2c\u2082 = 0.6918, 10000 it.) solved (\u03b5 0.001); best: False adaptive=False, rho=0.09311 \u2014 24 h gap 2025-12-27 00:00:00: +0.0000%; 2025-03-28 00:00:00: +0.0000%; 2025-07-12 00:00:00: +0.0000%; 2025-10-31 00:00:00: +0.0000%, imbalance \u2264 1.0e-10, solved within 56 it."
 
 [deed_admm.synthetic_50.grid.sweep]
 beta = 0.2396
 gamma = 0.07465
 solved = true
-note = "esb-tune (\u03b2 grid \u00d7 1/\u03bb_max(L) = 1/7.929, \u03b3 log grid \u00d710^\u00b13 around median 2c\u2082 = 1.441, 10000 it.) solved (\u03b5 0.001); best: 0.2396 beta=0.2396, gamma=0.07465 \u2014 24 h gap 2019-01-15 00:00:00: -0.0000%; 2019-05-03 00:00:00: -0.0000%; 2019-07-02 00:00:00: -0.0000%; 2019-10-02 00:00:00: -0.0000%, imbalance \u2264 9.2e-12, solved within 333 it. | 0.07567 beta=0.07567, gamma=0.07465 \u2014 24 h gap 2019-01-15 00:00:00: +0.0000%; 2019-05-03 00:00:00: +0.0000%; 2019-07-02 00:00:00: +0.0000%; 2019-10-02 00:00:00: +0.0000%, imbalance \u2264 1.8e-08, solved within 1280 it. | 0.1261 beta=0.1261, gamma=0.07465 \u2014 24 h gap 2019-01-15 00:00:00: -0.0000%; 2019-05-03 00:00:00: -0.0000%; 2019-07-02 00:00:00: -0.0000%; 2019-10-02 00:00:00: -0.0000%, imbalance \u2264 9.2e-12, solved within 633 it. | 0.1892 beta=0.1892, gamma=0.07465 \u2014 24 h gap 2019-01-15 00:00:00: -0.0000%; 2019-05-03 00:00:00: -0.0000%; 2019-07-02 00:00:00: -0.0000%; 2019-10-02 00:00:00: -0.0000%, imbalance \u2264 9.2e-12, solved within 417 it."
+note = "esb-tune (\u03b2 grid \u00d7 1/\u03bb_max(L) = 1/7.929, \u03b3 log grid \u00d710^\u00b13 around median 2c\u2082 = 1.441, 10000 it.) solved (\u03b5 0.001); best: 0.2396 beta=0.2396, gamma=0.07465 \u2014 24 h gap 2019-01-15 00:00:00: -0.0000%; 2019-05-03 00:00:00: -0.0000%; 2019-07-02 00:00:00: -0.0000%; 2019-10-02 00:00:00: -0.0000%, imbalance \u2264 9.2e-12, solved within 334 it. | 0.07567 beta=0.07567, gamma=0.07465 \u2014 24 h gap 2019-01-15 00:00:00: +0.0000%; 2019-05-03 00:00:00: +0.0000%; 2019-07-02 00:00:00: +0.0000%; 2019-10-02 00:00:00: +0.0000%, imbalance \u2264 1.8e-08, solved within 1281 it. | 0.1261 beta=0.1261, gamma=0.07465 \u2014 24 h gap 2019-01-15 00:00:00: -0.0000%; 2019-05-03 00:00:00: -0.0000%; 2019-07-02 00:00:00: -0.0000%; 2019-10-02 00:00:00: -0.0000%, imbalance \u2264 9.2e-12, solved within 634 it. | 0.1892 beta=0.1892, gamma=0.07465 \u2014 24 h gap 2019-01-15 00:00:00: -0.0000%; 2019-05-03 00:00:00: -0.0000%; 2019-07-02 00:00:00: -0.0000%; 2019-10-02 00:00:00: -0.0000%, imbalance \u2264 9.2e-12, solved within 418 it."
 
 [deed_admm.synthetic_50.ring.sweep]
 beta = 0.475
 gamma = 0.01037
 solved = true
-note = "esb-tune (\u03b2 grid \u00d7 1/\u03bb_max(L) = 1/4, \u03b3 log grid \u00d710^\u00b13 around median 2c\u2082 = 1.441, 10000 it.) solved (\u03b5 0.001); best: 0.475 beta=0.475, gamma=0.01037 \u2014 24 h gap 2019-01-15 00:00:00: -0.0000%; 2019-05-03 00:00:00: -0.0000%; 2019-07-02 00:00:00: -0.0000%; 2019-10-02 00:00:00: -0.0000%, imbalance \u2264 2.2e-08, solved within 3714 it. | 0.25 beta=0.25, gamma=0.01037 \u2014 24 h gap 2019-01-15 00:00:00: -0.0058%; 2019-05-03 00:00:00: -0.0072%; 2019-07-02 00:00:00: -0.0083%; 2019-10-02 00:00:00: -0.0067%, imbalance \u2264 6.2e-05, solved within 6642 it. | 0.15 beta=0.15, gamma=0.07465 \u2014 24 h gap 2019-01-15 00:00:00: +7.4180%; 2019-05-03 00:00:00: +8.9534%; 2019-07-02 00:00:00: +9.1439%; 2019-10-02 00:00:00: +8.7847%, imbalance \u2264 1.7e-04, not solved | 0.375 beta=0.375, gamma=0.01037 \u2014 24 h gap 2019-01-15 00:00:00: -0.0000%; 2019-05-03 00:00:00: +0.0000%; 2019-07-02 00:00:00: +0.0000%; 2019-10-02 00:00:00: -0.0000%, imbalance \u2264 4.1e-07, solved within 4027 it."
+note = "esb-tune (\u03b2 grid \u00d7 1/\u03bb_max(L) = 1/4, \u03b3 log grid \u00d710^\u00b13 around median 2c\u2082 = 1.441, 10000 it.) solved (\u03b5 0.001); best: 0.475 beta=0.475, gamma=0.01037 \u2014 24 h gap 2019-01-15 00:00:00: -0.0000%; 2019-05-03 00:00:00: -0.0000%; 2019-07-02 00:00:00: -0.0000%; 2019-10-02 00:00:00: -0.0000%, imbalance \u2264 2.2e-08, solved within 3715 it. | 0.25 beta=0.25, gamma=0.01037 \u2014 24 h gap 2019-01-15 00:00:00: -0.0058%; 2019-05-03 00:00:00: -0.0072%; 2019-07-02 00:00:00: -0.0083%; 2019-10-02 00:00:00: -0.0067%, imbalance \u2264 6.2e-05, solved within 6643 it. | 0.15 beta=0.15, gamma=0.07465 \u2014 24 h gap 2019-01-15 00:00:00: +7.4180%; 2019-05-03 00:00:00: +8.9534%; 2019-07-02 00:00:00: +9.1439%; 2019-10-02 00:00:00: +8.7847%, imbalance \u2264 1.7e-04, not solved | 0.375 beta=0.375, gamma=0.01037 \u2014 24 h gap 2019-01-15 00:00:00: -0.0000%; 2019-05-03 00:00:00: +0.0000%; 2019-07-02 00:00:00: +0.0000%; 2019-10-02 00:00:00: -0.0000%, imbalance \u2264 4.1e-07, solved within 4028 it."
 
 [deed_admm.lower_saxony_2025.ring.sweep]
 beta = 0.4753
-gamma = 0.1108
-solved = true
-note = "esb-tune (\u03b2 grid \u00d7 1/\u03bb_max(L) = 1/3.998, \u03b3 log grid \u00d710^\u00b13 around median 2c\u2082 = 2.139, 10000 it.) solved (\u03b5 0.001); best: 0.4753 beta=0.4753, gamma=0.1108 \u2014 24 h gap 2025-12-30 00:00:00: +0.0862%; 2025-04-20 00:00:00: +0.0636%; 2025-08-12 00:00:00: +0.0690%; 2025-11-02 00:00:00: +0.0787%, imbalance \u2264 9.5e-05, solved within 9225 it. | 0.1501 beta=0.1501, gamma=0.01539 \u2014 24 h gap 2025-12-30 00:00:00: -0.1833%; 2025-04-20 00:00:00: +0.2243%; 2025-08-12 00:00:00: -0.1285%; 2025-11-02 00:00:00: -0.2029%, imbalance \u2264 3.1e-04, not solved | 0.2501 beta=0.2501, gamma=0.01539 \u2014 24 h gap 2025-12-30 00:00:00: -0.2609%; 2025-04-20 00:00:00: -0.1087%; 2025-08-12 00:00:00: -0.3840%; 2025-11-02 00:00:00: -0.5261%, imbalance \u2264 3.3e-04, not solved | 0.3752 beta=0.3752, gamma=0.1108 \u2014 24 h gap 2025-12-30 00:00:00: +0.1868%; 2025-04-20 00:00:00: +0.2248%; 2025-08-12 00:00:00: +0.1862%; 2025-11-02 00:00:00: +0.2323%, imbalance \u2264 1.4e-04, not solved"
+gamma = 0.1506
+solved = false
+note = "esb-tune (\u03b2 grid \u00d7 1/\u03bb_max(L) = 1/3.998, \u03b3 log grid \u00d710^\u00b13 around median 2c\u2082 = 2.908, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 2; best: 0.4753 beta=0.4753, gamma=0.1506 \u2014 24 h gap 2025-12-30 00:00:00: +0.1044%; 2025-04-20 00:00:00: +0.1249%; 2025-08-12 00:00:00: +0.1098%; 2025-11-02 00:00:00: +0.1253%, imbalance \u2264 1.2e-04, not solved | 0.2501 beta=0.2501, gamma=0.02093 \u2014 24 h gap 2025-12-30 00:00:00: -0.2530%; 2025-04-20 00:00:00: -0.1337%; 2025-08-12 00:00:00: -0.3105%; 2025-11-02 00:00:00: -0.5342%, imbalance \u2264 4.2e-04, not solved | 0.1501 beta=0.1501, gamma=0.02093 \u2014 24 h gap 2025-12-30 00:00:00: -0.1723%; 2025-04-20 00:00:00: +0.2137%; 2025-08-12 00:00:00: -0.0806%; 2025-11-02 00:00:00: -0.1318%, imbalance \u2264 6.9e-04, not solved | 0.3752 beta=0.3752, gamma=0.1506 \u2014 24 h gap 2025-12-30 00:00:00: +0.2400%; 2025-04-20 00:00:00: +0.3892%; 2025-08-12 00:00:00: +0.3151%; 2025-11-02 00:00:00: +0.4168%, imbalance \u2264 1.6e-04, not solved"
 
 [deed_admm.lower_saxony_2025.grid.sweep]
 beta = 0.2563
-gamma = 0.1108
+gamma = 0.1506
 solved = true
-note = "esb-tune (\u03b2 grid \u00d7 1/\u03bb_max(L) = 1/7.413, \u03b3 log grid \u00d710^\u00b13 around median 2c\u2082 = 2.139, 10000 it.) solved (\u03b5 0.001); best: 0.2563 beta=0.2563, gamma=0.1108 \u2014 24 h gap 2025-12-30 00:00:00: +0.0320%; 2025-04-20 00:00:00: +0.0109%; 2025-08-12 00:00:00: +0.0478%; 2025-11-02 00:00:00: +0.0218%, imbalance \u2264 8.2e-06, solved within 7060 it. | 0.08094 beta=0.08094, gamma=0.01539 \u2014 24 h gap 2025-12-30 00:00:00: -0.2662%; 2025-04-20 00:00:00: -0.0897%; 2025-08-12 00:00:00: -0.3586%; 2025-11-02 00:00:00: -2.9189%, imbalance \u2264 3.4e-03, not solved | 0.1349 beta=0.1349, gamma=0.01539 \u2014 24 h gap 2025-12-30 00:00:00: -0.3254%; 2025-04-20 00:00:00: -0.1592%; 2025-08-12 00:00:00: -0.4569%; 2025-11-02 00:00:00: -0.6313%, imbalance \u2264 4.0e-04, not solved | 0.2024 beta=0.2024, gamma=0.01539 \u2014 24 h gap 2025-12-30 00:00:00: -0.3230%; 2025-04-20 00:00:00: -0.1629%; 2025-08-12 00:00:00: -0.4627%; 2025-11-02 00:00:00: -0.5896%, imbalance \u2264 3.6e-04, not solved"
+note = "esb-tune (\u03b2 grid \u00d7 1/\u03bb_max(L) = 1/7.413, \u03b3 log grid \u00d710^\u00b13 around median 2c\u2082 = 2.908, 10000 it.) solved (\u03b5 0.001); best: 0.2563 beta=0.2563, gamma=0.1506 \u2014 24 h gap 2025-12-30 00:00:00: +0.0142%; 2025-04-20 00:00:00: +0.0156%; 2025-08-12 00:00:00: +0.0346%; 2025-11-02 00:00:00: +0.0067%, imbalance \u2264 1.2e-05, solved within 7787 it. | 0.1349 beta=0.1349, gamma=0.02093 \u2014 24 h gap 2025-12-30 00:00:00: -0.2502%; 2025-04-20 00:00:00: -0.1876%; 2025-08-12 00:00:00: -0.4664%; 2025-11-02 00:00:00: -0.6438%, imbalance \u2264 4.2e-04, not solved | 0.08094 beta=0.08094, gamma=0.02093 \u2014 24 h gap 2025-12-30 00:00:00: -0.3923%; 2025-04-20 00:00:00: -0.1065%; 2025-08-12 00:00:00: -0.3859%; 2025-11-02 00:00:00: -2.0667%, imbalance \u2264 2.3e-03, not solved | 0.2024 beta=0.2024, gamma=0.02093 \u2014 24 h gap 2025-12-30 00:00:00: -0.2727%; 2025-04-20 00:00:00: -0.1944%; 2025-08-12 00:00:00: -0.4008%; 2025-11-02 00:00:00: -0.5947%, imbalance \u2264 3.9e-04, not solved"
 
 [deed_admm.pypsa_eur_germany_100.ring.sweep]
 beta = 0.475
-gamma = 0.002623
-solved = true
-note = "esb-tune (\u03b2 grid \u00d7 1/\u03bb_max(L) = 1/4, \u03b3 log grid \u00d710^\u00b13 around median 2c\u2082 = 0.3644, 10000 it.) solved (\u03b5 0.001); best: 0.475 beta=0.475, gamma=0.002623 \u2014 24 h gap 2025-12-27 00:00:00: +0.0560%; 2025-03-28 00:00:00: -0.0582%; 2025-07-12 00:00:00: +0.0530%; 2025-10-31 00:00:00: +0.0947%, imbalance \u2264 1.7e-04, solved within 9334 it. | 0.15 beta=0.15, gamma=0.002623 \u2014 24 h gap 2025-12-27 00:00:00: +3.5732%; 2025-03-28 00:00:00: +3.2496%; 2025-07-12 00:00:00: +3.0046%; 2025-10-31 00:00:00: +4.1473%, imbalance \u2264 1.0e-03, not solved | 0.25 beta=0.25, gamma=0.002623 \u2014 24 h gap 2025-12-27 00:00:00: +1.5557%; 2025-03-28 00:00:00: +1.0483%; 2025-07-12 00:00:00: +1.4568%; 2025-10-31 00:00:00: +2.0374%, imbalance \u2264 3.4e-04, not solved | 0.375 beta=0.375, gamma=0.002623 \u2014 24 h gap 2025-12-27 00:00:00: +0.3502%; 2025-03-28 00:00:00: +0.0751%; 2025-07-12 00:00:00: +0.4693%; 2025-10-31 00:00:00: +0.5568%, imbalance \u2264 2.9e-04, not solved"
+gamma = 0.004978
+solved = false
+note = "esb-tune (\u03b2 grid \u00d7 1/\u03bb_max(L) = 1/4, \u03b3 log grid \u00d710^\u00b13 around median 2c\u2082 = 0.6918, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 2; best: 0.475 beta=0.475, gamma=0.004978 \u2014 24 h gap 2025-12-27 00:00:00: +0.3266%; 2025-03-28 00:00:00: +0.3919%; 2025-07-12 00:00:00: -0.0030%; 2025-10-31 00:00:00: +0.4265%, imbalance \u2264 3.9e-04, not solved | 0.25 beta=0.25, gamma=0.004978 \u2014 24 h gap 2025-12-27 00:00:00: +1.3540%; 2025-03-28 00:00:00: +1.7615%; 2025-07-12 00:00:00: +1.4354%; 2025-10-31 00:00:00: +1.9850%, imbalance \u2264 6.7e-04, not solved | 0.15 beta=0.15, gamma=0.004978 \u2014 24 h gap 2025-12-27 00:00:00: +2.3718%; 2025-03-28 00:00:00: +3.4774%; 2025-07-12 00:00:00: +4.9804%; 2025-10-31 00:00:00: +3.2701%, imbalance \u2264 7.8e-04, not solved | 0.375 beta=0.375, gamma=0.004978 \u2014 24 h gap 2025-12-27 00:00:00: +0.6515%; 2025-03-28 00:00:00: +0.8363%; 2025-07-12 00:00:00: +0.2203%; 2025-10-31 00:00:00: +0.8893%, imbalance \u2264 6.2e-04, not solved"
 
 [deed_admm.synthetic_50.complete.sweep]
 beta = 0.02
 gamma = 0.07465
 solved = true
-note = "esb-tune (\u03b2 grid \u00d7 1/\u03bb_max(L) = 1/50, \u03b3 log grid \u00d710^\u00b13 around median 2c\u2082 = 1.441, 10000 it.) solved (\u03b5 0.001); best: 0.02 beta=0.02, gamma=0.07465 \u2014 24 h gap 2019-01-15 00:00:00: -0.0000%; 2019-05-03 00:00:00: -0.0000%; 2019-07-02 00:00:00: -0.0000%; 2019-10-02 00:00:00: -0.0000%, imbalance \u2264 9.2e-12, solved within 213 it. | 0.012 beta=0.012, gamma=0.07465 \u2014 24 h gap 2019-01-15 00:00:00: -0.0000%; 2019-05-03 00:00:00: -0.0000%; 2019-07-02 00:00:00: -0.0000%; 2019-10-02 00:00:00: -0.0000%, imbalance \u2264 9.2e-12, solved within 225 it. | 0.03 beta=0.03, gamma=0.07465 \u2014 24 h gap 2019-01-15 00:00:00: -0.0000%; 2019-05-03 00:00:00: -0.0000%; 2019-07-02 00:00:00: -0.0000%; 2019-10-02 00:00:00: -0.0000%, imbalance \u2264 9.2e-12, solved within 223 it. | 0.038 beta=0.038, gamma=0.07465 \u2014 24 h gap 2019-01-15 00:00:00: -0.0000%; 2019-05-03 00:00:00: -0.0000%; 2019-07-02 00:00:00: -0.0000%; 2019-10-02 00:00:00: -0.0000%, imbalance \u2264 9.2e-12, solved within 226 it."
+note = "esb-tune (\u03b2 grid \u00d7 1/\u03bb_max(L) = 1/50, \u03b3 log grid \u00d710^\u00b13 around median 2c\u2082 = 1.441, 10000 it.) solved (\u03b5 0.001); best: 0.02 beta=0.02, gamma=0.07465 \u2014 24 h gap 2019-01-15 00:00:00: -0.0000%; 2019-05-03 00:00:00: -0.0000%; 2019-07-02 00:00:00: -0.0000%; 2019-10-02 00:00:00: -0.0000%, imbalance \u2264 9.2e-12, solved within 214 it. | 0.012 beta=0.012, gamma=0.07465 \u2014 24 h gap 2019-01-15 00:00:00: -0.0000%; 2019-05-03 00:00:00: -0.0000%; 2019-07-02 00:00:00: -0.0000%; 2019-10-02 00:00:00: -0.0000%, imbalance \u2264 9.2e-12, solved within 226 it. | 0.03 beta=0.03, gamma=0.07465 \u2014 24 h gap 2019-01-15 00:00:00: -0.0000%; 2019-05-03 00:00:00: -0.0000%; 2019-07-02 00:00:00: -0.0000%; 2019-10-02 00:00:00: -0.0000%, imbalance \u2264 9.2e-12, solved within 224 it. | 0.038 beta=0.038, gamma=0.07465 \u2014 24 h gap 2019-01-15 00:00:00: -0.0000%; 2019-05-03 00:00:00: -0.0000%; 2019-07-02 00:00:00: -0.0000%; 2019-10-02 00:00:00: -0.0000%, imbalance \u2264 9.2e-12, solved within 227 it."
 
 [deed_admm.pypsa_eur_germany_100.grid.sweep]
 beta = 0.1436
-gamma = 0.01888
+gamma = 0.03583
 solved = true
-note = "esb-tune (\u03b2 grid \u00d7 1/\u03bb_max(L) = 1/10.44, \u03b3 log grid \u00d710^\u00b13 around median 2c\u2082 = 0.3644, 10000 it.) solved (\u03b5 0.001); best: 0.1436 beta=0.1436, gamma=0.01888 \u2014 24 h gap 2025-12-27 00:00:00: -0.0023%; 2025-03-28 00:00:00: -0.0032%; 2025-07-12 00:00:00: -0.0033%; 2025-10-31 00:00:00: -0.0024%, imbalance \u2264 1.6e-06, solved within 1909 it. | 0.09576 beta=0.09576, gamma=0.01888 \u2014 24 h gap 2025-12-27 00:00:00: +0.0057%; 2025-03-28 00:00:00: +0.0009%; 2025-07-12 00:00:00: +0.0017%; 2025-10-31 00:00:00: +0.0020%, imbalance \u2264 2.6e-06, solved within 4836 it. | 0.05746 beta=0.05746, gamma=0.01888 \u2014 24 h gap 2025-12-27 00:00:00: +0.2134%; 2025-03-28 00:00:00: +0.0953%; 2025-07-12 00:00:00: +0.1476%; 2025-10-31 00:00:00: +0.1475%, imbalance \u2264 4.8e-06, not solved | 0.182 beta=0.182, gamma=0.01888 \u2014 24 h gap 2025-12-27 00:00:00: -0.0024%; 2025-03-28 00:00:00: -0.0033%; 2025-07-12 00:00:00: -0.0034%; 2025-10-31 00:00:00: -0.0025%, imbalance \u2264 1.5e-06, solved within 2357 it."
+note = "esb-tune (\u03b2 grid \u00d7 1/\u03bb_max(L) = 1/10.44, \u03b3 log grid \u00d710^\u00b13 around median 2c\u2082 = 0.6918, 10000 it.) solved (\u03b5 0.001); best: 0.1436 beta=0.1436, gamma=0.03583 \u2014 24 h gap 2025-12-27 00:00:00: -0.0001%; 2025-03-28 00:00:00: -0.0027%; 2025-07-12 00:00:00: -0.0007%; 2025-10-31 00:00:00: -0.0002%, imbalance \u2264 1.4e-05, solved within 1108 it. | 0.05746 beta=0.05746, gamma=0.03583 \u2014 24 h gap 2025-12-27 00:00:00: +0.0061%; 2025-03-28 00:00:00: +0.0002%; 2025-07-12 00:00:00: +0.0010%; 2025-10-31 00:00:00: +0.0005%, imbalance \u2264 1.5e-05, solved within 3191 it. | 0.09576 beta=0.09576, gamma=0.03583 \u2014 24 h gap 2025-12-27 00:00:00: +0.0008%; 2025-03-28 00:00:00: -0.0024%; 2025-07-12 00:00:00: -0.0003%; 2025-10-31 00:00:00: -0.0002%, imbalance \u2264 1.4e-05, solved within 1512 it. | 0.182 beta=0.182, gamma=0.03583 \u2014 24 h gap 2025-12-27 00:00:00: -0.0002%; 2025-03-28 00:00:00: -0.0027%; 2025-07-12 00:00:00: -0.0007%; 2025-10-31 00:00:00: -0.0002%, imbalance \u2264 1.4e-05, solved within 1224 it."
 
 [deed_admm.lower_saxony_2025.complete.sweep]
-beta = 0.008955
-gamma = 0.7974
+beta = 0.01493
+gamma = 1.084
 solved = true
-note = "esb-tune (\u03b2 grid \u00d7 1/\u03bb_max(L) = 1/67, \u03b3 log grid \u00d710^\u00b13 around median 2c\u2082 = 2.139, 10000 it.) solved (\u03b5 0.001); best: 0.008955 beta=0.008955, gamma=0.7974 \u2014 24 h gap 2025-12-30 00:00:00: -0.0002%; 2025-04-20 00:00:00: -0.0000%; 2025-08-12 00:00:00: -0.0000%; 2025-11-02 00:00:00: -0.0000%, imbalance \u2264 1.3e-09, solved within 437 it. | 0.01493 beta=0.01493, gamma=0.7974 \u2014 24 h gap 2025-12-30 00:00:00: -0.0002%; 2025-04-20 00:00:00: -0.0000%; 2025-08-12 00:00:00: -0.0000%; 2025-11-02 00:00:00: -0.0000%, imbalance \u2264 1.6e-09, solved within 452 it. | 0.02239 beta=0.02239, gamma=0.7974 \u2014 24 h gap 2025-12-30 00:00:00: -0.0002%; 2025-04-20 00:00:00: -0.0000%; 2025-08-12 00:00:00: -0.0000%; 2025-11-02 00:00:00: -0.0000%, imbalance \u2264 1.6e-09, solved within 458 it. | 0.02836 beta=0.02836, gamma=0.7974 \u2014 24 h gap 2025-12-30 00:00:00: -0.0002%; 2025-04-20 00:00:00: -0.0000%; 2025-08-12 00:00:00: -0.0000%; 2025-11-02 00:00:00: -0.0000%, imbalance \u2264 1.6e-09, solved within 455 it."
+note = "esb-tune (\u03b2 grid \u00d7 1/\u03bb_max(L) = 1/67, \u03b3 log grid \u00d710^\u00b13 around median 2c\u2082 = 2.908, 10000 it.) solved (\u03b5 0.001); best: 0.01493 beta=0.01493, gamma=1.084 \u2014 24 h gap 2025-12-30 00:00:00: -0.0001%; 2025-04-20 00:00:00: -0.0000%; 2025-08-12 00:00:00: -0.0000%; 2025-11-02 00:00:00: -0.0000%, imbalance \u2264 9.3e-10, solved within 444 it. | 0.008955 beta=0.008955, gamma=1.084 \u2014 24 h gap 2025-12-30 00:00:00: -0.0001%; 2025-04-20 00:00:00: -0.0000%; 2025-08-12 00:00:00: -0.0000%; 2025-11-02 00:00:00: -0.0000%, imbalance \u2264 1.1e-09, solved within 474 it. | 0.02239 beta=0.02239, gamma=1.084 \u2014 24 h gap 2025-12-30 00:00:00: -0.0001%; 2025-04-20 00:00:00: -0.0000%; 2025-08-12 00:00:00: -0.0000%; 2025-11-02 00:00:00: -0.0000%, imbalance \u2264 8.6e-10, solved within 458 it. | 0.02836 beta=0.02836, gamma=1.084 \u2014 24 h gap 2025-12-30 00:00:00: -0.0001%; 2025-04-20 00:00:00: -0.0000%; 2025-08-12 00:00:00: -0.0000%; 2025-11-02 00:00:00: -0.0000%, imbalance \u2264 8.4e-10, solved within 457 it."
 
 [deed_admm.pypsa_eur_germany_100.complete.sweep]
-beta = 0.006
-gamma = 0.1358
+beta = 0.015
+gamma = 0.2579
 solved = true
-note = "esb-tune (\u03b2 grid \u00d7 1/\u03bb_max(L) = 1/100, \u03b3 log grid \u00d710^\u00b13 around median 2c\u2082 = 0.3644, 10000 it.) solved (\u03b5 0.001); best: 0.006 beta=0.006, gamma=0.1358 \u2014 24 h gap 2025-12-27 00:00:00: -0.0000%; 2025-03-28 00:00:00: -0.0000%; 2025-07-12 00:00:00: +0.0000%; 2025-10-31 00:00:00: -0.0000%, imbalance \u2264 3.3e-09, solved within 276 it. | 0.01 beta=0.01, gamma=0.1358 \u2014 24 h gap 2025-12-27 00:00:00: -0.0000%; 2025-03-28 00:00:00: -0.0000%; 2025-07-12 00:00:00: +0.0000%; 2025-10-31 00:00:00: -0.0000%, imbalance \u2264 2.8e-09, solved within 304 it. | 0.015 beta=0.015, gamma=0.1358 \u2014 24 h gap 2025-12-27 00:00:00: -0.0000%; 2025-03-28 00:00:00: -0.0000%; 2025-07-12 00:00:00: +0.0000%; 2025-10-31 00:00:00: -0.0000%, imbalance \u2264 2.7e-09, solved within 306 it. | 0.019 beta=0.019, gamma=0.1358 \u2014 24 h gap 2025-12-27 00:00:00: -0.0000%; 2025-03-28 00:00:00: -0.0000%; 2025-07-12 00:00:00: +0.0000%; 2025-10-31 00:00:00: -0.0000%, imbalance \u2264 2.7e-09, solved within 307 it."
+note = "esb-tune (\u03b2 grid \u00d7 1/\u03bb_max(L) = 1/100, \u03b3 log grid \u00d710^\u00b13 around median 2c\u2082 = 0.6918, 10000 it.) solved (\u03b5 0.001); best: 0.015 beta=0.015, gamma=0.2579 \u2014 24 h gap 2025-12-27 00:00:00: +0.0000%; 2025-03-28 00:00:00: +0.0000%; 2025-07-12 00:00:00: +0.0000%; 2025-10-31 00:00:00: -0.0000%, imbalance \u2264 2.4e-08, solved within 265 it. | 0.006 beta=0.006, gamma=0.2579 \u2014 24 h gap 2025-12-27 00:00:00: +0.0000%; 2025-03-28 00:00:00: +0.0000%; 2025-07-12 00:00:00: +0.0000%; 2025-10-31 00:00:00: -0.0000%, imbalance \u2264 2.6e-08, solved within 303 it. | 0.01 beta=0.01, gamma=0.2579 \u2014 24 h gap 2025-12-27 00:00:00: +0.0000%; 2025-03-28 00:00:00: +0.0000%; 2025-07-12 00:00:00: +0.0000%; 2025-10-31 00:00:00: -0.0000%, imbalance \u2264 2.4e-08, solved within 270 it. | 0.019 beta=0.019, gamma=0.2579 \u2014 24 h gap 2025-12-27 00:00:00: +0.0000%; 2025-03-28 00:00:00: +0.0000%; 2025-07-12 00:00:00: +0.0000%; 2025-10-31 00:00:00: -0.0000%, imbalance \u2264 2.3e-08, solved within 266 it."
 
 [diffusion.synthetic_50.ring.sweep]
-mu = 0.002278
+mu = 0.002497
 penalty = 107.5
 mu_is = 0.5
 solved = false
-note = "esb-tune (\u03bc grid \u00d7 1/L_eff, L_eff = max(\u03ba, 2\u03b7\u03b1), \u03ba = 1.811 \u20ac/MWh per MW (stiffest bus), capped at the pilot's largest stable \u03bc per \u03b7\u03b1 {1.075: 0.6323, 107.5: 0.02159}, \u03b7\u03b1 \u2208 (1.0, 100.0) \u00d7 max c\u2082 = 1.075; pilot 64 \u00d7 3000 it. on day 1, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: 107.5 mu=0.002278, penalty=107.5, mu_is=0.5 \u2014 24 h gap 2019-01-15 00:00:00: +6.9930%; 2019-05-03 00:00:00: +9.7523%; 2019-07-02 00:00:00: +10.2294%; 2019-10-02 00:00:00: +9.3969%, imbalance \u2264 3.7e-02, not solved | 1.075 mu=0.03153, penalty=1.075, mu_is=0.5 \u2014 24 h gap 2019-01-15 00:00:00: -26.6380%; 2019-05-03 00:00:00: -26.0506%; 2019-07-02 00:00:00: -25.8968%; 2019-10-02 00:00:00: -26.1568%, imbalance \u2264 2.4e-01, not solved"
+note = "esb-tune (\u03bc grid \u00d7 1/L_eff, L_eff = max(\u03ba, 2\u03b7\u03b1), \u03ba = 1.811 \u20ac/MWh per MW (stiffest bus), capped at the pilot's largest stable \u03bc per \u03b7\u03b1 {1.075: 0.6323, 107.5: 0.02159}, \u03b7\u03b1 \u2208 (1.0, 100.0) \u00d7 max c\u2082 = 1.075; pilot 64 \u00d7 3000 it. on day 1, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: 107.5 mu=0.002497, penalty=107.5, mu_is=0.5 \u2014 24 h gap 2019-01-15 00:00:00: +6.9972%; 2019-05-03 00:00:00: +9.7476%; 2019-07-02 00:00:00: +10.2232%; 2019-10-02 00:00:00: +9.3946%, imbalance \u2264 3.7e-02, not solved | 1.075 mu=0.02487, penalty=1.075, mu_is=0.5 \u2014 24 h gap 2019-01-15 00:00:00: -24.1494%; 2019-05-03 00:00:00: -23.3152%; 2019-07-02 00:00:00: -23.1138%; 2019-10-02 00:00:00: -23.4329%, imbalance \u2264 2.3e-01, not solved"
 
 [diffusion.synthetic_50.grid.sweep]
-mu = 0.001233
+mu = 0.001351
 penalty = 107.5
 mu_is = 0.5
 solved = false
-note = "esb-tune (\u03bc grid \u00d7 1/L_eff, L_eff = max(\u03ba, 2\u03b7\u03b1), \u03ba = 1.811 \u20ac/MWh per MW (stiffest bus), capped at the pilot's largest stable \u03bc per \u03b7\u03b1 {1.075: 1.168, 107.5: 0.01168}, \u03b7\u03b1 \u2208 (1.0, 100.0) \u00d7 max c\u2082 = 1.075; pilot 64 \u00d7 3000 it. on day 1, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: 107.5 mu=0.001233, penalty=107.5, mu_is=0.5 \u2014 24 h gap 2019-01-15 00:00:00: +11.7376%; 2019-05-03 00:00:00: +14.5552%; 2019-07-02 00:00:00: +15.0608%; 2019-10-02 00:00:00: +14.1923%, imbalance \u2264 2.1e-03, not solved | 1.075 mu=0.05825, penalty=1.075, mu_is=0.0 \u2014 24 h gap 2019-01-15 00:00:00: -10.3306%; 2019-05-03 00:00:00: -9.0146%; 2019-07-02 00:00:00: -8.7272%; 2019-10-02 00:00:00: -9.2257%, imbalance \u2264 8.0e-02, not solved"
+note = "esb-tune (\u03bc grid \u00d7 1/L_eff, L_eff = max(\u03ba, 2\u03b7\u03b1), \u03ba = 1.811 \u20ac/MWh per MW (stiffest bus), capped at the pilot's largest stable \u03bc per \u03b7\u03b1 {1.075: 1.168, 107.5: 0.01168}, \u03b7\u03b1 \u2208 (1.0, 100.0) \u00d7 max c\u2082 = 1.075; pilot 64 \u00d7 3000 it. on day 1, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: 107.5 mu=0.001351, penalty=107.5, mu_is=0.5 \u2014 24 h gap 2019-01-15 00:00:00: +11.7003%; 2019-05-03 00:00:00: +14.5084%; 2019-07-02 00:00:00: +15.0131%; 2019-10-02 00:00:00: +14.1461%, imbalance \u2264 1.9e-03, not solved | 1.075 mu=0.04595, penalty=1.075, mu_is=0.5 \u2014 24 h gap 2019-01-15 00:00:00: -6.8445%; 2019-05-03 00:00:00: -5.1017%; 2019-07-02 00:00:00: -4.8460%; 2019-10-02 00:00:00: -5.3326%, imbalance \u2264 6.5e-02, not solved"
 
 [diffusion.lower_saxony_2025.ring.sweep]
-mu = 4.21e-05
-penalty = 12310.0
+mu = 4.707e-05
+penalty = 16770.0
 mu_is = 0.5
 solved = false
-note = "esb-tune (\u03bc grid \u00d7 1/L_eff, L_eff = max(\u03ba, 2\u03b7\u03b1), \u03ba = 4.056 \u20ac/MWh per MW (stiffest bus), capped at the pilot's largest stable \u03bc per \u03b7\u03b1 {123.1: 0.01885, 12310.0: 0.0001885}, \u03b7\u03b1 \u2208 (1.0, 100.0) \u00d7 max c\u2082 = 123.1; pilot 64 \u00d7 3000 it. on day 1, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: 12310.0 mu=4.21e-05, penalty=12310.0, mu_is=0.5 \u2014 24 h gap 2025-12-30 00:00:00: +32.9486%; 2025-04-20 00:00:00: +16.2520%; 2025-08-12 00:00:00: +36.0620%; 2025-11-02 00:00:00: +30.3220%, imbalance \u2264 3.3e-02, not solved | 123.1 mu=0.0009401, penalty=123.1, mu_is=0.5 \u2014 24 h gap 2025-12-30 00:00:00: +18.9522%; 2025-04-20 00:00:00: +9.1775%; 2025-08-12 00:00:00: +23.5530%; 2025-11-02 00:00:00: +16.8104%, imbalance \u2264 4.9e-02, not solved"
+note = "esb-tune (\u03bc grid \u00d7 1/L_eff, L_eff = max(\u03ba, 2\u03b7\u03b1), \u03ba = 4.932 \u20ac/MWh per MW (stiffest bus), capped at the pilot's largest stable \u03bc per \u03b7\u03b1 {16770.0: 0.0001384, 167.7: 0.01384}, \u03b7\u03b1 \u2208 (1.0, 100.0) \u00d7 max c\u2082 = 167.7; pilot 64 \u00d7 3000 it. on day 1, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: 16770.0 mu=4.707e-05, penalty=16770.0, mu_is=0.5 \u2014 24 h gap 2025-12-30 00:00:00: +25.6348%; 2025-04-20 00:00:00: +9.8797%; 2025-08-12 00:00:00: +24.7694%; 2025-11-02 00:00:00: +23.3015%, imbalance \u2264 3.2e-02, not solved | 167.7 mu=0.0005444, penalty=167.7, mu_is=0.5 \u2014 24 h gap 2025-12-30 00:00:00: +13.5619%; 2025-04-20 00:00:00: +3.1650%; 2025-08-12 00:00:00: +14.1417%; 2025-11-02 00:00:00: +11.0810%, imbalance \u2264 5.0e-02, not solved"
 
 [diffusion.lower_saxony_2025.grid.sweep]
-mu = 4.82e-05
-penalty = 12310.0
+mu = 7.489e-05
+penalty = 16770.0
 mu_is = 0.5
 solved = false
-note = "esb-tune (\u03bc grid \u00d7 1/L_eff, L_eff = max(\u03ba, 2\u03b7\u03b1), \u03ba = 4.056 \u20ac/MWh per MW (stiffest bus), capped at the pilot's largest stable \u03bc per \u03b7\u03b1 {123.1: 0.0102, 12310.0: 0.000102}, \u03b7\u03b1 \u2208 (1.0, 100.0) \u00d7 max c\u2082 = 123.1; pilot 64 \u00d7 3000 it. on day 1, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: 12310.0 mu=4.82e-05, penalty=12310.0, mu_is=0.5 \u2014 24 h gap 2025-12-30 00:00:00: +37.9470%; 2025-04-20 00:00:00: +23.9008%; 2025-08-12 00:00:00: +41.9895%; 2025-11-02 00:00:00: +36.7859%, imbalance \u2264 1.3e-02, not solved | 123.1 mu=0.001076, penalty=123.1, mu_is=0.5 \u2014 24 h gap 2025-12-30 00:00:00: +25.6411%; 2025-04-20 00:00:00: +17.3855%; 2025-08-12 00:00:00: +29.8403%; 2025-11-02 00:00:00: +23.6663%, imbalance \u2264 2.3e-02, not solved"
+note = "esb-tune (\u03bc grid \u00d7 1/L_eff, L_eff = max(\u03ba, 2\u03b7\u03b1), \u03ba = 4.932 \u20ac/MWh per MW (stiffest bus), capped at the pilot's largest stable \u03bc per \u03b7\u03b1 {16770.0: 7.489e-05, 167.7: 0.007489}, \u03b7\u03b1 \u2208 (1.0, 100.0) \u00d7 max c\u2082 = 167.7; pilot 64 \u00d7 3000 it. on day 1, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: 16770.0 mu=7.489e-05, penalty=16770.0, mu_is=0.5 \u2014 24 h gap 2025-12-30 00:00:00: +30.4471%; 2025-04-20 00:00:00: +17.1889%; 2025-08-12 00:00:00: +30.2029%; 2025-11-02 00:00:00: +29.2667%, imbalance \u2264 1.0e-02, not solved, at the grid edge in mu | 167.7 mu=0.0008662, penalty=167.7, mu_is=0.5 \u2014 24 h gap 2025-12-30 00:00:00: +18.6507%; 2025-04-20 00:00:00: +11.4891%; 2025-08-12 00:00:00: +19.3280%; 2025-11-02 00:00:00: +16.2760%, imbalance \u2264 2.3e-02, not solved"
 
 [diffusion.synthetic_50.complete.sweep]
 mu = 0.4651
 penalty = 107.5
 mu_is = 0.5
 solved = true
-note = "esb-tune (\u03bc grid \u00d7 1/L_eff, L_eff = max(\u03ba, 2\u03b7\u03b1), \u03ba = 1.811 \u20ac/MWh per MW (stiffest bus), capped at the pilot's largest stable \u03bc per \u03b7\u03b1 {1.075: 25.17, 107.5: 0.4651}, \u03b7\u03b1 \u2208 (1.0, 100.0) \u00d7 max c\u2082 = 1.075; pilot 64 \u00d7 3000 it. on day 1, 10000 it.) solved (\u03b5 0.001); best: 107.5 mu=0.4651, penalty=107.5, mu_is=0.5 \u2014 24 h gap 2019-01-15 00:00:00: -6.6795%; 2019-05-03 00:00:00: -7.0772%; 2019-07-02 00:00:00: -7.0028%; 2019-10-02 00:00:00: -6.8485%, imbalance \u2264 6.0e-02, solved within 4301 it., at the grid edge in mu | 1.075 mu=0.1325, penalty=1.075, mu_is=0.5 \u2014 24 h gap 2019-01-15 00:00:00: -9.0808%; 2019-05-03 00:00:00: -9.0254%; 2019-07-02 00:00:00: -8.8292%; 2019-10-02 00:00:00: -8.9143%, imbalance \u2264 5.7e-02, not solved, at the grid edge in mu"
+note = "esb-tune (\u03bc grid \u00d7 1/L_eff, L_eff = max(\u03ba, 2\u03b7\u03b1), \u03ba = 1.811 \u20ac/MWh per MW (stiffest bus), capped at the pilot's largest stable \u03bc per \u03b7\u03b1 {1.075: 25.17, 107.5: 0.4651}, \u03b7\u03b1 \u2208 (1.0, 100.0) \u00d7 max c\u2082 = 1.075; pilot 64 \u00d7 3000 it. on day 1, 10000 it.) solved (\u03b5 0.001); best: 107.5 mu=0.4651, penalty=107.5, mu_is=0.5 \u2014 24 h gap 2019-01-15 00:00:00: -0.0533%; 2019-05-03 00:00:00: -0.0479%; 2019-07-02 00:00:00: -0.0350%; 2019-10-02 00:00:00: -0.0504%, imbalance \u2264 5.1e-04, solved within 4301 it., at the grid edge in mu | 1.075 mu=0.03895, penalty=1.075, mu_is=0.0 \u2014 24 h gap 2019-01-15 00:00:00: -1.2690%; 2019-05-03 00:00:00: +0.8633%; 2019-07-02 00:00:00: +1.2078%; 2019-10-02 00:00:00: +0.5982%, imbalance \u2264 3.4e-02, not solved"
 
 [exact_diffusion.synthetic_50.ring.sweep]
 mu = 0.009314
 solved = true
-note = "esb-tune (\u03bc grid \u2264 the pilot's largest stable \u03bc 0.8992; pilot 16 \u00d7 1000 it. on day 1, 10000 it.) solved (\u03b5 0.001); best: None mu=0.009314 \u2014 24 h gap 2019-01-15 00:00:00: -0.0000%; 2019-05-03 00:00:00: -0.0000%; 2019-07-02 00:00:00: -0.0000%; 2019-10-02 00:00:00: -0.0000%, imbalance \u2264 2.9e-11, solved within 663 it."
+note = "esb-tune (\u03bc grid \u2264 the pilot's largest stable \u03bc 0.8992 (bound 1/111.2); pilot 16 \u00d7 1000 it. on day 1, 10000 it.) solved (\u03b5 0.001); best: None mu=0.009314 \u2014 24 h gap 2019-01-15 00:00:00: -0.0000%; 2019-05-03 00:00:00: -0.0000%; 2019-07-02 00:00:00: -0.0000%; 2019-10-02 00:00:00: -0.0000%, imbalance \u2264 2.9e-11, solved within 663 it."
 
 [exact_diffusion.synthetic_50.grid.sweep]
 mu = 0.01833
 solved = true
-note = "esb-tune (\u03bc grid \u2264 the pilot's largest stable \u03bc 0.8992; pilot 16 \u00d7 1000 it. on day 1, 10000 it.) solved (\u03b5 0.001); best: None mu=0.01833 \u2014 24 h gap 2019-01-15 00:00:00: -0.0000%; 2019-05-03 00:00:00: -0.0000%; 2019-07-02 00:00:00: -0.0000%; 2019-10-02 00:00:00: -0.0000%, imbalance \u2264 8.9e-12, solved within 284 it."
+note = "esb-tune (\u03bc grid \u2264 the pilot's largest stable \u03bc 0.8992 (bound 1/111.2); pilot 16 \u00d7 1000 it. on day 1, 10000 it.) solved (\u03b5 0.001); best: None mu=0.01833 \u2014 24 h gap 2019-01-15 00:00:00: -0.0000%; 2019-05-03 00:00:00: -0.0000%; 2019-07-02 00:00:00: -0.0000%; 2019-10-02 00:00:00: -0.0000%, imbalance \u2264 8.9e-12, solved within 284 it."
 
 [exact_diffusion.lower_saxony_2025.ring.sweep]
-mu = 0.01137
+mu = 0.009605
 solved = false
-note = "esb-tune (\u03bc grid \u2264 the pilot's largest stable \u03bc 0.4709; pilot 16 \u00d7 1000 it. on day 1, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: None mu=0.01137 \u2014 24 h gap 2025-12-30 00:00:00: +0.0052%; 2025-04-20 00:00:00: +0.0035%; 2025-08-12 00:00:00: +0.0097%; 2025-11-02 00:00:00: +0.3127%, imbalance \u2264 4.3e-03, not solved"
+note = "esb-tune (\u03bc grid \u2264 the pilot's largest stable \u03bc 0.4712 (bound 1/212.2); pilot 16 \u00d7 1000 it. on day 1, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: None mu=0.009605 \u2014 24 h gap 2025-12-30 00:00:00: +0.0010%; 2025-04-20 00:00:00: +0.0028%; 2025-08-12 00:00:00: +0.0043%; 2025-11-02 00:00:00: +0.2085%, imbalance \u2264 4.3e-03, not solved"
 
 [exact_diffusion.lower_saxony_2025.grid.sweep]
-mu = 0.009599
+mu = 0.009605
 solved = false
-note = "esb-tune (\u03bc grid \u2264 the pilot's largest stable \u03bc 0.4709; pilot 16 \u00d7 1000 it. on day 1, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: None mu=0.009599 \u2014 24 h gap 2025-12-30 00:00:00: +0.0025%; 2025-04-20 00:00:00: +0.0041%; 2025-08-12 00:00:00: +0.0063%; 2025-11-02 00:00:00: +0.3126%, imbalance \u2264 4.3e-03, not solved"
+note = "esb-tune (\u03bc grid \u2264 the pilot's largest stable \u03bc 0.4712 (bound 1/212.2); pilot 16 \u00d7 1000 it. on day 1, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: None mu=0.009605 \u2014 24 h gap 2025-12-30 00:00:00: +0.0010%; 2025-04-20 00:00:00: +0.0028%; 2025-08-12 00:00:00: +0.0043%; 2025-11-02 00:00:00: +0.2085%, imbalance \u2264 4.3e-03, not solved"
 
 [exact_diffusion.synthetic_50.complete.sweep]
 mu = 0.02171
 solved = true
-note = "esb-tune (\u03bc grid \u2264 the pilot's largest stable \u03bc 0.8992; pilot 16 \u00d7 1000 it. on day 1, 10000 it.) solved (\u03b5 0.001); best: None mu=0.02171 \u2014 24 h gap 2019-01-15 00:00:00: -0.0000%; 2019-05-03 00:00:00: -0.0000%; 2019-07-02 00:00:00: -0.0000%; 2019-10-02 00:00:00: -0.0000%, imbalance \u2264 9.0e-12, solved within 285 it."
+note = "esb-tune (\u03bc grid \u2264 the pilot's largest stable \u03bc 0.8992 (bound 1/111.2); pilot 16 \u00d7 1000 it. on day 1, 10000 it.) solved (\u03b5 0.001); best: None mu=0.02171 \u2014 24 h gap 2019-01-15 00:00:00: -0.0000%; 2019-05-03 00:00:00: -0.0000%; 2019-07-02 00:00:00: -0.0000%; 2019-10-02 00:00:00: -0.0000%, imbalance \u2264 9.0e-12, solved within 285 it."
 
 [exact_diffusion.lower_saxony_2025.complete.sweep]
-mu = 0.01137
+mu = 0.009605
 solved = false
-note = "esb-tune (\u03bc grid \u2264 the pilot's largest stable \u03bc 0.4709; pilot 16 \u00d7 1000 it. on day 1, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: None mu=0.01137 \u2014 24 h gap 2025-12-30 00:00:00: +0.0025%; 2025-04-20 00:00:00: +0.0041%; 2025-08-12 00:00:00: +0.0064%; 2025-11-02 00:00:00: +0.3127%, imbalance \u2264 4.3e-03, not solved"
+note = "esb-tune (\u03bc grid \u2264 the pilot's largest stable \u03bc 0.4712 (bound 1/212.2); pilot 16 \u00d7 1000 it. on day 1, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: None mu=0.009605 \u2014 24 h gap 2025-12-30 00:00:00: +0.0009%; 2025-04-20 00:00:00: +0.0028%; 2025-08-12 00:00:00: +0.0043%; 2025-11-02 00:00:00: +0.2085%, imbalance \u2264 4.3e-03, not solved"
 
 [exact_diffusion.pypsa_eur_germany_100.ring.sweep]
-mu = 0.001093
+mu = 0.001094
 solved = true
-note = "esb-tune (\u03bc grid \u2264 the pilot's largest stable \u03bc 0.05362 (bound 1/1865); pilot 16 \u00d7 1000 it. on day 1, 10000 it.) solved (\u03b5 0.001); best: None mu=0.001093 \u2014 24 h gap 2025-12-27 00:00:00: -0.0000%; 2025-03-28 00:00:00: +0.0096%; 2025-07-12 00:00:00: -0.0000%; 2025-10-31 00:00:00: -0.0000%, imbalance \u2264 2.2e-04, solved within 499 it."
+note = "esb-tune (\u03bc grid \u2264 the pilot's largest stable \u03bc 0.05365 (bound 1/1864); pilot 16 \u00d7 1000 it. on day 1, 10000 it.) solved (\u03b5 0.001); best: None mu=0.001094 \u2014 24 h gap 2025-12-27 00:00:00: -0.0000%; 2025-03-28 00:00:00: -0.0035%; 2025-07-12 00:00:00: +0.0000%; 2025-10-31 00:00:00: -0.0000%, imbalance \u2264 2.4e-04, solved within 3070 it."
 
 [exact_diffusion.pypsa_eur_germany_100.grid.sweep]
-mu = 0.001093
+mu = 0.001094
 solved = true
-note = "esb-tune (\u03bc grid \u2264 the pilot's largest stable \u03bc 0.05362 (bound 1/1865); pilot 16 \u00d7 1000 it. on day 1, 10000 it.) solved (\u03b5 0.001); best: None mu=0.001093 \u2014 24 h gap 2025-12-27 00:00:00: -0.0000%; 2025-03-28 00:00:00: +0.0096%; 2025-07-12 00:00:00: -0.0000%; 2025-10-31 00:00:00: -0.0000%, imbalance \u2264 2.2e-04, solved within 366 it."
+note = "esb-tune (\u03bc grid \u2264 the pilot's largest stable \u03bc 0.05365 (bound 1/1864); pilot 16 \u00d7 1000 it. on day 1, 10000 it.) solved (\u03b5 0.001); best: None mu=0.001094 \u2014 24 h gap 2025-12-27 00:00:00: -0.0000%; 2025-03-28 00:00:00: -0.0035%; 2025-07-12 00:00:00: -0.0000%; 2025-10-31 00:00:00: -0.0000%, imbalance \u2264 2.4e-04, solved within 3122 it."
 
 [exact_diffusion.pypsa_eur_germany_100.complete.sweep]
 mu = 0.001295
 solved = true
-note = "esb-tune (\u03bc grid \u2264 the pilot's largest stable \u03bc 0.05362 (bound 1/1865); pilot 16 \u00d7 1000 it. on day 1, 10000 it.) solved (\u03b5 0.001); best: None mu=0.001295 \u2014 24 h gap 2025-12-27 00:00:00: -0.0000%; 2025-03-28 00:00:00: +0.0096%; 2025-07-12 00:00:00: -0.0000%; 2025-10-31 00:00:00: -0.0000%, imbalance \u2264 2.2e-04, solved within 318 it."
+note = "esb-tune (\u03bc grid \u2264 the pilot's largest stable \u03bc 0.05365 (bound 1/1864); pilot 16 \u00d7 1000 it. on day 1, 10000 it.) solved (\u03b5 0.001); best: None mu=0.001295 \u2014 24 h gap 2025-12-27 00:00:00: -0.0000%; 2025-03-28 00:00:00: -0.0035%; 2025-07-12 00:00:00: -0.0000%; 2025-10-31 00:00:00: +0.0000%, imbalance \u2264 2.4e-04, solved within 2637 it."
 
 [diffusion.lower_saxony_2025.complete.sweep]
-mu = 2.138e-05
-penalty = 12310.0
+mu = 3.99e-05
+penalty = 16770.0
 mu_is = 0.5
 solved = false
-note = "esb-tune (\u03bc grid \u00d7 1/L_eff, L_eff = max(\u03ba, 2\u03b7\u03b1), \u03ba = 4.056 \u20ac/MWh per MW (stiffest bus), capped at the pilot's largest stable \u03bc per \u03b7\u03b1 {123.1: 0.4062, 12310.0: 0.004062}, \u03b7\u03b1 \u2208 (1.0, 100.0) \u00d7 max c\u2082 = 123.1; pilot 64 \u00d7 3000 it. on day 1, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: 12310.0 mu=2.138e-05, penalty=12310.0, mu_is=0.5 \u2014 24 h gap 2025-12-30 00:00:00: +40.0642%; 2025-04-20 00:00:00: +27.7476%; 2025-08-12 00:00:00: +44.0044%; 2025-11-02 00:00:00: +40.1295%, imbalance \u2264 4.4e-03, not solved, at the grid edge in mu | 123.1 mu=0.002138, penalty=123.1, mu_is=0.5 \u2014 24 h gap 2025-12-30 00:00:00: +22.9287%; 2025-04-20 00:00:00: +18.4980%; 2025-08-12 00:00:00: +25.9737%; 2025-11-02 00:00:00: +22.9083%, imbalance \u2264 5.7e-03, not solved, at the grid edge in mu"
+note = "esb-tune (\u03bc grid \u00d7 1/L_eff, L_eff = max(\u03ba, 2\u03b7\u03b1), \u03ba = 4.932 \u20ac/MWh per MW (stiffest bus), capped at the pilot's largest stable \u03bc per \u03b7\u03b1 {16770.0: 0.002982, 167.7: 0.2982}, \u03b7\u03b1 \u2208 (1.0, 100.0) \u00d7 max c\u2082 = 167.7; pilot 64 \u00d7 3000 it. on day 1, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: 16770.0 mu=3.99e-05, penalty=16770.0, mu_is=0.5 \u2014 24 h gap 2025-12-30 00:00:00: +32.4972%; 2025-04-20 00:00:00: +20.5340%; 2025-08-12 00:00:00: +32.0675%; 2025-11-02 00:00:00: +32.3120%, imbalance \u2264 4.4e-03, not solved | 167.7 mu=0.1014, penalty=167.7, mu_is=0.0 \u2014 24 h gap 2025-12-30 00:00:00: +0.1795%; 2025-04-20 00:00:00: +0.1786%; 2025-08-12 00:00:00: +0.1848%; 2025-11-02 00:00:00: +0.4038%, imbalance \u2264 4.5e-03, not solved"
 
 [diffusion.pypsa_eur_germany_100.ring.sweep]
-mu = 0.0001008
-penalty = 4455.0
+mu = 6.359e-05
+penalty = 14940.0
 mu_is = 0.5
 solved = false
-note = "esb-tune (\u03bc grid \u00d7 1/L_eff, L_eff = max(\u03ba, 2\u03b7\u03b1), \u03ba = 0.2606 \u20ac/MWh per MW (stiffest bus), \u03b7\u03b1 \u2208 (1.0, 100.0) \u00d7 max c\u2082 = 44.55; pilot 64 \u00d7 3000 it. on day 1, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: 4455.0 mu=0.0001008, penalty=4455.0, mu_is=0.5 \u2014 24 h gap 2025-12-27 00:00:00: +112.3746%; 2025-03-28 00:00:00: +117.9482%; 2025-07-12 00:00:00: +109.0831%; 2025-10-31 00:00:00: +110.9768%, imbalance \u2264 3.4e-02, not solved | 44.55 mu=0.00225, penalty=44.55, mu_is=0.5 \u2014 24 h gap 2025-12-27 00:00:00: +103.7097%; 2025-03-28 00:00:00: +110.5085%; 2025-07-12 00:00:00: +98.7888%; 2025-10-31 00:00:00: +101.7387%, imbalance \u2264 4.2e-02, not solved"
+note = "esb-tune (\u03bc grid \u00d7 1/L_eff, L_eff = max(\u03ba, 2\u03b7\u03b1), \u03ba = 0.2657 \u20ac/MWh per MW (stiffest bus), \u03b7\u03b1 \u2208 (1.0, 100.0) \u00d7 max c\u2082 = 149.4; pilot 64 \u00d7 3000 it. on day 1, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: 14940.0 mu=6.359e-05, penalty=14940.0, mu_is=0.5 \u2014 24 h gap 2025-12-27 00:00:00: +16.6517%; 2025-03-28 00:00:00: +22.2694%; 2025-07-12 00:00:00: +30.7228%; 2025-10-31 00:00:00: +18.6637%, imbalance \u2264 3.3e-02, not solved, at the grid edge in mu | 149.4 mu=0.0007355, penalty=149.4, mu_is=0.5 \u2014 24 h gap 2025-12-27 00:00:00: +13.8703%; 2025-03-28 00:00:00: +19.8640%; 2025-07-12 00:00:00: +27.5498%; 2025-10-31 00:00:00: +15.8867%, imbalance \u2264 4.0e-02, not solved"
 
 [diffusion.pypsa_eur_germany_100.grid.sweep]
-mu = 0.0001163
-penalty = 4455.0
+mu = 5.282e-05
+penalty = 14940.0
 mu_is = 0.5
 solved = false
-note = "esb-tune (\u03bc grid \u00d7 1/L_eff, L_eff = max(\u03ba, 2\u03b7\u03b1), \u03ba = 0.2606 \u20ac/MWh per MW (stiffest bus), capped at the pilot's largest stable \u03bc per \u03b7\u03b1 {44.55: 0.05209, 4455.0: 0.0005209}, \u03b7\u03b1 \u2208 (1.0, 100.0) \u00d7 max c\u2082 = 44.55; pilot 64 \u00d7 3000 it. on day 1, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 2; best: 4455.0 mu=0.0001163, penalty=4455.0, mu_is=0.5 \u2014 24 h gap 2025-12-27 00:00:00: +126.7019%; 2025-03-28 00:00:00: +128.3526%; 2025-07-12 00:00:00: +119.9637%; 2025-10-31 00:00:00: +123.7399%, imbalance \u2264 2.9e-04, not solved | 44.55 mu=0.002598, penalty=44.55, mu_is=0.5 \u2014 24 h gap 2025-12-27 00:00:00: +118.8518%; 2025-03-28 00:00:00: +122.2443%; 2025-07-12 00:00:00: +109.6080%; 2025-10-31 00:00:00: +115.0144%, imbalance \u2264 1.8e-03, not solved"
+note = "esb-tune (\u03bc grid \u00d7 1/L_eff, L_eff = max(\u03ba, 2\u03b7\u03b1), \u03ba = 0.2657 \u20ac/MWh per MW (stiffest bus), capped at the pilot's largest stable \u03bc per \u03b7\u03b1 {14940.0: 0.0001553, 149.4: 0.01553}, \u03b7\u03b1 \u2208 (1.0, 100.0) \u00d7 max c\u2082 = 149.4; pilot 64 \u00d7 3000 it. on day 1, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 2; best: 14940.0 mu=5.282e-05, penalty=14940.0, mu_is=0.5 \u2014 24 h gap 2025-12-27 00:00:00: +24.7372%; 2025-03-28 00:00:00: +28.9488%; 2025-07-12 00:00:00: +37.6784%; 2025-10-31 00:00:00: +26.0698%, imbalance \u2264 2.5e-04, not solved | 149.4 mu=0.0006109, penalty=149.4, mu_is=0.5 \u2014 24 h gap 2025-12-27 00:00:00: +24.1642%; 2025-03-28 00:00:00: +28.5411%; 2025-07-12 00:00:00: +36.6744%; 2025-10-31 00:00:00: +25.5001%, imbalance \u2264 1.2e-03, not solved"
 
 [diffusion.pypsa_eur_germany_100.complete.sweep]
-mu = 5.905e-05
-penalty = 4455.0
+mu = 0.3347
+penalty = 149.4
 mu_is = 0.0
 solved = false
-note = "esb-tune (\u03bc grid \u00d7 1/L_eff, L_eff = max(\u03ba, 2\u03b7\u03b1), \u03ba = 0.2606 \u20ac/MWh per MW (stiffest bus), capped at the pilot's largest stable \u03bc per \u03b7\u03b1 {44.55: 1.122, 4455.0: 0.01122}, \u03b7\u03b1 \u2208 (1.0, 100.0) \u00d7 max c\u2082 = 44.55; pilot 64 \u00d7 3000 it. on day 1, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 2; best: 4455.0 mu=5.905e-05, penalty=4455.0, mu_is=0.0 \u2014 24 h gap 2025-12-27 00:00:00: +126.8601%; 2025-03-28 00:00:00: +128.5966%; 2025-07-12 00:00:00: +120.1957%; 2025-10-31 00:00:00: +123.9155%, imbalance \u2264 2.2e-04, not solved, at the grid edge in mu | 44.55 mu=0.005905, penalty=44.55, mu_is=0.5 \u2014 24 h gap 2025-12-27 00:00:00: +108.1088%; 2025-03-28 00:00:00: +112.1067%; 2025-07-12 00:00:00: +97.1464%; 2025-10-31 00:00:00: +103.3002%, imbalance \u2264 1.1e-03, not solved, at the grid edge in mu"
+note = "esb-tune (\u03bc grid \u00d7 1/L_eff, L_eff = max(\u03ba, 2\u03b7\u03b1), \u03ba = 0.2657 \u20ac/MWh per MW (stiffest bus), capped at the pilot's largest stable \u03bc per \u03b7\u03b1 {14940.0: 0.003347, 149.4: 0.3347}, \u03b7\u03b1 \u2208 (1.0, 100.0) \u00d7 max c\u2082 = 149.4; pilot 64 \u00d7 3000 it. on day 1, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 2; best: 149.4 mu=0.3347, penalty=149.4, mu_is=0.0 \u2014 24 h gap 2025-12-27 00:00:00: +1.6832%; 2025-03-28 00:00:00: +2.7771%; 2025-07-12 00:00:00: +2.0481%; 2025-10-31 00:00:00: +1.9175%, imbalance \u2264 2.2e-04, not solved, at the grid edge in mu | 14940.0 mu=0.003347, penalty=14940.0, mu_is=0.0 \u2014 24 h gap 2025-12-27 00:00:00: +20.5620%; 2025-03-28 00:00:00: +25.3363%; 2025-07-12 00:00:00: +31.5574%; 2025-10-31 00:00:00: +21.9982%, imbalance \u2264 2.2e-04, not solved, at the grid edge in mu"
+
+# FDGDM (Bai et al. 2022; docs/design.md §2.6, D-267–D-275): nothing to tune, eq. (15) fixes W (D-275).
+
+[dpd_tv.lower_saxony_2025.complete.sweep]
+step0 = 0.003628
+solved = false
+note = "esb-tune (\u03b1\u2080 grid \u2264 the pilot's largest stable \u03b1\u2080 0.01405 (scale 0.003026); pilot 16 \u00d7 1000 it. on day 1, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: None step0=0.003628 \u2014 24 h gap 2025-12-30 00:00:00: +1.4101%; 2025-04-20 00:00:00: +0.9558%; 2025-08-12 00:00:00: +1.9138%; 2025-11-02 00:00:00: +1.7749%, imbalance \u2264 1.1e-03, not solved"
+
+[dpd_tv.lower_saxony_2025.grid.sweep]
+step0 = 3.303e-05
+solved = false
+note = "esb-tune (\u03b1\u2080 grid \u2264 the pilot's largest stable \u03b1\u2080 0.003189 (scale 0.02735); pilot 16 \u00d7 1000 it. on day 1, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: None step0=3.303e-05 \u2014 24 h gap 2025-12-30 00:00:00: +71.0363%; 2025-04-20 00:00:00: +10.7744%; 2025-08-12 00:00:00: +83.2021%; 2025-11-02 00:00:00: +112.3151%, imbalance \u2264 1.4e-01, not solved"
+
+[dpd_tv.lower_saxony_2025.ring.sweep]
+step0 = 0.435
+solved = false
+note = "esb-tune (\u03b1\u2080 grid \u2264 the pilot's largest stable \u03b1\u2080 0.435 (scale 0.05071); pilot 16 \u00d7 1000 it. on day 1, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: None step0=0.435 \u2014 24 h gap 2025-12-30 00:00:00: +7.6892%; 2025-04-20 00:00:00: +4.7672%; 2025-08-12 00:00:00: +6.8135%; 2025-11-02 00:00:00: +6.9698%, imbalance \u2264 1.4e-02, not solved, at the grid edge in step0"
+
+[dpd_tv.pypsa_eur_germany_100.complete.sweep]
+step0 = 0.0007734
+solved = false
+note = "esb-tune (\u03b1\u2080 grid \u2264 the pilot's largest stable \u03b1\u2080 0.001285 (scale 0.03764); pilot 16 \u00d7 1000 it. on day 1, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: None step0=0.0007734 \u2014 24 h gap 2025-12-27 00:00:00: +42.5878%; 2025-03-28 00:00:00: +42.4785%; 2025-07-12 00:00:00: +51.7033%; 2025-10-31 00:00:00: +47.9180%, imbalance \u2264 1.1e-01, not solved"
+
+[dpd_tv.pypsa_eur_germany_100.grid.sweep]
+step0 = 0.1974
+solved = false
+note = "esb-tune (\u03b1\u2080 grid \u2264 the pilot's largest stable \u03b1\u2080 0.9054 (scale 0.3604); pilot 16 \u00d7 1000 it. on day 1, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: None step0=0.1974 \u2014 24 h gap 2025-12-27 00:00:00: +11.7272%; 2025-03-28 00:00:00: +12.6739%; 2025-07-12 00:00:00: +12.7700%; 2025-10-31 00:00:00: +9.4872%, imbalance \u2264 3.9e-02, not solved"
+
+[dpd_tv.pypsa_eur_germany_100.ring.sweep]
+step0 = 0.1711
+solved = false
+note = "esb-tune (\u03b1\u2080 grid \u2264 the pilot's largest stable \u03b1\u2080 0.2027 (scale 0.941); pilot 16 \u00d7 1000 it. on day 1, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: None step0=0.1711 \u2014 24 h gap 2025-12-27 00:00:00: +41.4801%; 2025-03-28 00:00:00: +35.3687%; 2025-07-12 00:00:00: +49.4519%; 2025-10-31 00:00:00: +44.3735%, imbalance \u2264 9.4e-02, not solved"
+
+[dpd_tv.synthetic_50.complete.sweep]
+step0 = 0.003145
+solved = false
+note = "esb-tune (\u03b1\u2080 grid \u2264 the pilot's largest stable \u03b1\u2080 0.5976 (scale 0.01104); pilot 16 \u00d7 1000 it. on day 1, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: None step0=0.003145 \u2014 24 h gap 2019-01-15 00:00:00: +2.3426%; 2019-05-03 00:00:00: +2.3005%; 2019-07-02 00:00:00: +2.2167%; 2019-10-02 00:00:00: +2.6886%, imbalance \u2264 1.7e-03, not solved, at the grid edge in step0"
+
+[dpd_tv.synthetic_50.grid.sweep]
+step0 = 0.1419
+solved = false
+note = "esb-tune (\u03b1\u2080 grid \u2264 the pilot's largest stable \u03b1\u2080 6.963 (scale 0.06963); pilot 16 \u00d7 1000 it. on day 1, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: None step0=0.1419 \u2014 24 h gap 2019-01-15 00:00:00: +4.9566%; 2019-05-03 00:00:00: +5.8101%; 2019-07-02 00:00:00: +5.7825%; 2019-10-02 00:00:00: +5.9811%, imbalance \u2264 3.7e-03, not solved"
+
+[dpd_tv.synthetic_50.ring.sweep]
+step0 = 2.54
+solved = false
+note = "esb-tune (\u03b1\u2080 grid \u2264 the pilot's largest stable \u03b1\u2080 13.8 (scale 0.138); pilot 16 \u00d7 1000 it. on day 1, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: None step0=2.54 \u2014 24 h gap 2019-01-15 00:00:00: +9.9896%; 2019-05-03 00:00:00: +16.5530%; 2019-07-02 00:00:00: +16.4435%; 2019-10-02 00:00:00: +14.9139%, imbalance \u2264 3.1e-02, not solved"
