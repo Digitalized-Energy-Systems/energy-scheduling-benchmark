@@ -40,7 +40,7 @@ and in `../docs/design.md`.
 MEE's `from_pypsa` / `from_pandapower` into a `Network`, applies the preparation recipe (drop
 unusable units, quadratic cost, storage defaults, CO₂ price) and saves `resources/prepared/NAME.nc`.
 `esb-run` cuts a window (`--start`, `--hours`), builds the mango world (`world.build_world`: one
-agent per bus, the topology and its routes, 0.01 s per hop, seeded loss), lets the algorithm's
+agent per bus, the topology and its routes, 0.01 s per hop — 1 s on lossy runs (D-398), seeded loss), lets the algorithm's
 `setup` add its roles, starts the leader (the first bus), steps the discrete-event world until no
 event is left and writes `schedule.csv`, `meta.json` and `trace.csv` (`outputs.write_run`).
 `--algorithm central` solves the same problem as one cvxpy model: the reference optimum.

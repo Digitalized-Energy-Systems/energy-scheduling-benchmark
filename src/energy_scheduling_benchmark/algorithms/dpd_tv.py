@@ -33,7 +33,7 @@ from ..outputs import IterationTrace, Outcome
 from ..problem import storage
 from ..problem.qp import QP
 from ..problem.rules import GRID_IMPORT_PRICE, predispatched
-from ..world import DELAY_S, leader, longest_hops, topology_graph
+from ..world import hop_delay, leader, longest_hops, topology_graph
 from .bus import read_bus, unit_cost
 
 #: 2026-12-02 D-369: esb-tune grid, 32 α₀ = g / (κ · λ_max(L)) — κ the stiffest bus curvature
@@ -174,7 +174,7 @@ def setup(params: dict, network: Network, full: Network, args):
     """Benchmark wiring (algorithm interface, :mod:`.algorithms`): every bus agent a DPD-TV peer
     on the topology (D-366), the first one also hosts the coordinator (start, ``max_iter``); the
     grid exchange takes no part (C5); returns ``(behavior, agents, routes) -> outcome``."""
-    steps_n, delay_s = len(network.time_index), DELAY_S
+    steps_n, delay_s = len(network.time_index), hop_delay(args.loss_rate)
     m = penalty(network, params["m_factor"])  # 2026-12-02 D-368
 
     def add_roles(behavior, agents, routes):

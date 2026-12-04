@@ -58,6 +58,7 @@ def test_grid_disconnected(toy):
 
 async def test_build_world_and_loss_count(toy):
     world, behavior, agents, comm, routes = build_world(toy, "ring", loss_rate=1.0)
+    assert comm.default_delay_s == 1.0  # lossy runs: 1 s per hop (D-398)
     assert (
         leader(agents) is agents["bus0"]
     )  # the first bus carries the leader role (Q-B7)
@@ -79,7 +80,7 @@ async def test_settle_time_for_multi_hop_reports():
 
     toy = window(datasets.load("toy"), None, 2)
     for topology, expected in [("complete", 0.0), ("ring", 2 * 0.01)]:
-        _, _, agents, _, routes = build_world(toy, topology, 0.0, 0.01)
+        _, _, agents, _, routes = build_world(toy, topology, 0.0)
         buses = [a.aid for a in agents.values()]
         # complete: every bus 1 hop → no wait; ring of 4 with the leader role on bus0: bus2 is 2 hops
         assert settle_s(routes, buses, agents["bus0"].aid, 0.01) == expected

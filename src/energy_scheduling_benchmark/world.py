@@ -75,15 +75,22 @@ def topology_graph(network: Network, kind: str) -> nx.Graph:
     return graph
 
 
-#: 2026-12-01 D-332: simulated delay per hop, s, for every run
+#: 2026-12-01 D-332: simulated delay per hop, s, for every lossless run
 DELAY_S = 0.01
+#: 2026-12-04 D-398: lossy runs: 1 s per hop, exact in binary — with 0.01 a deadline tie broke
+#: by float rounding and moved lossy results (toy consensus: 10937 vs 11479 at 1/64, 0.5, 1, 2 s)
+LOSSY_DELAY_S = 1.0
+
+
+def hop_delay(loss_rate: float) -> float:
+    """Simulated delay per hop, s: :data:`LOSSY_DELAY_S` for a lossy run, else :data:`DELAY_S`."""
+    return LOSSY_DELAY_S if loss_rate > 0 else DELAY_S
 
 
 def build_world(
     network: Network,
     topology: str = "grid",
     loss_rate: float = 0.0,
-    delay_s: float = DELAY_S,
     seed: int = 0,
     trace=None,
 ):
@@ -94,7 +101,9 @@ def build_world(
     """
     behavior = CopperPlateBehavior(network)
     communication = CountingCommunication(
-        loss_percent=loss_rate, default_delay_s=delay_s, rng=random.Random(seed)
+        loss_percent=loss_rate,
+        default_delay_s=hop_delay(loss_rate),
+        rng=random.Random(seed),
     )
     world = create_world(
         start_time=0.0,
