@@ -278,7 +278,8 @@ unserved demand is no win, and a stalled / diverged / is_not_converged run or a 
 outside its limits is never solved, D-321, D-325) plus a printed markdown table. Missing runs go to stderr: runs without
 their central run (skipped) and, per network, windows an algorithm setting lacks that other runs
 have. The batch over the standard grid is `../run_all.sh` (workspace root): all `esb-run`s (central on
-complete only, every other algorithm on every topology — admm too since D-380, D-167) on synthetic_50,
+complete only, every other algorithm on every topology — admm too since D-380, D-167; fdgdm skipped since
+D-397, DPD-TV kept, D-396) on synthetic_50,
 lower_saxony_2025 and pypsa_eur_germany_100 (D-169; `NETWORKS=` for the others), then
 `esb-compare` and `esb-plot runs` (D-164).
 
