@@ -18,7 +18,7 @@ from cvxpy.reductions.solvers.conic_solvers.clarabel_conif import dims_to_solver
 
 class QP:
     def __init__(self, problem: cp.Problem, name: str, almost: bool = False) -> None:
-        # almost: also accept clarabel's AlmostSolved (diffusion, D-233)
+        # almost: also accept clarabel's AlmostSolved (diffusion, FDGDM: D-233; DPD-TV: D-412)
         # canonicalised with the parameters at their current value
         data, _, _ = problem.get_problem_data(cp.CLARABEL)
         self.param_prob = data["param_prob"]  # b for new parameter values (b_for)

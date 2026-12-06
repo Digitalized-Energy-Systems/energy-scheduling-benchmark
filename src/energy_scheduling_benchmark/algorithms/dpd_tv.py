@@ -128,7 +128,11 @@ class BusActor(DPDTVActor):
         # eq. (2): μ : g(x) ≤ y + ρ1 with g = net load − supply (D-365)
         cons.append(self.load - supply - rho <= self._y)
         self._qp = QP(
-            cp.Problem(cp.Minimize(cost + m * rho), cons), f"{aid}: DPD-TV bus QP"
+            cp.Problem(cp.Minimize(cost + m * rho), cons),
+            f"{aid}: DPD-TV bus QP",
+            # 2026-12-07 D-412: Clarabel's AlmostSolved (its 200-iteration limit, residuals ~1e-14 /
+            # 1e-9 on synthetic_50 bus23) is a solution; rejecting it ended 12 runs as "diverged"
+            almost=True,
         )
         self._cols = [
             (cid, [(self._qp.col[v.id], sign) for v, sign in vs])

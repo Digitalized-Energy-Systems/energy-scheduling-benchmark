@@ -1,7 +1,9 @@
 """DPD-TV after Camisa et al. 2021 (S8d, docs/design.md §2.7) against central dispatch."""
 
 import json
+import types
 
+import clarabel
 import numpy as np
 import pandas as pd
 import pytest
@@ -111,3 +113,34 @@ def test_lossy_run_finishes_and_repeats(tmp_path):
     a, b = _meta(tmp_path / "a", "dpd_tv"), _meta(tmp_path / "b", "dpd_tv")
     assert a["stop_reason"] == "max_iter" and a["total_cost"] == b["total_cost"]
     assert a["messages"]["rounds_by_deadline"] > 0 and a["messages"]["lost"] > 0
+
+
+def test_almost_solved_is_a_solution():
+    # D-412: Clarabel's AlmostSolved (iteration limit, tiny residuals) is no divergence — it ended
+    # 12 ROSA runs as "diverged" (synthetic_50 bus23, pypsa DE0 74AC …) while the trace was smooth
+    net = load_network(datasets.prepared_path("toy"))
+    steps = len(net.time_index)
+    actor = dpd_tv.BusActor(
+        _Observe(net, "bus1"), "bus1", steps, 1e4, IterationTrace(1, lambda: 0.0)
+    )
+    solved = actor.local(np.zeros(steps))
+
+    class AlmostSolved:  # the real solver, reporting AlmostSolved
+        def __init__(self, solver):
+            self.solver = solver
+
+        def is_data_update_allowed(self):
+            return True
+
+        def update(self, **data):
+            self.solver.update(**data)
+
+        def solve(self):
+            s = self.solver.solve()
+            return types.SimpleNamespace(
+                status=clarabel.SolverStatus.AlmostSolved, x=s.x, z=s.z
+            )
+
+    actor._qp._solver = AlmostSolved(actor._qp._solver)
+    np.testing.assert_allclose(actor.local(np.zeros(steps)), solved)
+    assert not actor.diverged
