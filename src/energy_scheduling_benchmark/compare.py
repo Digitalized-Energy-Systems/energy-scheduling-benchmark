@@ -5,7 +5,8 @@ central run of the same network, window (start, hours), storage and grid-exchang
 non-central run goes into a CSV (default ``outputs/compare.csv``) and a printed markdown table.
 ``solved_at`` = the first iteration from which |gap| and imbalance/demand stay ≤ esb-tune's ``EPS``
 to the end of the run (empty = ``solved`` false: a negative gap from unserved demand is no win); a
-failed run or a schedule outside a unit / storage limit (> ``LIMIT_TOL``) is never solved.
+failed run or a schedule outside a unit / storage limit (> ``LIMIT_TOL``) is never solved;
+``limit_only`` = unsolved, but solved if the limit check were left out.
 Missing runs are reported, derived from what exists: a run without its central run (row
 skipped), and per network every window an algorithm setting lacks that another run has.
 
@@ -125,6 +126,13 @@ def compare(runs: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
         [_solved_at(r) for r in rows.itertuples()], dtype="Int64"
     )
     rows["solved"] = rows.solved_at.notna()
+    # 2026-12-07 D-421: unsolved only by a broken limit (D-325), told apart in the accuracy heatmap
+    rows["limit_only"] = [
+        not r.solved
+        and max(r.limit_violation_mw, r.soc_violation_mwh) > LIMIT_TOL
+        and _solved_at(r, limits=False) is not None
+        for r in rows.itertuples()
+    ]
     return rows.drop(columns="central_surplus_mwh").reset_index(drop=True), missing
 
 
@@ -134,7 +142,7 @@ FAILED = ("stalled", "diverged", "is_not_converged")
 LIMIT_TOL = 1e-3
 
 
-def _solved_at(r) -> int | None:
+def _solved_at(r, limits: bool = True) -> int | None:
     """``tune.solved_at`` on the run's ``trace.csv`` plus its final ``meta.json`` values as the
     last row (a solved run is solved in what it reports); the final values alone without a trace
     or with the grid exchange (the trace has neither its import cost nor its balancing)."""
@@ -142,7 +150,7 @@ def _solved_at(r) -> int | None:
         pd.isna(r.total_cost)
         or pd.isna(r.central_cost)
         or r.stop_reason in FAILED
-        or max(r.limit_violation_mw, r.soc_violation_mwh) > LIMIT_TOL
+        or (limits and max(r.limit_violation_mw, r.soc_violation_mwh) > LIMIT_TOL)
     ):
         return None
     trace = None if r.grid_exchange else read_trace(Path(r.run) / "trace.csv")

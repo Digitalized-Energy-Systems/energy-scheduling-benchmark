@@ -275,7 +275,8 @@ imbalance shortfall/surplus, iterations, stop reason, messages, wall time, windo
 `solved_at` = the first iteration from which |gap| and imbalance/demand stay ≤ esb-tune's `EPS` = 1e-3
 to the end of `trace.csv` plus the final meta values, empty = `solved` false — a negative gap from
 unserved demand is no win, and a stalled / diverged / is_not_converged run or a schedule more than 1e-3 MW / MWh
-outside its limits is never solved, D-321, D-325) plus a printed markdown table. Missing runs go to stderr: runs without
+outside its limits is never solved, D-321, D-325; `limit_only` = unsolved, but solved if the limit check were left
+out, D-421) plus a printed markdown table. Missing runs go to stderr: runs without
 their central run (skipped) and, per network, windows an algorithm setting lacks that other runs
 have. The batch over the standard grid is `../run_all.sh` (workspace root): all `esb-run`s (central on
 complete only, every other algorithm on every topology — admm too since D-380, D-167; fdgdm skipped since
@@ -300,7 +301,11 @@ but not in the curve, so a curve can end below its bar.
 - `esb-plot runs [ROOT]` (default `outputs`; lossless runs): `plots/gap`, `plots/effort`
   (iterations up to `solved_at`, messages pro-rated as `messages_sent` × `solved_at` / iterations;
   an unsolved run's whole run) per network × day and topology, unsolved bars hatched (D-321), and
-  `plots/convergence_<network>_<day>_[no]storage` (all algorithms per topology).
+  `plots/convergence_<network>_<day>_[no]storage` (all algorithms per topology); for the paper (plan C4, one
+  column, D-419–D-425) `plots/accuracy` (heatmap algorithm × network/topology: colour = median |gap|, log, clipped
+  at 1e-4 %; text = solved of the 8 instances, " +n" limit-only misses), `plots/messages` (same layout: median
+  messages until solved, an unsolved run's whole run) and `plots/profiles` (Dolan–Moré performance profiles of
+  iterations, messages and simulated time until solved, topologies pooled, unsolved = ∞, over log₂ τ).
 
 ## World
 

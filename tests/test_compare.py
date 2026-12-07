@@ -73,3 +73,7 @@ def test_solved_rule(tmp_path):
     assert not rows.loc["off_at_end"].solved
     assert not rows.loc["failed"].solved
     assert not rows.loc["off_limits"].solved  # 2026-12-01 D-325: outside a unit limit
+    # 2026-12-07 D-421: only the limit keeps it unsolved; a wrong cost is no limit-only miss
+    assert rows.limit_only.to_dict() == {
+        "cheap": False, "traced": False, "off_at_end": False, "failed": False, "off_limits": True,
+    }  # fmt: skip

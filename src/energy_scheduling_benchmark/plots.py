@@ -13,12 +13,16 @@ Usage::
     esb-plot sweeps [ROOT]   # every sweep.json under ROOT (default outputs/sweeps) → <sweep>/plots/
                              # + ROOT/plots/overview_<algorithm>
     esb-plot runs [ROOT]     # esb-run folders under ROOT (default outputs) → ROOT/plots/
+
+``runs`` also draws the paper figures of plan C4 (D-419–D-425): ``accuracy`` and ``messages``
+(heatmaps algorithm × network/topology) and ``profiles`` (Dolan–Moré performance profiles).
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import textwrap
 from pathlib import Path
 
 import numpy as np
@@ -371,6 +375,19 @@ def plot_runs(root: Path) -> None:
     fig.update_yaxes(type="log", matches=None, title_text="")
     fig.update_layout(title="effort until solved (hatched: unsolved, whole run)")
     save(fig, root / "plots" / "effort", width=1400, height=700)
+    # 2026-12-07 D-390, D-421–D-424: one-column heatmaps for the paper
+    # shortcut: one variant per algorithm (as run_all.sh runs them), group by label to compare variants
+    cells = rows.groupby(["algorithm", "network", "topology"])
+    n_lim = cells.limit_only.sum()
+    heatmap(
+        cells.gap_pct.agg(lambda g: g.abs().median()),
+        cells.solved.sum().astype(str) + n_lim.map(lambda n: f" +{n}" if n else ""),
+        root / "plots" / "accuracy", "median |gap| [%]", floor=1e-4,
+    )  # fmt: skip
+    messages = cells.messages.median()
+    heatmap(messages, messages.map(_si), root / "plots" / "messages", "messages")
+    rows["sim_time"] = [_sim_time_at(r) for r in rows.itertuples()]
+    profiles(rows, root / "plots" / "profiles")
     for (network, start, storage), case in rows.groupby(
         ["network", "start", "storage"]
     ):
@@ -394,6 +411,107 @@ def plot_runs(root: Path) -> None:
         convergence_layout(fig)
         save(fig, root / "plots" / f"convergence_{network}_{day}_{st}", width=1200)
     print(f"{root}/plots/")
+
+
+def _sim_time_at(r) -> float:
+    """Simulated time at ``solved_at`` from ``trace.csv``; the run's own when unsolved or when only
+    its final values solve it (D-321)."""
+    trace = read_trace(Path(r.run) / "trace.csv") if r.solved else None
+    at = [] if trace is None else trace.sim_time_s[trace.iteration == r.solved_at]
+    return at.iloc[0] if len(at) else r.sim_time_s
+
+
+#: 2026-12-07: a dash per algorithm (ALGORITHMS order), so the profiles read in grayscale too
+DASHES = dict(
+    zip(_ALGS, ["solid", "dash", "dot", "dashdot", "longdash", "longdashdot"])
+)
+
+
+def _ordered(algorithms) -> list[str]:
+    """``ALGORITHMS`` order (as ``COLORS``), others (e.g. dummy) after them."""
+    return [a for a in COLORS if a in set(algorithms)] + sorted(
+        set(algorithms) - set(COLORS)
+    )
+
+
+def _si(v: float) -> str:
+    """1.58M, 228k, 950 — the cell text of the message heatmap (D-423)."""
+    for d, s in ((1e6, "M"), (1e3, "k")):
+        if v >= d:
+            return f"{v / d:.3g}{s}"
+    return f"{v:.3g}"
+
+
+def heatmap(
+    value: pd.Series, text: pd.Series, path: Path, title: str, floor=None
+) -> None:
+    """D-424: rows = algorithms, columns = network × topology; colour = log₁₀ *value* (clipped at
+    *floor*, D-422), *text* in the cells."""
+    v = value.unstack(["network", "topology"])
+    v = v.loc[_ordered(v.index)]
+    # a cell of 0 (e.g. no messages) has no log: drawn empty, its text stays
+    z = np.log10(v.clip(lower=floor) if floor else v).replace(-np.inf, np.nan)
+    ticks = np.arange(np.floor(np.nanmin(z)), np.ceil(np.nanmax(z)) + 1)
+    low = np.log10(floor) if floor else -np.inf
+    fig = go.Figure(
+        go.Heatmap(
+            z=z.to_numpy(float), y=list(v.index), customdata=v.to_numpy(float),
+            # network names wrap at "_" (lines ≤ 13 characters) to fit over their three cells
+            x=[["<br>".join(textwrap.wrap(n.replace("_", "_ "), 13)).replace(" ", "")
+                for n, _ in v.columns],
+               [tp for _, tp in v.columns]],
+            text=text.unstack(["network", "topology"]).loc[v.index, v.columns],
+            texttemplate="%{text}", hovertemplate="%{y} · %{x}: %{customdata:.3g}<extra></extra>",
+            colorscale="Blues", xgap=2, ygap=2,
+            colorbar=dict(
+                title=dict(text=title, side="top"), orientation="h", y=1.02, yanchor="bottom",
+                thickness=10, tickvals=ticks,
+                ticktext=[("≤ " if k <= low else "") + f"1e{k:.0f}" for k in ticks],
+            ),
+        )
+    )  # fmt: skip
+    fig.update_yaxes(autorange="reversed")
+    fig.update_xaxes(tickangle=-90)
+    fig.update_layout(font_size=11, margin=dict(l=10, r=10, t=10, b=10))
+    save(fig, path, width=340, height=330)
+
+
+def profiles(rows: pd.DataFrame, path: Path) -> None:
+    """D-391, D-425: Dolan & Moré performance profiles of the effort until solved, topologies
+    pooled — ratio to the best algorithm per problem, unsolved = ∞, ρ over log₂ τ."""
+    problem = [rows[c] for c in ("network", "start", "storage", "topology")]
+    n = rows.groupby(problem).ngroups
+    metrics = {
+        "iterations": "iterations",
+        "messages": "messages",
+        "simulated time": "sim_time",
+    }
+    fig = make_subplots(
+        rows=3, cols=1, subplot_titles=list(metrics), vertical_spacing=0.1
+    )
+    for i, col in enumerate(metrics.values(), 1):
+        t = rows[col].astype(float).where(rows.solved, np.inf)
+        best = t.groupby(problem).transform("min")
+        with np.errstate(divide="ignore", invalid="ignore"):
+            r = pd.Series(np.where(t == best, 0.0, np.log2(t / best)), index=rows.index)
+        r = r.where(np.isfinite(t), np.inf)
+        end = max(1.0, r[np.isfinite(r)].max() * 1.05)
+        for alg in _ordered(rows.algorithm):
+            ra = np.sort(r[rows.algorithm == alg].to_numpy())
+            ra = ra[np.isfinite(ra)]
+            fig.add_scatter(
+                x=np.r_[0, ra, end], y=np.r_[0, np.arange(1, len(ra) + 1), len(ra)] / n,
+                mode="lines", line=dict(color=color(alg), dash=DASHES.get(alg), shape="hv", width=2),
+                name=alg, legendgroup=alg, showlegend=i == 1, row=i, col=1,
+            )  # fmt: skip
+    fig.update_yaxes(range=[0, 1.02], title_text="ρ")
+    fig.update_xaxes(title_text="log₂ τ", row=3, col=1)
+    fig.update_annotations(font_size=11)  # the panel titles
+    fig.update_layout(
+        font_size=11, margin=dict(l=10, r=10, t=20, b=10),
+        legend=dict(orientation="h", y=-0.12, x=0),
+    )  # fmt: skip
+    save(fig, path, width=340, height=520)
 
 
 def main(argv: list[str] | None = None) -> None:

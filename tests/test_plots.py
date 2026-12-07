@@ -109,6 +109,34 @@ def test_run_plots(tmp_path):
     next(tmp_path.glob("toy/admm/*/trace.csv")).write_text("")
     plots.main(["runs", str(tmp_path)])
     _written(tmp_path / "plots", "gap", "effort", "convergence_toy_20240101_storage")
+    _written(tmp_path / "plots", "accuracy", "messages", "profiles")  # 2026-12-07 D-419
+
+
+def test_profiles_dolan_more(monkeypatch, tmp_path):
+    # 2026-12-07 D-391, D-425: ratio to the best per problem, unsolved = ∞, ρ over log₂ τ
+    import pandas as pd
+
+    figs = {}
+    monkeypatch.setattr(
+        plots, "save", lambda fig, path, **kw: figs.setdefault(path.name, fig)
+    )
+    rows = pd.DataFrame(
+        {"network": "n", "start": "s", "storage": True, "topology": ["a", "a", "b", "b"],
+         "algorithm": ["admm", "consensus"] * 2, "solved": [True, True, True, False],
+         "iterations": [10, 40, 5, 9], "messages": 1.0, "sim_time": 1.0}
+    )  # fmt: skip
+    plots.profiles(rows, tmp_path / "profiles")
+    consensus, admm = figs["profiles"].data[
+        :2
+    ]  # the iterations panel, ALGORITHMS order
+    assert list(admm.x) == [0, 0, 0, 2.1] and list(admm.y) == [
+        0,
+        0.5,
+        1,
+        1,
+    ]  # best on both
+    # 4× admm's iterations on a (log₂ τ = 2), unsolved on b: never reaches ρ = 1
+    assert list(consensus.x) == [0, 2, 2.1] and list(consensus.y) == [0, 0.5, 0.5]
 
 
 def test_run_plots_skip_lossy_only(tmp_path, capsys):
