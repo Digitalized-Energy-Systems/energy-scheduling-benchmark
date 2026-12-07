@@ -15,7 +15,9 @@ Usage::
     esb-plot runs [ROOT]     # esb-run folders under ROOT (default outputs) → ROOT/plots/
 
 ``runs`` also draws the paper figures of plan C4 (D-419–D-425): ``accuracy`` and ``messages``
-(heatmaps algorithm × network/topology) and ``profiles`` (Dolan–Moré performance profiles).
+(heatmaps algorithm × network/topology) and ``profiles`` (Dolan–Moré performance profiles); and of
+plan C5 (D-426–D-433): ``loss`` (gap under drop, time under resend vs. loss rate). Every other run
+figure is lossless only (D-410).
 """
 
 from __future__ import annotations
@@ -32,8 +34,9 @@ import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
 from .algorithms import ALGORITHMS
-from .compare import compare, load_runs
+from .compare import FAILED, compare, load_runs
 from .tune import read_trace
+from .world import hop_delay
 
 # 2026-12-01 D-333: colour-blind safe, one per algorithm in ALGORITHMS order (a new one gets the next);
 # dummy (a test baseline) keeps the grey fallback
@@ -337,12 +340,14 @@ def plot_runs(root: Path) -> None:
     if runs.empty:
         raise SystemExit(f"no runs under {root}/<network>/<algorithm>/<run>/")
     rows, _ = compare(runs)
-    # shortcut: lossless runs only; the loss dimension (drop / resend) gets its own figure — own plan
-    # after the lossy runs (2026-12-04 D-410)
+    lossy = rows[rows.loss_rate > 0]
+    # 2026-12-04 D-410: lossless figures; the loss dimension has its own figure (2026-12-07 D-433)
     rows = rows[rows.loss_rate == 0].copy()
     if rows.empty:  # e.g. an S5 batch folder: say so instead of writing empty figures
         print(f"no lossless runs with a central run under {root}: no figures")
         return
+    if not lossy.empty:
+        loss(pd.concat([rows, lossy]), root / "plots" / "loss")
     rows["label"] = rows.algorithm + rows.variant.map(lambda v: f"[{v}]" if v else "")
     rows["case"] = (
         rows.network + " " + pd.to_datetime(rows.start).dt.strftime("%m-%d")
@@ -512,6 +517,80 @@ def profiles(rows: pd.DataFrame, path: Path) -> None:
         legend=dict(orientation="h", y=-0.12, x=0),
     )  # fmt: skip
     save(fig, path, width=340, height=520)
+
+
+def _quartiles(s: pd.Series) -> pd.Series:
+    """Quartiles without interpolation, so a failed run's ∞ stays ∞ (D-429)."""
+    q = np.quantile(s, [0.25, 0.5, 0.75], method="inverted_cdf")
+    return pd.Series(q, index=["q1", "median", "q3"])
+
+
+def loss(rows: pd.DataFrame, path: Path) -> None:
+    """D-426–D-433: |gap| under drop (top) and simulated time under resend ÷ the lossless run
+    (bottom) vs. loss rate; complete topology, networks pooled; median + interquartile band."""
+    c = rows[rows.topology == "complete"].copy()
+    failed = c.stop_reason.isin(FAILED) | c.gap_pct.isna()
+    c["gap"] = c.gap_pct.abs().clip(lower=1e-4).where(~failed, np.inf)  # D-429, D-430
+    # D-432: simulated time in hop delays (D-398) ÷ the same instance's lossless run
+    c["hops"] = c.sim_time_s / c.loss_rate.map(hop_delay)
+    key = ["network", "algorithm", "variant", "start", "storage"]
+    c = c.join(c[c.loss_rate == 0].set_index(key).hops.rename("base"), on=key)
+    c["time"] = c.hops / c.base
+    by = ["algorithm", "loss_rate"]
+    gap = c[~c.resend].groupby(by).gap.apply(_quartiles).unstack()
+    time = c[c.resend | (c.loss_rate == 0)].dropna(subset="time")
+    time = time.groupby(by).time.apply(_quartiles).unstack()
+    # ∞ at the top edge, one decade above the largest finite value (D-429)
+    cap = 10.0 ** (np.ceil(np.log10(gap.replace(np.inf, np.nan).max().max())) + 1)
+    gap = gap.replace(np.inf, cap)
+    fig = make_subplots(rows=2, cols=1, shared_xaxes=True, vertical_spacing=0.06)
+    for alg in _ordered(c.algorithm):
+        for row, stats in ((1, gap), (2, time)):
+            if alg not in stats.index:
+                continue
+            s = stats.loc[alg]
+            x = [f"{100 * r:g} %" for r in s.index]  # D-431: the rates as categories
+            band = dict(mode="lines", line=dict(width=0, color=color(alg)), showlegend=False,
+                        hoverinfo="skip", row=row, col=1)  # fmt: skip
+            fig.add_scatter(x=x, y=s.q3, meta=f"{row} {alg} q3", **band)
+            fig.add_scatter(
+                x=x,
+                y=s.q1,
+                meta=f"{row} {alg} q1",
+                fill="tonexty",
+                opacity=0.15,
+                **band,
+            )
+            fig.add_scatter(
+                x=x, y=s["median"], meta=f"{row} {alg} median", mode="lines+markers",
+                line=dict(color=color(alg), dash=DASHES.get(alg), width=2),
+                marker_symbol=["x" if v >= cap else "circle" for v in s["median"]],
+                name=alg, legendgroup=alg, showlegend=row == 1, row=row, col=1,
+            )  # fmt: skip
+    drop = c[~c.resend].groupby("loss_rate").time.median()
+    fig.add_scatter(
+        x=[f"{100 * r:g} %" for r in drop.index], y=drop, meta="2 drop", name="drop (all)",
+        mode="lines", line=dict(color="#7f7f7f", width=1.5), row=2, col=1,
+    )  # fmt: skip
+    ticks = 10.0 ** np.arange(-4, np.log10(cap))
+    fig.update_yaxes(
+        type="log", row=1, col=1, title_text="|gap| [%], drop",
+        range=[-4.3, np.log10(cap) + 0.3], tickvals=[*ticks, cap],
+        ticktext=["≤ 1e-4", *[f"1e{k:.0f}" for k in np.log10(ticks[1:])], "∞ diverged"],
+    )  # fmt: skip
+    fig.update_yaxes(
+        type="log",
+        row=2,
+        col=1,
+        title_text="time ÷ lossless",
+        tickvals=[1, 2, 5, 10, 20, 50, 100],
+    )
+    fig.update_xaxes(title_text="message loss", row=2, col=1)
+    fig.update_layout(
+        font_size=11, margin=dict(l=10, r=10, t=10, b=10),
+        legend=dict(orientation="h", y=-0.15, x=0),
+    )  # fmt: skip
+    save(fig, path, width=340, height=560)
 
 
 def main(argv: list[str] | None = None) -> None:

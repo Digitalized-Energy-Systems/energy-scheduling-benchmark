@@ -284,8 +284,8 @@ D-397, DPD-TV kept, D-396) on synthetic_50,
 lower_saxony_2025 and pypsa_eur_germany_100 (D-169; `NETWORKS=` for the others), then
 `esb-compare` and `esb-plot runs` (D-164). `LOSS_RATES="0.01 0.05 0.2"` runs the lossy grid instead (default
 0 = lossless): complete only, central skipped, each rate dropped with seeds 0 1 2 and resent (`--resend`)
-with seed 0 (D-407, D-408; `SCENARIOS=drop` or `resend` narrows); `esb-plot runs` still draws the lossless
-runs only (the loss figure comes with its own plan, D-410).
+with seed 0 (D-407, D-408; `SCENARIOS=drop` or `resend` narrows); `esb-plot runs` draws the lossy runs in
+`plots/loss` only, every other run figure from the lossless runs (D-410, D-433).
 
 `esb-plot` (plan B4, D-157–D-163; extra `[plot]`) draws every figure twice, interactive HTML and a
 PDF for print, next to its data; convergence curves run over iteration, |gap| on a log axis (the
@@ -298,14 +298,17 @@ but not in the curve, so a curve can end below its bar.
   × failed, · pruned; admm: iterations and gap per day vs. ρ; deed_admm: the same vs. γ, one
   column per β, D-185; diffusion: the same vs. μ, its ηα / μ_IS variants in one column; exact_diffusion: the same vs. μ); per algorithm
   `ROOT/plots/overview_<algorithm>` (chosen set's mean tuning-day gap, network × topology).
-- `esb-plot runs [ROOT]` (default `outputs`; lossless runs): `plots/gap`, `plots/effort`
+- `esb-plot runs [ROOT]` (default `outputs`; lossless runs, except `plots/loss`): `plots/gap`, `plots/effort`
   (iterations up to `solved_at`, messages pro-rated as `messages_sent` × `solved_at` / iterations;
   an unsolved run's whole run) per network × day and topology, unsolved bars hatched (D-321), and
   `plots/convergence_<network>_<day>_[no]storage` (all algorithms per topology); for the paper (plan C4, one
   column, D-419–D-425) `plots/accuracy` (heatmap algorithm × network/topology: colour = median |gap|, log, clipped
   at 1e-4 %; text = solved of the 8 instances, " +n" limit-only misses), `plots/messages` (same layout: median
   messages until solved, an unsolved run's whole run) and `plots/profiles` (Dolan–Moré performance profiles of
-  iterations, messages and simulated time until solved, topologies pooled, unsolved = ∞, over log₂ τ).
+  iterations, messages and simulated time until solved, topologies pooled, unsolved = ∞, over log₂ τ); for plan C5
+  (D-426–D-433) `plots/loss` (complete topology, networks pooled, median + interquartile band vs. loss rate 0 / 1 /
+  5 / 20 %: top |gap| under drop, a failed run = ∞ at the top edge; bottom simulated time under resend ÷ the same
+  instance's lossless run in hop delays, drop as one grey line).
 
 ## World
 

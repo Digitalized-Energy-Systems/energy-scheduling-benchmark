@@ -105,11 +105,16 @@ def test_run_plots(tmp_path):
     common += ["--out", str(tmp_path)]
     for alg in ("central", "consensus", "admm", "dummy"):  # dummy: no trace.csv
         esb_run([*common, "--algorithm", alg])
+    esb_run(
+        [*common, "--algorithm", "consensus", "--loss-rate", "0.1"]
+    )  # 2026-12-07 D-433
     # 2026-12-01 D-330: a run that never iterated leaves an empty trace.csv: no curve, no crash
     next(tmp_path.glob("toy/admm/*/trace.csv")).write_text("")
     plots.main(["runs", str(tmp_path)])
     _written(tmp_path / "plots", "gap", "effort", "convergence_toy_20240101_storage")
-    _written(tmp_path / "plots", "accuracy", "messages", "profiles")  # 2026-12-07 D-419
+    _written(
+        tmp_path / "plots", "accuracy", "messages", "profiles", "loss"
+    )  # D-419, D-433
 
 
 def test_profiles_dolan_more(monkeypatch, tmp_path):
@@ -166,3 +171,41 @@ def test_gap_pct_edges():
     assert list(g) == [-100.0, 100.0, 0.0]
     assert plots.gap_pct([0.0], 0.0)[0] == 0.0  # renewables cover: equal costs, gap 0
     assert plots.np.isnan(plots.gap_pct([1.0], 0.0)[0])
+
+
+def test_loss_figure(monkeypatch, tmp_path):
+    # 2026-12-07 D-426–D-433: gap under drop (a diverged run = ∞), resend time ÷ lossless in hops
+    import pandas as pd
+
+    figs = {}
+    monkeypatch.setattr(
+        plots, "save", lambda fig, path, **kw: figs.setdefault(path.name, fig)
+    )
+    run = dict(
+        network="n",
+        algorithm="admm",
+        variant="",
+        start="s",
+        storage=True,
+        topology="complete",
+    )
+    ok = dict(stop_reason="converged")
+    rows = pd.DataFrame(
+        [
+            run | ok | dict(loss_rate=0.0, resend=False, gap_pct=0.1, sim_time_s=2.0),  # 200 hops
+            run | ok | dict(loss_rate=0.01, resend=False, gap_pct=-0.2, sim_time_s=400.0),
+            run | ok | dict(loss_rate=0.01, resend=False, gap_pct=0.4, sim_time_s=400.0),
+            run | dict(loss_rate=0.01, resend=False, gap_pct=None, stop_reason="diverged", sim_time_s=None),
+            run | ok | dict(loss_rate=0.01, resend=True, gap_pct=0.1, sim_time_s=300.0),
+        ]
+    )  # fmt: skip
+    plots.loss(rows, tmp_path / "loss")
+    t = {tr.meta: tr for tr in figs["loss"].data}
+    # drop at 1 %: |gap| 0.2, 0.4, ∞ → quartiles without interpolation; ∞ one decade above 0.4
+    assert list(t["1 admm q1"].y) == [0.1, 0.2] and list(t["1 admm median"].y) == [
+        0.1,
+        0.4,
+    ]
+    assert list(t["1 admm q3"].y) == [0.1, 10.0]
+    assert list(t["2 admm median"].y) == [1.0, 1.5]  # resend: 300 hops ÷ 200 hops
+    assert list(t["2 drop"].y) == [1.0, 2.0]  # the diverged run has no time: left out
