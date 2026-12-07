@@ -527,7 +527,7 @@ def _quartiles(s: pd.Series) -> pd.Series:
 
 def loss(rows: pd.DataFrame, path: Path) -> None:
     """D-426–D-433: |gap| under drop (top) and simulated time under resend ÷ the lossless run
-    (bottom) vs. loss rate; complete topology, networks pooled; median + interquartile band."""
+    (bottom) vs. loss rate; complete topology, networks pooled; median + interquartile whiskers."""
     c = rows[rows.topology == "complete"].copy()
     failed = c.stop_reason.isin(FAILED) | c.gap_pct.isna()
     c["gap"] = c.gap_pct.abs().clip(lower=1e-4).where(~failed, np.inf)  # D-429, D-430
@@ -544,33 +544,31 @@ def loss(rows: pd.DataFrame, path: Path) -> None:
     cap = 10.0 ** (np.ceil(np.log10(gap.replace(np.inf, np.nan).max().max())) + 1)
     gap = gap.replace(np.inf, cap)
     fig = make_subplots(rows=2, cols=1, shared_xaxes=True, vertical_spacing=0.06)
-    for alg in _ordered(c.algorithm):
+    rates, algs = sorted(c.loss_rate.unique()), _ordered(c.algorithm)
+    for k, alg in enumerate(algs):
+        # 2026-12-07 D-434: interquartile whiskers, dodged per algorithm (bands overlapped)
+        dx = 0.08 * (k - (len(algs) - 1) / 2)
         for row, stats in ((1, gap), (2, time)):
             if alg not in stats.index:
                 continue
             s = stats.loc[alg]
-            x = [f"{100 * r:g} %" for r in s.index]  # D-431: the rates as categories
-            band = dict(mode="lines", line=dict(width=0, color=color(alg)), showlegend=False,
-                        hoverinfo="skip", row=row, col=1)  # fmt: skip
-            fig.add_scatter(x=x, y=s.q3, meta=f"{row} {alg} q3", **band)
             fig.add_scatter(
-                x=x,
-                y=s.q1,
-                meta=f"{row} {alg} q1",
-                fill="tonexty",
-                opacity=0.15,
-                **band,
-            )
-            fig.add_scatter(
-                x=x, y=s["median"], meta=f"{row} {alg} median", mode="lines+markers",
-                line=dict(color=color(alg), dash=DASHES.get(alg), width=2),
+                x=[rates.index(r) + dx for r in s.index], y=s["median"], meta=f"{row} {alg}",
+                error_y=dict(array=s.q3 - s["median"], arrayminus=s["median"] - s.q1,
+                             width=0, thickness=1.5, color=color(alg)),
+                mode="lines+markers", line=dict(color=color(alg), dash=DASHES.get(alg), width=1.5),
                 marker_symbol=["x" if v >= cap else "circle" for v in s["median"]],
                 name=alg, legendgroup=alg, showlegend=row == 1, row=row, col=1,
             )  # fmt: skip
     drop = c[~c.resend].groupby("loss_rate").time.median()
     fig.add_scatter(
-        x=[f"{100 * r:g} %" for r in drop.index], y=drop, meta="2 drop", name="drop (all)",
+        x=[rates.index(r) for r in drop.index], y=drop, meta="2 drop", name="drop (all)",
         mode="lines", line=dict(color="#7f7f7f", width=1.5), row=2, col=1,
+    )  # fmt: skip
+    # D-431: the rates evenly spaced, as categories
+    fig.update_xaxes(
+        tickvals=list(range(len(rates))), ticktext=[f"{100 * r:g} %" for r in rates],
+        range=[-0.5, len(rates) - 0.5],
     )  # fmt: skip
     ticks = 10.0 ** np.arange(-4, np.log10(cap))
     fig.update_yaxes(

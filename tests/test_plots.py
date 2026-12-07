@@ -202,10 +202,9 @@ def test_loss_figure(monkeypatch, tmp_path):
     plots.loss(rows, tmp_path / "loss")
     t = {tr.meta: tr for tr in figs["loss"].data}
     # drop at 1 %: |gap| 0.2, 0.4, ∞ → quartiles without interpolation; ∞ one decade above 0.4
-    assert list(t["1 admm q1"].y) == [0.1, 0.2] and list(t["1 admm median"].y) == [
-        0.1,
-        0.4,
-    ]
-    assert list(t["1 admm q3"].y) == [0.1, 10.0]
-    assert list(t["2 admm median"].y) == [1.0, 1.5]  # resend: 300 hops ÷ 200 hops
+    gap = t["1 admm"]  # D-434: median + interquartile whiskers
+    assert list(gap.y) == [0.1, 0.4] and list(gap.x) == [0, 1]
+    assert list(gap.error_y.arrayminus) == pytest.approx([0, 0.2])  # q1 0.2
+    assert list(gap.error_y.array) == pytest.approx([0, 9.6])  # q3 ∞ → 10
+    assert list(t["2 admm"].y) == [1.0, 1.5]  # resend: 300 hops ÷ 200 hops
     assert list(t["2 drop"].y) == [1.0, 2.0]  # the diverged run has no time: left out
