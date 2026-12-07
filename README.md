@@ -306,7 +306,7 @@ but not in the curve, so a curve can end below its bar.
   at 1e-4 %; text = solved of the 8 instances, " +n" limit-only misses), `plots/messages` (same layout: median
   messages until solved, an unsolved run's whole run) and `plots/profiles` (Dolan–Moré performance profiles of
   iterations, messages and simulated time until solved, topologies pooled, unsolved = ∞, over log₂ τ); for plan C5
-  (D-426–D-433) `plots/loss` (complete topology, networks pooled, median + interquartile band vs. loss rate 0 / 1 /
+  (D-426–D-434) `plots/loss` (complete topology, networks pooled, median + interquartile whiskers vs. loss rate 0 / 1 /
   5 / 20 %: top |gap| under drop, a failed run = ∞ at the top edge; bottom simulated time under resend ÷ the same
   instance's lossless run in hop delays, drop as one grey line).
 
