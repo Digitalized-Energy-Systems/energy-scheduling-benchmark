@@ -66,24 +66,23 @@ def test_sweep_plots(monkeypatch, tmp_path):
     # 2026-12-08 D-442: one curve per sweep (its worst day) instead of one per tuning day
     _written(tmp_path / "plots", "winners_worst_day")
     assert lines["winners_worst_day"] == sorted(algs)
+    _written(tmp_path / "plots", "winners_best_day")  # 2026-12-08 D-460
+    assert lines["winners_best_day"] == sorted(algs)
     assert len(lines["winners_convergence"]) == len(starts) * len(algs)
 
 
-def test_worst_day_ranked_as_select():
-    # 2026-12-08 D-443: unsolved before solved (largest |gap|), else the latest solved_at;
-    # a failed day (no gap) is the worst
+def test_rank_days_as_select():
+    # 2026-12-08 D-443, D-460: solved first (by solved_at), then unsolved (by |gap|), a failed
+    # day (no gap) last — the best day is the first, the worst the last
     nan = float("nan")
     days = plots.pd.DataFrame(
         {
-            "day": list("abcd"),
-            "solved_at": [10, 50, nan, nan],
-            "gap": [0, 0, -0.01, 0.002],
+            "day": ["b", "c", "failed", "a", "d"],
+            "solved_at": [50, nan, nan, 10, nan],
+            "gap": [0, -0.01, nan, 0, 0.002],
         }
     )
-    assert plots.worst_day(days).day.item() == "c"
-    assert plots.worst_day(days[:2]).day.item() == "b"
-    failed = plots.pd.DataFrame({"day": ["d"], "solved_at": [nan], "gap": [nan]})
-    assert plots.worst_day(plots.pd.concat([days, failed])).day.item() == "d"
+    assert list(plots.rank_days(days).day) == ["a", "b", "d", "c", "failed"]
 
 
 def test_sweep_grid_of_an_unknown_algorithm(tmp_path):
@@ -158,6 +157,12 @@ def test_run_plots(monkeypatch, tmp_path):
     # the toy network's 4 bus agents, not its units; consensus on complete: ≥ 4 · 3 per iteration
     consensus = next(t for t in figs["scaling"].data if t.name == "consensus")
     assert list(consensus.x) == [4] and consensus.y[0] >= 12
+    # 2026-12-08 D-461: the toy runs start 2024-01-01 (winter, storage); admm's trace is empty,
+    # dummy has none, the lossy run is left out: one curve
+    lines = [
+        t.meta for t in figs["winners_day_winter_storage"].data if t.mode == "lines"
+    ]
+    assert lines == ["consensus"]
 
 
 def test_profiles_dolan_more(monkeypatch, tmp_path):

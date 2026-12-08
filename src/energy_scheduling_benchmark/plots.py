@@ -11,14 +11,16 @@ cost is the units' cost only: in ``--grid-exchange`` runs the import added after
 Usage::
 
     esb-plot sweeps [ROOT]   # every sweep.json under ROOT (default outputs/sweeps) → <sweep>/plots/
-                             # + ROOT/plots/overview_<algorithm>, winners_convergence
+                             # + ROOT/plots/overview_<algorithm>, winners_convergence,
+                             #   winners_worst_day, winners_best_day
     esb-plot runs [ROOT]     # esb-run folders under ROOT (default outputs) → ROOT/plots/
 
 ``runs`` also draws the paper figures of plan C4 (D-419–D-425): ``accuracy`` and ``messages``
 (heatmaps algorithm × network/topology) and ``profiles`` (Dolan–Moré performance profiles); and of
 plan C5 (D-426–D-433): ``loss`` (gap under drop, time under resend vs. loss rate); the heatmaps
 ``iterations``, ``sim_time``, ``wall_time`` and ``balance`` and the ``scaling`` figure (messages per
-iteration vs. bus agents) (D-439–D-441). Every other run figure is lossless only (D-410).
+iteration vs. bus agents) (D-439–D-441); ``winners_day_<season>_[no]storage`` (every algorithm's
+tuned run per season, D-461). Every other run figure is lossless only (D-410).
 """
 
 from __future__ import annotations
@@ -314,80 +316,63 @@ def overview(root: Path, summary: pd.DataFrame) -> None:
         save(fig, root / "plots" / f"overview_{alg}", width=900, height=500)
 
 
-def worst_day(days: pd.DataFrame) -> pd.DataFrame:
-    """2026-12-08 D-443: a set's worst tuning day (its sweep.csv row): unsolved before solved, as
-    ``tune.select``; among solved days the latest ``solved_at``, among unsolved ones the largest
-    |gap| (what the winners figure shows; select's tiers also weigh the imbalance); a failed day
-    (no gap) is the worst."""
+def rank_days(days: pd.DataFrame) -> pd.DataFrame:
+    """2026-12-08 D-443, D-460: a set's tuning days (sweep.csv rows), best first: solved before
+    unsolved, as ``tune.select``; among solved days by ``solved_at``, among unsolved ones by |gap|
+    (what the winners figures show; select's tiers also weigh the imbalance); a failed day (no
+    gap) last."""
     k = days.solved_at.fillna(days.gap.abs())
-    return (
-        days.assign(unsolved=days.solved_at.isna(), k=k)
-        .sort_values(["unsolved", "k"])
-        .tail(1)
+    return days.assign(unsolved=days.solved_at.isna(), k=k).sort_values(
+        ["unsolved", "k"]
     )
 
 
-def winners(root: Path, sweeps: list, worst_day_only: bool = False) -> None:
-    """2026-12-08 D-435–D-438: one figure of every batch-network sweep's chosen set — |gap| vs.
-    iteration per tuning day, rows = network, columns = topology, ◆ = solved (gap and imbalance,
-    D-195). Each curve is the worst |gap| per log-spaced bin (~400 points), not every iteration.
-    *worst_day_only* (D-442): one curve per sweep, its worst tuning day → ``winners_worst_day``."""
-    sweeps = [s for s in sweeps if s[1]["args"]["network"] in BATCH_NETWORKS]
-    if not sweeps:
+def _winners(curves: list[dict], title: str, path: Path) -> None:
+    """D-435–D-438: |gap| vs. iteration of *curves* (network, col, algorithm, trace, central_cost,
+    solved_at, hover) in one figure, rows = network, columns = *col*, ◆ = solved (gap and
+    imbalance, D-195). Each curve is the worst |gap| per log-spaced bin (~400 points)."""
+    if not curves:
         return
     algs = list(ALGORITHMS)
-    sweeps.sort(key=lambda s: algs.index(s[1]["args"]["algorithm"]))  # legend order
-    col_of = lambda a: a["topology"] + ("" if a["storage"] else ", no storage")  # noqa: E731
-    nets = [
-        n for n in BATCH_NETWORKS if any(s[1]["args"]["network"] == n for s in sweeps)
-    ]
-    cols = sorted({col_of(s[1]["args"]) for s in sweeps})
+    curves.sort(key=lambda c: algs.index(c["algorithm"]))  # legend order
+    present = {c["network"] for c in curves}
+    nets = [n for n in BATCH_NETWORKS if n in present] + sorted(
+        present - set(BATCH_NETWORKS)
+    )
+    cols = sorted({c["col"] for c in curves})
     fig = make_subplots(
         rows=len(nets), cols=len(cols), shared_xaxes=True, shared_yaxes=True,
         row_titles=nets, column_titles=cols, vertical_spacing=0.05, horizontal_spacing=0.03,
     )  # fmt: skip
     shown = set()
-    for store, record, table, cands in sweeps:
-        a, best = record["args"], chosen(record)
-        alg = a["algorithm"]
-        rc = dict(row=nets.index(a["network"]) + 1, col=cols.index(col_of(a)) + 1)
-        tier = f"tier {record['tier']}, {'solved' if record['solved'] else 'unsolved'}"
-        days = table[table.candidate == best]
-        for _, r in (worst_day(days) if worst_day_only else days).iterrows():
-            trace = (
-                None
-                if pd.isna(r.folder)
-                else read_trace(store / r.folder / "trace.csv")
-            )
-            if trace is None:
-                continue
-            g = np.abs(gap_pct(trace["cost"], record["central"][r.day]["total_cost"]))
-            # 2026-12-08 D-437: the upper envelope keeps oscillations visible at 1 MB instead of 30
-            idx = np.unique(np.geomspace(1, len(g), 400).astype(int) - 1)
+    for c in curves:
+        alg, it = c["algorithm"], c["trace"]["iteration"].to_numpy()
+        rc = dict(row=nets.index(c["network"]) + 1, col=cols.index(c["col"]) + 1)
+        g = np.abs(gap_pct(c["trace"]["cost"], c["central_cost"]))
+        # 2026-12-08 D-437: the upper envelope keeps oscillations visible at 1 MB instead of 30
+        idx = np.unique(np.geomspace(1, len(g), 400).astype(int) - 1)
+        fig.add_trace(
+            go.Scatter(
+                x=it[idx], y=np.fmax.reduceat(g, idx), mode="lines", name=alg, legendgroup=alg,
+                showlegend=alg not in shown, line=dict(color=color(alg), width=1.5), meta=alg,
+                hovertemplate=f"{c['hover']}<br>it %{{x}}: |gap| %{{y:.3g}} %<extra></extra>",
+            ),
+            **rc,
+        )  # fmt: skip
+        shown.add(alg)
+        # 2026-12-08 D-438: the imbalance only through this marker
+        if pd.notna(c["solved_at"]):
+            s = int(c["solved_at"])
+            y = g[min(np.searchsorted(it, s), len(g) - 1)]  # run traces skip iterations
             fig.add_trace(
                 go.Scatter(
-                    x=trace["iteration"].to_numpy()[idx], y=np.fmax.reduceat(g, idx),
-                    mode="lines", name=alg, legendgroup=alg, showlegend=alg not in shown,
-                    line=dict(color=color(alg), width=1.5), meta=alg,
-                    hovertemplate=f"{alg} · {r.day[:10]}<br>{cands.loc[best, 'label']}<br>"
-                    f"{tier}<br>it %{{x}}: |gap| %{{y:.3g}} %<extra></extra>",
+                    x=[s], y=[y], mode="markers", legendgroup=alg, showlegend=False,
+                    marker=dict(symbol="diamond", size=8, color=color(alg),
+                                line=dict(width=1, color="white")),
+                    meta=alg, hovertemplate=f"{c['hover']}<br>solved at it {s}<extra></extra>",
                 ),
                 **rc,
             )  # fmt: skip
-            shown.add(alg)
-            # 2026-12-08 D-438: the imbalance only through this marker
-            if pd.notna(r.solved_at):
-                s = int(r.solved_at)
-                fig.add_trace(
-                    go.Scatter(
-                        x=[s], y=[g[s - 1]], mode="markers", legendgroup=alg, showlegend=False,
-                        marker=dict(symbol="diamond", size=8, color=color(alg),
-                                    line=dict(width=1, color="white")),
-                        meta=alg, hovertemplate=f"{alg} · {r.day[:10]}: solved at it {s}"
-                        "<extra></extra>",
-                    ),
-                    **rc,
-                )  # fmt: skip
     fig.add_hline(y=EPS * 100, line_dash="dot", line_color="#555", line_width=1)
     fig.update_xaxes(type="log", exponentformat="power")
     # below 1e-7 % is numerically zero (ADMM floors at ~1e-10 %) and would squash the rest
@@ -398,14 +383,47 @@ def winners(root: Path, sweeps: list, worst_day_only: bool = False) -> None:
         fig.update_yaxes(title_text="|gap| [%]", row=row, col=1)
     fig.update_xaxes(title_text="iteration", row=len(nets))
     fig.update_layout(
-        title=f"Chosen set of every sweep — |gap| vs. iteration on "
-        f"{'its worst tuning day' if worst_day_only else 'the tuning days'} (dotted: "
-        f"solved threshold {EPS * 100:g} %; ◆: solved, gap and imbalance)",
+        title=f"{title} (dotted: solved threshold {EPS * 100:g} %; ◆: solved, gap and imbalance)",
         title_font_size=14, legend=dict(orientation="h", y=-0.06, x=0.5, xanchor="center"),
     )  # fmt: skip
-    name = "winners_worst_day" if worst_day_only else "winners_convergence"
-    save(fig, root / "plots" / name, width=1300, height=330 * len(nets) + 10)
-    print(f"{root}/plots/{name}")
+    save(fig, path, width=1300, height=330 * len(nets) + 10)
+    print(path)
+
+
+def winners(root: Path, sweeps: list, day: str | None = None) -> None:
+    """2026-12-08 D-435–D-438: every batch-network sweep's chosen set on its tuning days →
+    ``winners_convergence``; *day* ``"worst"`` (D-442) or ``"best"`` (D-460): one curve per sweep,
+    that day only (:func:`rank_days`) → ``winners_<day>_day``."""
+    curves = []
+    for store, record, table, cands in sweeps:
+        a, best = record["args"], chosen(record)
+        if a["network"] not in BATCH_NETWORKS:  # D-436
+            continue
+        tier = f"tier {record['tier']}, {'solved' if record['solved'] else 'unsolved'}"
+        days = rank_days(table[table.candidate == best])
+        if day:
+            days = days.head(1) if day == "best" else days.tail(1)
+        for r in days.itertuples():
+            trace = (
+                None
+                if pd.isna(r.folder)
+                else read_trace(store / r.folder / "trace.csv")
+            )
+            if trace is not None:
+                curves.append(
+                    dict(network=a["network"], algorithm=a["algorithm"], trace=trace,
+                         col=a["topology"] + ("" if a["storage"] else ", no storage"),
+                         central_cost=record["central"][r.day]["total_cost"],
+                         solved_at=r.solved_at,
+                         hover=f"{a['algorithm']} · {r.day[:10]}<br>"
+                         f"{cands.loc[best, 'label']}<br>{tier}")
+                )  # fmt: skip
+    what = f"its {day} tuning day" if day else "the tuning days"
+    name = f"winners_{day}_day" if day else "winners_convergence"
+    _winners(
+        curves, f"Chosen set of every sweep — |gap| vs. iteration on {what}",
+        root / "plots" / name,
+    )  # fmt: skip
 
 
 def plot_sweeps(root: Path) -> None:
@@ -429,7 +447,8 @@ def plot_sweeps(root: Path) -> None:
     overview(root, pd.DataFrame(summary))
     print(f"{root}/plots/overview_*")
     winners(root, sweeps)
-    winners(root, sweeps, worst_day_only=True)  # 2026-12-08 D-442
+    winners(root, sweeps, day="worst")  # 2026-12-08 D-442
+    winners(root, sweeps, day="best")  # 2026-12-08 D-460
 
 
 # ── runs ──────────────────────────────────────────────────────────────────────────────────────
@@ -531,6 +550,24 @@ def plot_runs(root: Path) -> None:
         fig.update_layout(title=f"convergence — {network}, {start}, {st}")
         convergence_layout(fig)
         save(fig, root / "plots" / f"convergence_{network}_{day}_{st}", width=1200)
+    # 2026-12-08 D-461: per season × storage every algorithm's tuned set, the winners layout;
+    # shortcut: a season with two days per network (e.g. standard + tuning runs) draws both
+    season = {m: s for s, months in datasets.SEASONS.items() for m in months}
+    rows["season"] = pd.to_datetime(rows.start).dt.month.map(season)
+    for (s, storage), runs in rows.groupby(["season", "storage"]):
+        st = "storage" if storage else "nostorage"
+        curves = [
+            dict(network=r.network, col=r.topology, algorithm=r.algorithm, trace=trace,
+                 central_cost=r.central_cost, solved_at=r.solved_at,
+                 hover=f"{r.label} · {r.network} {r.start[:10]}<br>{r.stop_reason}")
+            for r in runs.itertuples()
+            if (trace := read_trace(Path(r.run) / "trace.csv")) is not None
+        ]  # fmt: skip
+        _winners(
+            curves, f"Tuned set of every algorithm — |gap| vs. iteration on each network's {s} "
+            f"day, {'with' if storage else 'without'} storage",
+            root / "plots" / f"winners_day_{s}_{st}",
+        )  # fmt: skip
     # last: it needs the prepared network files
     scaling(rows, root / "plots" / "scaling")
     print(f"{root}/plots/")

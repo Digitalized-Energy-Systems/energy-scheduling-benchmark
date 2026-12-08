@@ -302,8 +302,8 @@ but not in the curve, so a curve can end below its bar.
   `ROOT/plots/overview_<algorithm>` (chosen set's mean tuning-day gap, network × topology); and
   `ROOT/plots/winners_convergence` (every batch-network sweep's chosen set only: |gap| per tuning day vs.
   iteration, network × topology, ◆ = solved; each curve its worst |gap| per log-spaced bin, D-435–D-438) and
-  `ROOT/plots/winners_worst_day` (the same, one curve per sweep: its worst tuning day — unsolved before solved,
-  then the latest `solved_at` or the largest |gap|; D-442, D-443).
+  `ROOT/plots/winners_worst_day` and `winners_best_day` (the same, one curve per sweep: its worst / best tuning
+  day — the days ranked solved before unsolved, then by `solved_at` or |gap|; D-442, D-443, D-460).
 - `esb-plot runs [ROOT]` (default `outputs`; lossless runs, except `plots/loss`): `plots/gap`, `plots/effort`
   (iterations up to `solved_at`, messages pro-rated as `messages_sent` × `solved_at` / iterations;
   an unsolved run's whole run) per network × day and topology, unsolved bars hatched (D-321), and
@@ -319,7 +319,9 @@ but not in the curve, so a curve can end below its bar.
   wall time pro-rated as the messages), `plots/balance` (colour = median `imbalance_pct`, clipped at 1e-4 %; text =
   instances within 0.1 % of the demand); and `plots/scaling` (median messages per iteration of the whole run vs.
   the network's bus agents, log–log, one panel per topology, one line per algorithm; agents counted from
-  `resources/prepared/<network>.nc`).
+  `resources/prepared/<network>.nc`); `plots/winners_day_<season>_[no]storage` (per season × storage: every
+  algorithm's run with its tuned set on each network's day of that season, in the winners layout — network ×
+  topology, ◆ = solved; D-461).
 
 ## World
 
