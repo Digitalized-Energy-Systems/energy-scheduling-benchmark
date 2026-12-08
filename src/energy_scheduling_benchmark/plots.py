@@ -338,7 +338,8 @@ def plot_sweeps(root: Path) -> None:
 
 
 def plot_runs(root: Path) -> None:
-    """D-161: gap and effort per network × standard day, convergence per network/day."""
+    """D-161: gap and effort per network × standard day, convergence per network/day; the heatmaps,
+    profiles, loss and scaling figures of the module docstring (C4, C5, D-439–D-441)."""
     runs = load_runs(root)
     if runs.empty:
         raise SystemExit(f"no runs under {root}/<network>/<algorithm>/<run>/")

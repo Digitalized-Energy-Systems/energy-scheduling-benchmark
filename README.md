@@ -73,7 +73,8 @@ finally calls `act(…, "set_schedule", …)`. Checklist: [Adding an algorithm](
 
 - gap = total cost / central optimum − 1 (`gap_pct`); imbalance = shortfall + surplus MWh of the
   per-hour residual;
-- solved = |gap| and imbalance / demand ≤ 1e-3 to the end of the run, no unit / storage limit
+- solved = |gap| and imbalance / demand ≤ 1e-3 (the surplus counted beyond the central run's:
+  `imbalance_pct`, D-440) to the end of the run, no unit / storage limit
   broken by more than 1e-3 MW / MWh, not failed (stalled, diverged); `solved_at` = the first
   such iteration;
 - iterations: trace row k = the state after k updates (k = 0: the start);
