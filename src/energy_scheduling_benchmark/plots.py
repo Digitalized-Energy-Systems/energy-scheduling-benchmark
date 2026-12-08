@@ -16,8 +16,9 @@ Usage::
 
 ``runs`` also draws the paper figures of plan C4 (D-419–D-425): ``accuracy`` and ``messages``
 (heatmaps algorithm × network/topology) and ``profiles`` (Dolan–Moré performance profiles); and of
-plan C5 (D-426–D-433): ``loss`` (gap under drop, time under resend vs. loss rate). Every other run
-figure is lossless only (D-410).
+plan C5 (D-426–D-433): ``loss`` (gap under drop, time under resend vs. loss rate); the heatmaps
+``iterations``, ``sim_time``, ``wall_time`` and ``balance`` and the ``scaling`` figure (messages per
+iteration vs. bus agents) (D-439–D-441). Every other run figure is lossless only (D-410).
 """
 
 from __future__ import annotations
@@ -31,12 +32,14 @@ import numpy as np
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
+from mango_energy_environments import load_network
 from plotly.subplots import make_subplots
 
+from . import datasets
 from .algorithms import ALGORITHMS
 from .compare import FAILED, compare, load_runs
-from .tune import read_trace
-from .world import hop_delay
+from .tune import EPS, read_trace
+from .world import hop_delay, topology_graph
 
 # 2026-12-01 D-333: colour-blind safe, one per algorithm in ALGORITHMS order (a new one gets the next);
 # dummy (a test baseline) keeps the grey fallback
@@ -358,9 +361,12 @@ def plot_runs(root: Path) -> None:
     # run), messages pro-rated (trace.csv has no message count)
     rows["status"] = rows.solved.map({True: "solved", False: "unsolved"})
     k = rows.solved_at.astype(float).where(rows.solved, rows.iterations)
-    rows["messages"] = (rows.messages_sent * k / rows.iterations).where(
-        rows.iterations > 0, rows.messages_sent
-    )
+    share = (k / rows.iterations).where(rows.iterations > 0, 1.0)
+    rows["messages"] = rows.messages_sent * share
+    # 2026-12-08 D-439: wall time pro-rated as the messages
+    rows["wall_time"] = rows.wall_time_s * share
+    # 2026-12-08 D-441: the communication pattern alone (whole run), for the scaling figure
+    rows["per_iteration"] = rows.messages_sent / rows.iterations.replace(0, np.nan)
     rows["iterations"] = k
     common = dict(
         x="case", color="label", barmode="group", facet_col="topology",
@@ -382,6 +388,7 @@ def plot_runs(root: Path) -> None:
     save(fig, root / "plots" / "effort", width=1400, height=700)
     # 2026-12-07 D-390, D-421–D-424: one-column heatmaps for the paper
     # shortcut: one variant per algorithm (as run_all.sh runs them), group by label to compare variants
+    rows["sim_time"] = [_sim_time_at(r) for r in rows.itertuples()]
     cells = rows.groupby(["algorithm", "network", "topology"])
     n_lim = cells.limit_only.sum()
     heatmap(
@@ -389,9 +396,19 @@ def plot_runs(root: Path) -> None:
         cells.solved.sum().astype(str) + n_lim.map(lambda n: f" +{n}" if n else ""),
         root / "plots" / "accuracy", "median |gap| [%]", floor=1e-4,
     )  # fmt: skip
-    messages = cells.messages.median()
-    heatmap(messages, messages.map(_si), root / "plots" / "messages", "messages")
-    rows["sim_time"] = [_sim_time_at(r) for r in rows.itertuples()]
+    # 2026-12-08 D-439: every effort metric until solved as the messages heatmap (D-423)
+    for col, title in (
+        ("messages", "messages"), ("iterations", "iterations"),
+        ("sim_time", "simulated time [s]"), ("wall_time", "wall time [s]"),
+    ):  # fmt: skip
+        v = cells[col].median()
+        heatmap(v, v.map(_si), root / "plots" / col, title)
+    # 2026-12-08 D-440: text = instances within the solved rule's imbalance (EPS of the demand)
+    heatmap(
+        cells.imbalance_pct.median(),
+        cells.imbalance_pct.agg(lambda s: (s <= 100 * EPS).sum()).astype(str),
+        root / "plots" / "balance", "median imbalance [% of demand]", floor=1e-4,
+    )  # fmt: skip
     profiles(rows, root / "plots" / "profiles")
     for (network, start, storage), case in rows.groupby(
         ["network", "start", "storage"]
@@ -415,6 +432,8 @@ def plot_runs(root: Path) -> None:
         fig.update_layout(title=f"convergence — {network}, {start}, {st}")
         convergence_layout(fig)
         save(fig, root / "plots" / f"convergence_{network}_{day}_{st}", width=1200)
+    # last: it needs the prepared network files
+    scaling(rows, root / "plots" / "scaling")
     print(f"{root}/plots/")
 
 
@@ -517,6 +536,42 @@ def profiles(rows: pd.DataFrame, path: Path) -> None:
         legend=dict(orientation="h", y=-0.12, x=0),
     )  # fmt: skip
     save(fig, path, width=340, height=520)
+
+
+def scaling(rows: pd.DataFrame, path: Path) -> None:
+    """D-441: median messages per iteration (whole run) vs. the network's bus agents, log–log, one
+    panel per topology, one line per algorithm."""
+    # one agent per bus with a component, as world.build_world; shortcut: counted with storage — a
+    # network whose storage-only buses drop out without storage would need a count per storage flag
+    agents = {
+        n: len(topology_graph(load_network(datasets.prepared_path(n)), "complete"))
+        for n in rows.network.unique()
+    }
+    per = rows.groupby(["topology", "algorithm", "network"]).per_iteration.median()
+    per = per.reset_index().assign(agents=lambda d: d.network.map(agents))
+    per = per.sort_values("agents")
+    topologies = sorted(per.topology.unique())
+    fig = make_subplots(
+        rows=len(topologies), cols=1, shared_xaxes=True, subplot_titles=topologies,
+        vertical_spacing=0.08,
+    )  # fmt: skip
+    for i, tp in enumerate(topologies, 1):
+        for alg in _ordered(per.algorithm):
+            s = per[(per.topology == tp) & (per.algorithm == alg)]
+            fig.add_scatter(
+                x=s.agents, y=s.per_iteration, mode="lines+markers",
+                line=dict(color=color(alg), dash=DASHES.get(alg), width=1.5),
+                name=alg, legendgroup=alg, showlegend=i == 1, row=i, col=1,
+            )  # fmt: skip
+    fig.update_xaxes(type="log", tickvals=sorted(set(agents.values())))
+    fig.update_xaxes(title_text="bus agents", row=len(topologies), col=1)
+    fig.update_yaxes(type="log", title_text="messages / iteration")
+    fig.update_annotations(font_size=11)  # the panel titles
+    fig.update_layout(
+        font_size=11, margin=dict(l=10, r=10, t=20, b=10),
+        legend=dict(orientation="h", y=-0.15, x=0),
+    )  # fmt: skip
+    save(fig, path, width=340, height=560)
 
 
 def _quartiles(s: pd.Series) -> pd.Series:

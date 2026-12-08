@@ -100,7 +100,14 @@ def test_colors_per_algorithm():
     assert plots.color("dummy") == "#7f7f7f"
 
 
-def test_run_plots(tmp_path):
+def test_run_plots(monkeypatch, tmp_path):
+    figs, save = {}, plots.save
+
+    def spy(fig, path, *a, **kw):
+        figs[path.name] = fig
+        save(fig, path, *a, **kw)
+
+    monkeypatch.setattr(plots, "save", spy)
     common = ["--network", "toy", "--topology", "complete", "--hours", "6"]
     common += ["--out", str(tmp_path)]
     for alg in ("central", "consensus", "admm", "dummy"):  # dummy: no trace.csv
@@ -115,6 +122,13 @@ def test_run_plots(tmp_path):
     _written(
         tmp_path / "plots", "accuracy", "messages", "profiles", "loss"
     )  # D-419, D-433
+    # 2026-12-08 D-439–D-441
+    _written(
+        tmp_path / "plots", "iterations", "sim_time", "wall_time", "balance", "scaling"
+    )
+    # the toy network's 4 bus agents, not its units; consensus on complete: ≥ 4 · 3 per iteration
+    consensus = next(t for t in figs["scaling"].data if t.name == "consensus")
+    assert list(consensus.x) == [4] and consensus.y[0] >= 12
 
 
 def test_profiles_dolan_more(monkeypatch, tmp_path):

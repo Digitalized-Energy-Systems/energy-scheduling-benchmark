@@ -270,7 +270,8 @@ come from the network with storage, also in `--no-storage` runs, so one tuned se
 `esb-compare [--root outputs] [--out FILE]` reads every `<root>/<network>/<algorithm>/<run>/meta.json`
 (read-only), pairs each run with the central run of the same network, window, storage and grid-exchange
 setting (only run folders of the current code: older ones are rerun, no fallbacks), and writes one row per run to `<root>/compare.csv` (signed cost gap in %, central cost,
-imbalance shortfall/surplus, iterations, stop reason, messages, wall time, window start/hours,
+imbalance shortfall/surplus, `imbalance_pct` = (shortfall + |surplus − the central run's surplus|) / demand in %,
+the solved rule's imbalance, D-440; iterations, stop reason, messages, wall time, window start/hours,
 `tuned_solved` = whether the tuned set reached esb-tune's target, empty without a sweep set, D-199;
 `solved_at` = the first iteration from which |gap| and imbalance/demand stay ≤ esb-tune's `EPS` = 1e-3
 to the end of `trace.csv` plus the final meta values, empty = `solved` false — a negative gap from
@@ -308,7 +309,12 @@ but not in the curve, so a curve can end below its bar.
   iterations, messages and simulated time until solved, topologies pooled, unsolved = ∞, over log₂ τ); for plan C5
   (D-426–D-434) `plots/loss` (complete topology, networks pooled, median + interquartile whiskers vs. loss rate 0 / 1 /
   5 / 20 %: top |gap| under drop, a failed run = ∞ at the top edge; bottom simulated time under resend ÷ the same
-  instance's lossless run in hop delays, drop as one grey line).
+  instance's lossless run in hop delays, drop as one grey line). The other metrics (D-439–D-441), in the heatmap
+  layout: `plots/iterations`, `plots/sim_time` and `plots/wall_time` (median until solved as `plots/messages`;
+  wall time pro-rated as the messages), `plots/balance` (colour = median `imbalance_pct`, clipped at 1e-4 %; text =
+  instances within 0.1 % of the demand); and `plots/scaling` (median messages per iteration of the whole run vs.
+  the network's bus agents, log–log, one panel per topology, one line per algorithm; agents counted from
+  `resources/prepared/<network>.nc`).
 
 ## World
 

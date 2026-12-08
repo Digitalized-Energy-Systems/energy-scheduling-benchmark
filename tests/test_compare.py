@@ -67,7 +67,12 @@ def test_solved_rule(tmp_path):
     runs.loc[len(runs)] = run("off_limits", 100.0, 0.0, "l") | {
         "limit_violation_mw": 0.5
     }
+    # 2026-12-08 D-440: a window where central spills 4 MWh; the run spills 1 → 3 % off
+    s2 = {"start": "s2"}
+    runs.loc[len(runs)] = run("central", 100.0, 0.0, "c2") | s2 | {"surplus_mwh": 4.0}
+    runs.loc[len(runs)] = run("spills", 100.0, 0.0, "y") | s2 | {"surplus_mwh": 1.0}
     rows = compare(runs)[0].set_index("algorithm")
+    assert rows.imbalance_pct[["cheap", "traced", "spills"]].tolist() == [5.0, 0.0, 3.0]
     assert rows.loc["cheap"].gap_pct < 0 and not rows.loc["cheap"].solved
     assert rows.loc["traced"].solved and rows.loc["traced"].solved_at == 2
     assert not rows.loc["off_at_end"].solved
@@ -76,4 +81,5 @@ def test_solved_rule(tmp_path):
     # 2026-12-07 D-421: only the limit keeps it unsolved; a wrong cost is no limit-only miss
     assert rows.limit_only.to_dict() == {
         "cheap": False, "traced": False, "off_at_end": False, "failed": False, "off_limits": True,
+        "spills": False,
     }  # fmt: skip

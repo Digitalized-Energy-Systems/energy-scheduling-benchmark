@@ -121,6 +121,15 @@ def compare(runs: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
     rows.insert(
         rows.columns.get_loc("total_cost"), "central_cost", rows.pop("central_cost")
     )
+    # 2026-12-08 D-440: the power-balance error as the solved rule measures it (tune.solved_at):
+    # shortfall + surplus beyond the central optimum's (renewables are never curtailed, P6)
+    rows.insert(
+        rows.columns.get_loc("shortfall_mwh"),
+        "imbalance_pct",
+        (rows.shortfall_mwh + (rows.surplus_mwh - rows.central_surplus_mwh).abs())
+        / rows.demand_mwh
+        * 100,
+    )
     # 2026-12-01 D-321: solved = esb-tune's target (|gap| and imbalance/demand ≤ EPS) to the end
     rows["solved_at"] = pd.array(
         [_solved_at(r) for r in rows.itertuples()], dtype="Int64"
