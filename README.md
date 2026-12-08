@@ -297,7 +297,9 @@ but not in the curve, so a curve can end below its bar.
   and `plots/grid` (consensus: heatmap of the worst-day score per step variant, ★ chosen,
   × failed, · pruned; admm: iterations and gap per day vs. ρ; deed_admm: the same vs. γ, one
   column per β, D-185; diffusion: the same vs. μ, its ηα / μ_IS variants in one column; exact_diffusion: the same vs. μ); per algorithm
-  `ROOT/plots/overview_<algorithm>` (chosen set's mean tuning-day gap, network × topology).
+  `ROOT/plots/overview_<algorithm>` (chosen set's mean tuning-day gap, network × topology); and
+  `ROOT/plots/winners_convergence` (every batch-network sweep's chosen set only: |gap| per tuning day vs.
+  iteration, network × topology, ◆ = solved; each curve its worst |gap| per log-spaced bin, D-435–D-438).
 - `esb-plot runs [ROOT]` (default `outputs`; lossless runs, except `plots/loss`): `plots/gap`, `plots/effort`
   (iterations up to `solved_at`, messages pro-rated as `messages_sent` × `solved_at` / iterations;
   an unsolved run's whole run) per network × day and topology, unsolved bars hatched (D-321), and

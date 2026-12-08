@@ -38,6 +38,7 @@ def test_sweep_plots(monkeypatch, tmp_path):
         seen[path.parent.parent.parts[-3], path.name] = html, {t.meta for t in fig.data}
 
     monkeypatch.setattr(plots, "save", spy)
+    monkeypatch.setattr(plots, "BATCH_NETWORKS", ("toy",))  # D-436: only batch networks
     # 2026-12-01 D-330: an empty trace.csv of a non-chosen candidate gets no curve, no crash
     store = tmp_path / "consensus" / "toy" / "ring_storage"
     table = plots.pd.read_csv(store / "sweep.csv")
@@ -54,7 +55,11 @@ def test_sweep_plots(monkeypatch, tmp_path):
         )
         html, pdf = seen[alg, "convergence"]
         assert pdf == {plots.chosen(record)} and len(html) > 1
-    _written(tmp_path / "plots", *(f"overview_{a}" for a in algs))
+    _written(
+        tmp_path / "plots", *(f"overview_{a}" for a in algs), "winners_convergence"
+    )
+    # D-435: every algorithm's chosen set is in the winners figure (spy key = root's parts[-3])
+    assert seen[tmp_path.parts[-3], "winners_convergence"][0] == set(algs)
 
 
 def test_sweep_grid_of_an_unknown_algorithm(tmp_path):

@@ -11,7 +11,7 @@ cost is the units' cost only: in ``--grid-exchange`` runs the import added after
 Usage::
 
     esb-plot sweeps [ROOT]   # every sweep.json under ROOT (default outputs/sweeps) → <sweep>/plots/
-                             # + ROOT/plots/overview_<algorithm>
+                             # + ROOT/plots/overview_<algorithm>, winners_convergence
     esb-plot runs [ROOT]     # esb-run folders under ROOT (default outputs) → ROOT/plots/
 
 ``runs`` also draws the paper figures of plan C4 (D-419–D-425): ``accuracy`` and ``messages``
@@ -35,7 +35,8 @@ from plotly.subplots import make_subplots
 
 from .algorithms import ALGORITHMS
 from .compare import FAILED, compare, load_runs
-from .tune import read_trace
+from .datasets import BATCH_NETWORKS
+from .tune import EPS, read_trace
 from .world import hop_delay
 
 # 2026-12-01 D-333: colour-blind safe, one per algorithm in ALGORITHMS order (a new one gets the next);
@@ -310,12 +311,95 @@ def overview(root: Path, summary: pd.DataFrame) -> None:
         save(fig, root / "plots" / f"overview_{alg}", width=900, height=500)
 
 
+def winners(root: Path, sweeps: list) -> None:
+    """2026-12-08 D-435–D-438: one figure of every batch-network sweep's chosen set — |gap| vs.
+    iteration per tuning day, rows = network, columns = topology, ◆ = solved (gap and imbalance,
+    D-195). Each curve is the worst |gap| per log-spaced bin (~400 points), not every iteration."""
+    sweeps = [s for s in sweeps if s[1]["args"]["network"] in BATCH_NETWORKS]
+    if not sweeps:
+        return
+    algs = list(ALGORITHMS)
+    sweeps.sort(key=lambda s: algs.index(s[1]["args"]["algorithm"]))  # legend order
+    col_of = lambda a: a["topology"] + ("" if a["storage"] else ", no storage")  # noqa: E731
+    nets = [
+        n for n in BATCH_NETWORKS if any(s[1]["args"]["network"] == n for s in sweeps)
+    ]
+    cols = sorted({col_of(s[1]["args"]) for s in sweeps})
+    fig = make_subplots(
+        rows=len(nets), cols=len(cols), shared_xaxes=True, shared_yaxes=True,
+        row_titles=nets, column_titles=cols, vertical_spacing=0.05, horizontal_spacing=0.03,
+    )  # fmt: skip
+    shown = set()
+    for store, record, table, cands in sweeps:
+        a, best = record["args"], chosen(record)
+        alg = a["algorithm"]
+        rc = dict(row=nets.index(a["network"]) + 1, col=cols.index(col_of(a)) + 1)
+        tier = f"tier {record['tier']}, {'solved' if record['solved'] else 'unsolved'}"
+        for _, r in table[table.candidate == best].iterrows():
+            trace = (
+                None
+                if pd.isna(r.folder)
+                else read_trace(store / r.folder / "trace.csv")
+            )
+            if trace is None:
+                continue
+            g = np.abs(gap_pct(trace["cost"], record["central"][r.day]["total_cost"]))
+            # 2026-12-08 D-437: the upper envelope keeps oscillations visible at 1 MB instead of 30
+            idx = np.unique(np.geomspace(1, len(g), 400).astype(int) - 1)
+            fig.add_trace(
+                go.Scatter(
+                    x=trace["iteration"].to_numpy()[idx], y=np.fmax.reduceat(g, idx),
+                    mode="lines", name=alg, legendgroup=alg, showlegend=alg not in shown,
+                    line=dict(color=color(alg), width=1.5), meta=alg,
+                    hovertemplate=f"{alg} · {r.day[:10]}<br>{cands.loc[best, 'label']}<br>"
+                    f"{tier}<br>it %{{x}}: |gap| %{{y:.3g}} %<extra></extra>",
+                ),
+                **rc,
+            )  # fmt: skip
+            shown.add(alg)
+            # 2026-12-08 D-438: the imbalance only through this marker
+            if pd.notna(r.solved_at):
+                s = int(r.solved_at)
+                fig.add_trace(
+                    go.Scatter(
+                        x=[s], y=[g[s - 1]], mode="markers", legendgroup=alg, showlegend=False,
+                        marker=dict(symbol="diamond", size=8, color=color(alg),
+                                    line=dict(width=1, color="white")),
+                        meta=alg, hovertemplate=f"{alg} · {r.day[:10]}: solved at it {s}"
+                        "<extra></extra>",
+                    ),
+                    **rc,
+                )  # fmt: skip
+    fig.add_hline(y=EPS * 100, line_dash="dot", line_color="#555", line_width=1)
+    fig.update_xaxes(type="log", exponentformat="power")
+    # below 1e-7 % is numerically zero (ADMM floors at ~1e-10 %) and would squash the rest
+    fig.update_yaxes(
+        type="log", exponentformat="power", autorange="max", range=[-7, None]
+    )
+    for row in range(1, len(nets) + 1):
+        fig.update_yaxes(title_text="|gap| [%]", row=row, col=1)
+    fig.update_xaxes(title_text="iteration", row=len(nets))
+    fig.update_layout(
+        title=f"Chosen set of every sweep — |gap| vs. iteration on the tuning days (dotted: "
+        f"solved threshold {EPS * 100:g} %; ◆: solved, gap and imbalance)",
+        title_font_size=14, legend=dict(orientation="h", y=-0.06, x=0.5, xanchor="center"),
+    )  # fmt: skip
+    save(
+        fig,
+        root / "plots" / "winners_convergence",
+        width=1300,
+        height=330 * len(nets) + 10,
+    )
+    print(f"{root}/plots/winners_convergence")
+
+
 def plot_sweeps(root: Path) -> None:
-    summary = []
+    summary, sweeps = [], []
     for path in sorted(root.rglob("sweep.json")):
         store, record = path.parent, json.loads(path.read_text())
         table = pd.read_csv(store / "sweep.csv")
         cands = candidates(table, record)
+        sweeps.append((store, record, table, cands))
         sweep_convergence(store, table, record, cands)
         sweep_grid(store, table, record, cands)
         best, a = chosen(record), record["args"]
@@ -329,6 +413,7 @@ def plot_sweeps(root: Path) -> None:
         raise SystemExit(f"no sweep.json under {root}")
     overview(root, pd.DataFrame(summary))
     print(f"{root}/plots/overview_*")
+    winners(root, sweeps)
 
 
 # ── runs ──────────────────────────────────────────────────────────────────────────────────────
