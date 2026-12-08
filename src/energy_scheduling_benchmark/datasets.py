@@ -52,6 +52,8 @@ NETWORKS = {
     # pandapower JSON, built by resources/networks/build_simbench_lower_saxony.py
     "simbench_lower_saxony": NETWORKS_DIR / "simbench_lower_saxony.json",
 }
+#: The networks of the full runs and all tuning (D-169, D-193); others stay prepared, not run.
+BATCH_NETWORKS = ("synthetic_50", "lower_saxony_2025", "pypsa_eur_germany_100")
 
 #: Quadratic cost factor k in c₂ = k·c₁/p_nom on thermal units (old decision Q17). No network
 #: provides quadratic coefficients, so they are derived from the marginal cost c₁: k is the mean
