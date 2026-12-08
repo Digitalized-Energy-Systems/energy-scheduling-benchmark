@@ -311,10 +311,24 @@ def overview(root: Path, summary: pd.DataFrame) -> None:
         save(fig, root / "plots" / f"overview_{alg}", width=900, height=500)
 
 
-def winners(root: Path, sweeps: list) -> None:
+def worst_day(days: pd.DataFrame) -> pd.DataFrame:
+    """2026-12-08 D-443: a set's worst tuning day (its sweep.csv row): unsolved before solved, as
+    ``tune.select``; among solved days the latest ``solved_at``, among unsolved ones the largest
+    |gap| (what the winners figure shows; select's tiers also weigh the imbalance); a failed day
+    (no gap) is the worst."""
+    k = days.solved_at.fillna(days.gap.abs())
+    return (
+        days.assign(unsolved=days.solved_at.isna(), k=k)
+        .sort_values(["unsolved", "k"])
+        .tail(1)
+    )
+
+
+def winners(root: Path, sweeps: list, worst_day_only: bool = False) -> None:
     """2026-12-08 D-435–D-438: one figure of every batch-network sweep's chosen set — |gap| vs.
     iteration per tuning day, rows = network, columns = topology, ◆ = solved (gap and imbalance,
-    D-195). Each curve is the worst |gap| per log-spaced bin (~400 points), not every iteration."""
+    D-195). Each curve is the worst |gap| per log-spaced bin (~400 points), not every iteration.
+    *worst_day_only* (D-442): one curve per sweep, its worst tuning day → ``winners_worst_day``."""
     sweeps = [s for s in sweeps if s[1]["args"]["network"] in BATCH_NETWORKS]
     if not sweeps:
         return
@@ -335,7 +349,8 @@ def winners(root: Path, sweeps: list) -> None:
         alg = a["algorithm"]
         rc = dict(row=nets.index(a["network"]) + 1, col=cols.index(col_of(a)) + 1)
         tier = f"tier {record['tier']}, {'solved' if record['solved'] else 'unsolved'}"
-        for _, r in table[table.candidate == best].iterrows():
+        days = table[table.candidate == best]
+        for _, r in (worst_day(days) if worst_day_only else days).iterrows():
             trace = (
                 None
                 if pd.isna(r.folder)
@@ -380,17 +395,14 @@ def winners(root: Path, sweeps: list) -> None:
         fig.update_yaxes(title_text="|gap| [%]", row=row, col=1)
     fig.update_xaxes(title_text="iteration", row=len(nets))
     fig.update_layout(
-        title=f"Chosen set of every sweep — |gap| vs. iteration on the tuning days (dotted: "
+        title=f"Chosen set of every sweep — |gap| vs. iteration on "
+        f"{'its worst tuning day' if worst_day_only else 'the tuning days'} (dotted: "
         f"solved threshold {EPS * 100:g} %; ◆: solved, gap and imbalance)",
         title_font_size=14, legend=dict(orientation="h", y=-0.06, x=0.5, xanchor="center"),
     )  # fmt: skip
-    save(
-        fig,
-        root / "plots" / "winners_convergence",
-        width=1300,
-        height=330 * len(nets) + 10,
-    )
-    print(f"{root}/plots/winners_convergence")
+    name = "winners_worst_day" if worst_day_only else "winners_convergence"
+    save(fig, root / "plots" / name, width=1300, height=330 * len(nets) + 10)
+    print(f"{root}/plots/{name}")
 
 
 def plot_sweeps(root: Path) -> None:
@@ -414,6 +426,7 @@ def plot_sweeps(root: Path) -> None:
     overview(root, pd.DataFrame(summary))
     print(f"{root}/plots/overview_*")
     winners(root, sweeps)
+    winners(root, sweeps, worst_day_only=True)  # 2026-12-08 D-442
 
 
 # ── runs ──────────────────────────────────────────────────────────────────────────────────────

@@ -30,10 +30,13 @@ def test_sweep_plots(monkeypatch, tmp_path):
         tune.sweep(_args(algorithm=alg, start=starts, max_iter=300, out=tmp_path))
     # D-159: the convergence PDF keeps the chosen set (+ PDF_BEST others; 0 here), the HTML all
     monkeypatch.setattr(plots, "PDF_BEST", 0)
-    seen, save = {}, plots.save
+    seen, lines, save = {}, {}, plots.save
 
     def spy(fig, path, *a, **kw):
         html = {t.meta for t in fig.data}
+        lines[path.name] = sorted(
+            t.meta for t in fig.data if getattr(t, "mode", None) == "lines"
+        )
         save(fig, path, *a, **kw)  # leaves fig.data = the PDF's traces
         seen[path.parent.parent.parts[-3], path.name] = html, {t.meta for t in fig.data}
 
@@ -60,6 +63,27 @@ def test_sweep_plots(monkeypatch, tmp_path):
     )
     # D-435: every algorithm's chosen set is in the winners figure (spy key = root's parts[-3])
     assert seen[tmp_path.parts[-3], "winners_convergence"][0] == set(algs)
+    # 2026-12-08 D-442: one curve per sweep (its worst day) instead of one per tuning day
+    _written(tmp_path / "plots", "winners_worst_day")
+    assert lines["winners_worst_day"] == sorted(algs)
+    assert len(lines["winners_convergence"]) == len(starts) * len(algs)
+
+
+def test_worst_day_ranked_as_select():
+    # 2026-12-08 D-443: unsolved before solved (largest |gap|), else the latest solved_at;
+    # a failed day (no gap) is the worst
+    nan = float("nan")
+    days = plots.pd.DataFrame(
+        {
+            "day": list("abcd"),
+            "solved_at": [10, 50, nan, nan],
+            "gap": [0, 0, -0.01, 0.002],
+        }
+    )
+    assert plots.worst_day(days).day.item() == "c"
+    assert plots.worst_day(days[:2]).day.item() == "b"
+    failed = plots.pd.DataFrame({"day": ["d"], "solved_at": [nan], "gap": [nan]})
+    assert plots.worst_day(plots.pd.concat([days, failed])).day.item() == "d"
 
 
 def test_sweep_grid_of_an_unknown_algorithm(tmp_path):
