@@ -30,14 +30,18 @@ def test_sweep_plots(monkeypatch, tmp_path):
         tune.sweep(_args(algorithm=alg, start=starts, max_iter=300, out=tmp_path))
     # D-159: the convergence PDF keeps the chosen set (+ PDF_BEST others; 0 here), the HTML all
     monkeypatch.setattr(plots, "PDF_BEST", 0)
-    seen, save = {}, plots.save
+    seen, lines, save = {}, {}, plots.save
 
     def spy(fig, path, *a, **kw):
         html = {t.meta for t in fig.data}
+        lines[path.name] = sorted(
+            t.meta for t in fig.data if getattr(t, "mode", None) == "lines"
+        )
         save(fig, path, *a, **kw)  # leaves fig.data = the PDF's traces
         seen[path.parent.parent.parts[-3], path.name] = html, {t.meta for t in fig.data}
 
     monkeypatch.setattr(plots, "save", spy)
+    monkeypatch.setattr(plots, "BATCH_NETWORKS", ("toy",))  # D-436: only batch networks
     # 2026-12-01 D-330: an empty trace.csv of a non-chosen candidate gets no curve, no crash
     store = tmp_path / "consensus" / "toy" / "ring_storage"
     table = plots.pd.read_csv(store / "sweep.csv")
@@ -54,7 +58,31 @@ def test_sweep_plots(monkeypatch, tmp_path):
         )
         html, pdf = seen[alg, "convergence"]
         assert pdf == {plots.chosen(record)} and len(html) > 1
-    _written(tmp_path / "plots", *(f"overview_{a}" for a in algs))
+    _written(
+        tmp_path / "plots", *(f"overview_{a}" for a in algs), "winners_convergence"
+    )
+    # D-435: every algorithm's chosen set is in the winners figure (spy key = root's parts[-3])
+    assert seen[tmp_path.parts[-3], "winners_convergence"][0] == set(algs)
+    # 2026-12-08 D-442: one curve per sweep (its worst day) instead of one per tuning day
+    _written(tmp_path / "plots", "winners_worst_day")
+    assert lines["winners_worst_day"] == sorted(algs)
+    _written(tmp_path / "plots", "winners_best_day")  # 2026-12-08 D-460
+    assert lines["winners_best_day"] == sorted(algs)
+    assert len(lines["winners_convergence"]) == len(starts) * len(algs)
+
+
+def test_rank_days_as_select():
+    # 2026-12-08 D-443, D-460: solved first (by solved_at), then unsolved (by |gap|), a failed
+    # day (no gap) last — the best day is the first, the worst the last
+    nan = float("nan")
+    days = plots.pd.DataFrame(
+        {
+            "day": ["b", "c", "failed", "a", "d"],
+            "solved_at": [50, nan, nan, 10, nan],
+            "gap": [0, -0.01, nan, 0, 0.002],
+        }
+    )
+    assert list(plots.rank_days(days).day) == ["a", "b", "d", "c", "failed"]
 
 
 def test_sweep_grid_of_an_unknown_algorithm(tmp_path):
@@ -129,6 +157,12 @@ def test_run_plots(monkeypatch, tmp_path):
     # the toy network's 4 bus agents, not its units; consensus on complete: ≥ 4 · 3 per iteration
     consensus = next(t for t in figs["scaling"].data if t.name == "consensus")
     assert list(consensus.x) == [4] and consensus.y[0] >= 12
+    # 2026-12-08 D-461: the toy runs start 2024-01-01 (winter, storage); admm's trace is empty,
+    # dummy has none, the lossy run is left out: one curve
+    lines = [
+        t.meta for t in figs["winners_day_winter_storage"].data if t.mode == "lines"
+    ]
+    assert lines == ["consensus"]
 
 
 def test_profiles_dolan_more(monkeypatch, tmp_path):
