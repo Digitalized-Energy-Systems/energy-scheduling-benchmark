@@ -20,7 +20,8 @@ Usage::
 under resend vs. loss rate); the heatmaps ``iterations``, ``sim_time``, ``wall_time`` and ``balance``
 and the ``scaling`` figure (messages per iteration vs. bus agents) (D-439–D-441);
 ``winners_day_<season>_[no]storage`` (every algorithm's tuned run per season, D-461); ``anytime``
-(median |gap| vs. iterations and simulated time, plan C10, D-516). Every other run figure is lossless
+(median |gap| vs. iterations and simulated time, plan C10, D-516) and ``anytime_messages`` (the same
+vs. messages, D-520). Every other run figure is lossless
 only (D-410). The run figures compare gaps to the optimum and between algorithms; the 0.1 % rule
 (``EPS``) is the tuning target and appears only in the sweep figures (2026-12-09 D-514).
 """
@@ -565,6 +566,8 @@ def plot_runs(root: Path) -> None:
         "median imbalance [% of demand]", floor=1e-4,
     )  # fmt: skip
     anytime(rows, root / "plots" / "anytime")  # 2026-12-09 D-516
+    # 2026-12-09 D-520: the paper's message-count figure, gap vs. messages
+    anytime(rows, root / "plots" / "anytime_messages", {"messages": "messages"})
     for (network, start, storage), case in rows.groupby(
         ["network", "start", "storage"]
     ):
@@ -674,20 +677,26 @@ def heatmap(
     save(fig, path, width=340, height=330)
 
 
-def anytime(rows: pd.DataFrame, path: Path) -> None:
-    """2026-12-09 D-516, D-519: median |gap| of the runs at every budget — iterations (top),
-    simulated time (bottom), topologies pooled (as D-391). A stopped run keeps its last value;
-    before its first trace row (no schedule yet) or after a failed stop it counts as ∞ (as D-429),
-    and an ∞ median is not drawn. The HTML hover adds the quartiles."""
+def anytime(rows: pd.DataFrame, path: Path, axes: dict | None = None) -> None:
+    """2026-12-09 D-516, D-519: median |gap| of the runs at every budget — one panel per trace
+    column of *axes* (default iterations, simulated time; D-520: messages), topologies pooled (as
+    D-391). A stopped run keeps its last value; before its first trace row (no schedule yet) or
+    after a failed stop it counts as ∞ (as D-429), and an ∞ median is not drawn. The HTML hover
+    adds the quartiles."""
+    # D-520: the trace has no message count — messages_sent pro-rated over the iterations
     runs = [
-        (r, t) for r in rows.itertuples()
+        (r, t.assign(messages=t.iteration * r.messages_sent / max(r.iterations, 1)))
+        for r in rows.itertuples()
         if (t := read_trace(Path(r.run) / "trace.csv")) is not None
     ]  # fmt: skip
     if not runs:
         return
-    axes = {"iteration": "iterations", "sim_time_s": "simulated time [s]"}
+    axes = axes or {"iteration": "iterations", "sim_time_s": "simulated time [s]"}
     fig = make_subplots(
-        rows=2, cols=1, subplot_titles=list(axes.values()), vertical_spacing=0.14
+        rows=len(axes),
+        cols=1,
+        subplot_titles=list(axes.values()),
+        vertical_spacing=0.14,
     )
     top = 1e-4
     for i, col in enumerate(axes, 1):
@@ -722,9 +731,9 @@ def anytime(rows: pd.DataFrame, path: Path) -> None:
     fig.update_annotations(font_size=11)  # the panel titles
     fig.update_layout(
         font_size=11, margin=dict(l=10, r=10, t=20, b=10),
-        legend=dict(orientation="h", y=-0.12, x=0),
+        legend=dict(orientation="h", y=-0.24 / len(axes), x=0),
     )  # fmt: skip
-    save(fig, path, width=340, height=380)
+    save(fig, path, width=340, height=180 + 100 * len(axes))  # two panels: 380 px
 
 
 def scaling(rows: pd.DataFrame, path: Path) -> None:
