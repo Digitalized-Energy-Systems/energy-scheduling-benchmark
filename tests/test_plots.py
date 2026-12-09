@@ -150,8 +150,13 @@ def test_run_plots(monkeypatch, tmp_path):
     plots.main(["runs", str(tmp_path)])
     _written(tmp_path / "plots", "gap", "effort", "convergence_toy_20240101_storage")
     _written(
-        tmp_path / "plots", "accuracy", "messages", "anytime", "loss"
-    )  # D-419, D-433, D-516
+        tmp_path / "plots",
+        "accuracy",
+        "messages",
+        "anytime",
+        "anytime_messages",
+        "loss",
+    )  # D-419, D-433, D-516, D-520
     # 2026-12-08 D-439–D-441
     _written(
         tmp_path / "plots", "iterations", "sim_time", "wall_time", "balance", "scaling"
@@ -194,7 +199,8 @@ def test_anytime(monkeypatch, tmp_path):
         ).to_csv(tmp_path / name / "trace.csv", index=False)
     rows = pd.DataFrame(
         {"algorithm": "admm", "central_cost": 1.0, "stop_reason": "converged",
-         "run": [str(tmp_path / n) for n in traces]}
+         "run": [str(tmp_path / n) for n in traces], "iterations": [2, 10, 10],
+         "messages_sent": [20, 100, 60]}
     )  # fmt: skip
     plots.anytime(rows, tmp_path / "anytime")
     curve = figs["anytime"].data[0]  # the iterations panel
@@ -202,6 +208,11 @@ def test_anytime(monkeypatch, tmp_path):
     # it. 1: 100 / 10 / ∞ → 100; it. 2–4: 50 / 10 / ∞ → 50; it. 5 on: 50 / 10 / 1 → 10
     assert y[1] == pytest.approx(100) and y[10] == pytest.approx(10)
     assert pytest.approx(50) == [v for x, v in y.items() if 2 <= x < 5][0]
+    # 2026-12-09 D-520: messages pro-rated (10 per iteration, "late" 6): 10 … 100 messages
+    plots.anytime(rows, tmp_path / "msg", {"messages": "messages"})
+    curve = figs["msg"].data[0]
+    assert curve.x[0] == 10 and curve.x[-1] == 100
+    assert curve.y[0] == pytest.approx(100) and curve.y[-1] == pytest.approx(10)
 
 
 def test_run_plots_skip_lossy_only(tmp_path, capsys):

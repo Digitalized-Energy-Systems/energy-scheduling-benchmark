@@ -319,7 +319,8 @@ but not in the curve, so a curve can end below its bar.
   at 1e-4 %; text = the median |gap| in %, D-517), `plots/messages` (same layout: median messages of the whole run,
   D-516) and `plots/anytime` (plan C10, D-516, D-519: median |gap| of the runs at every budget of iterations (top)
   and simulated time (bottom), topologies pooled; a stopped run keeps its last value, a run before its first trace
-  row or after a failed stop = ∞, not drawn; quartiles in the HTML hover); for plan C5
+  row or after a failed stop = ∞, not drawn; quartiles in the HTML hover) and `plots/anytime_messages` (the same vs.
+  messages, `messages_sent` pro-rated over the iterations since the trace has no message count, D-520); for plan C5
   (D-426–D-434) `plots/loss` (complete topology, networks pooled, median + interquartile whiskers vs. loss rate 0 / 1 /
   5 / 20 %: top |gap| under drop, a failed run = ∞ at the top edge; bottom simulated time under resend ÷ the same
   instance's lossless run in hop delays, drop as one grey line). The other metrics (D-439–D-441), in the heatmap
