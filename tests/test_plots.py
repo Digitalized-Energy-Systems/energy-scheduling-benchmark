@@ -139,7 +139,9 @@ def test_run_plots(monkeypatch, tmp_path):
     common = ["--network", "toy", "--topology", "complete", "--hours", "6"]
     common += ["--out", str(tmp_path)]
     for alg in ("central", "consensus", "admm", "dummy"):  # dummy: no trace.csv
-        esb_run([*common, "--algorithm", alg])
+        # admm gets one iteration: an unsolved cell for the "(…)" check below (D-495)
+        one = ["--set", "max_iter=1"] if alg == "admm" else []
+        esb_run([*common, "--algorithm", alg, *one])
     esb_run(
         [*common, "--algorithm", "consensus", "--loss-rate", "0.1"]
     )  # 2026-12-07 D-433
