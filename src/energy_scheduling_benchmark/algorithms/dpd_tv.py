@@ -38,11 +38,10 @@ from .bus import read_bus, unit_cost
 
 #: 2026-12-02 D-369: esb-tune grid, 32 α₀ = g / (κ · λ_max(L)) — κ the stiffest bus curvature
 #: (€/MWh per MW), λ_max(L) of the topology: the allocation step acts like a consensus gain on μ
-#: (dμ/dy ≈ κ), stable below 2 / (κ λ_max) for a constant step; g log-spaced 0.01…1.9
-SWEEP_G = tuple(np.geomspace(0.01, 1.9, 32))
-#: esb-tune's pilot (D-261): 16 values over four decades, the grid under the largest stable one
-PILOT_KEY = "step0"
-PILOT_G = tuple(np.geomspace(0.01, 100, 16))
+#: (dμ/dy ≈ κ), stable below 2 / (κ λ_max) for a constant step. 2026-12-09 D-509: no pilot — its
+#: 1 000-it. test read the decaying step's early overshoot as unstable and capped three grids below
+#: the printed α₀ = 0.1; D-510: g log-spaced over the old pilot's four decades 0.01…100 (was 0.01…1.9)
+SWEEP_G = tuple(np.geomspace(0.01, 100, 32))
 #: no stop rule to switch off (D-370)
 SWEEP_RUN = {}
 #: one variant (esb-tune: candidates[i].get(None))
@@ -69,32 +68,16 @@ def penalty(network: Network, factor: float) -> float:
 
 
 def sweep_grid(
-    network: Network,
-    full: Network,
-    topology: str,
-    top: dict | None = None,
-    pilot: bool = False,
+    network: Network, full: Network, topology: str
 ) -> tuple[list[dict], str]:
-    """esb-tune candidates (α₀) and a note on their scale. *pilot*: the 16 pilot values (D-261);
-    *top*: ``{None: the pilot's largest stable α₀}``, the grid's 32 values then keep
-    ``SWEEP_G``'s shape under it."""
+    """esb-tune candidates (α₀) and a note on their scale (no pilot, D-509)."""
     sens: dict[str, float] = {}
     for c in _dispatchable(network):
         sens[c.bus] = sens.get(c.bus, 0.0) + 1 / (2 * c.cost[1])
     kappa = 1 / min(sens.values())  # the stiffest bus
     lmax = float(nx.laplacian_spectrum(topology_graph(network, topology)).max()) or 1.0
-    scale = 1 / (kappa * lmax)
-
-    def r(v: float) -> float:
-        return float(f"{v:.4g}")
-
-    if top is not None and None in top:  # D-266: no top → bound-scaled
-        steps = [top[None] * g / SWEEP_G[-1] for g in SWEEP_G]
-        note = f"α₀ grid ≤ the pilot's largest stable α₀ {top[None]:.4g} (scale {scale:.4g})"
-    else:
-        steps = [g * scale for g in (PILOT_G if pilot else SWEEP_G)]
-        note = f"α₀ grid × 1/(κ λ_max(L)) = 1/({kappa:.4g} · {lmax:.4g})"
-    return [{"step0": r(s)} for s in steps], note
+    note = f"α₀ grid × 1/(κ λ_max(L)) = 1/({kappa:.4g} · {lmax:.4g}), g 0.01…100"
+    return [{"step0": float(f"{g / (kappa * lmax):.4g}")} for g in SWEEP_G], note
 
 
 class BusActor(DPDTVActor):
