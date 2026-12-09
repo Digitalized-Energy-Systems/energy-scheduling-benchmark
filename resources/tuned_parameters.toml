@@ -35,7 +35,8 @@ mu = 10.0
 tau = 2.0
 # stop (eq. 3.12, stacked 2-norms; Q-E5, D-121): ε_abs in MW per bus and hour
 eps_abs = 1e-4
-eps_rel = 1e-3
+# 2026-12-09 D-501: Boyd §3.3.1's other ε_rel ("10⁻³ or 10⁻⁴"); 1e-3 stopped 0.1–0.2 % off
+eps_rel = 1e-4
 max_iter = 10000
 
 # DEED-ADMM parameters (Zhu et al. 2025 Algorithm 1; docs/design.md §2.3, D-126–D-133, D-175–D-177).
@@ -46,7 +47,7 @@ beta = 0.2
 gamma = 0.05  # ADMM penalty γ (€/MWh per MW)
 # stop (Q-Z4 A): ‖ξ_i‖ ≤ √T·ε_abs + ε_rel‖x_i‖ and γ‖Δp̂_i‖ ≤ √dim·ε_abs + ε_rel‖ν_i‖ per bus
 eps_abs = 1e-4
-eps_rel = 1e-3
+eps_rel = 1e-4  # 2026-12-09 D-501: as [admm], the same Boyd-style tolerances
 max_iter = 10000
 
 # Diffusion parameters (de Azevedo et al. 2017 §III; docs/design.md §2.4, D-215–D-226). The paper
