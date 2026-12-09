@@ -33,16 +33,14 @@ class _Observe:
         return {"p_min": c.p_min, "p_max": c.p_max, "demand": c.p_max}[what]
 
 
-def test_sweep_grid_and_pilot():
+def test_sweep_grid():
+    # D-509, D-510: no pilot, 32 α₀ over four decades
     net = load_network(datasets.prepared_path("toy"))
     grid, _ = dpd_tv.sweep_grid(net, net, "grid")
     steps = [c["step0"] for c in grid]
     assert len(grid) == 32 and set(grid[0]) == {"step0"} and steps == sorted(steps)
-    pilot, _ = dpd_tv.sweep_grid(net, net, "grid", pilot=True)
-    assert len(pilot) == 16
-    assert pilot[-1]["step0"] / pilot[0]["step0"] == pytest.approx(1e4, rel=1e-2)
-    capped, _ = dpd_tv.sweep_grid(net, net, "grid", top={None: 0.3})
-    assert capped[-1]["step0"] == pytest.approx(0.3)
+    assert steps[-1] / steps[0] == pytest.approx(1e4, rel=1e-2)
+    assert not hasattr(dpd_tv, "PILOT_KEY")
 
 
 def test_penalty_bounds_every_hourly_price():
