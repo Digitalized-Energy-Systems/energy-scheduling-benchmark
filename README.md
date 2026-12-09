@@ -73,10 +73,12 @@ finally calls `act(…, "set_schedule", …)`. Checklist: [Adding an algorithm](
 
 - gap = total cost / central optimum − 1 (`gap_pct`); imbalance = shortfall + surplus MWh of the
   per-hour residual;
-- solved = |gap| and imbalance / demand ≤ 1e-3 (the surplus counted beyond the central run's:
-  `imbalance_pct`, D-440) to the end of the run, no unit / storage limit
-  broken by more than 1e-3 MW / MWh, not failed (stalled, diverged); `solved_at` = the first
-  such iteration;
+- power-balance error = `imbalance_pct`: shortfall + |surplus − the central run's surplus|, % of
+  the demand (D-440); bound violations `limit_violation_mw`, `soc_violation_mwh`;
+- solved = esb-tune's target (|gap| and `imbalance_pct` ≤ 0.1 % to the end of the run, no unit /
+  storage limit broken by more than 1e-3 MW / MWh, not failed) — the tuning target, used only to link
+  tuning and test days; results compare the gap to the optimum and between algorithms, with no
+  pass/fail (2026-12-09 D-514, D-518); `solved_at` = the first such iteration;
 - iterations: trace row k = the state after k updates (k = 0: the start);
 - messages: every hop of every message, control messages included; sent = delivered + lost, only
   the algorithms' own messages can be lost;
@@ -273,13 +275,14 @@ come from the network with storage, also in `--no-storage` runs, so one tuned se
 (read-only), pairs each run with the central run of the same network, window, storage and grid-exchange
 setting (only run folders of the current code: older ones are rerun, no fallbacks), and writes one row per run to `<root>/compare.csv` (signed cost gap in %, central cost,
 imbalance shortfall/surplus, `imbalance_pct` = (shortfall + |surplus − the central run's surplus|) / demand in %,
-the solved rule's imbalance, D-440; iterations, stop reason, messages, wall time, window start/hours,
+the power-balance error, D-440; iterations, stop reason, messages, wall time, window start/hours,
 `tuned_solved` = whether the tuned set reached esb-tune's target, empty without a sweep set, D-199;
 `solved_at` = the first iteration from which |gap| and imbalance/demand stay ≤ esb-tune's `EPS` = 1e-3
 to the end of `trace.csv` plus the final meta values, empty = `solved` false — a negative gap from
 unserved demand is no win, and a stalled / diverged / is_not_converged run or a schedule more than 1e-3 MW / MWh
 outside its limits is never solved, D-321, D-325; `limit_only` = unsolved, but solved if the limit check were left
-out, D-421) plus a printed markdown table. Missing runs go to stderr: runs without
+out, D-421; these three say whether a test day still meets the tuning target, the tuning link only, D-518) plus
+a printed markdown table. Missing runs go to stderr: runs without
 their central run (skipped) and, per network, windows an algorithm setting lacks that other runs
 have. The batch over the standard grid is `../run_all.sh` (workspace root): all `esb-run`s (central on
 complete only, every other algorithm on every topology — admm too since D-380, D-167; fdgdm skipped since
@@ -307,27 +310,25 @@ but not in the curve, so a curve can end below its bar.
   `ROOT/plots/winners_worst_day` and `winners_best_day` (the same, one curve per sweep: its worst / best tuning
   day — the days ranked solved before unsolved, then by `solved_at` or |gap|; D-442, D-443, D-460). The winners
   figures draw a dash per algorithm; their PDF has no title and full text width (680 px, D-494).
-- `esb-plot runs [ROOT]` (default `outputs`; lossless runs, except `plots/loss`): `plots/gap`, `plots/effort`
-  (iterations up to `solved_at`, messages pro-rated as `messages_sent` × `solved_at` / iterations;
-  an unsolved run's whole run) per network × day and topology, unsolved bars hatched (D-321), and
+- `esb-plot runs [ROOT]` (default `outputs`; lossless runs, except `plots/loss`; no pass/fail and no 0.1 % line —
+  the run figures compare gaps to the optimum and between algorithms, D-514): `plots/gap`, `plots/effort`
+  (iterations and messages of the whole run, D-516) per network × day and topology, and
   `plots/convergence_<network>_<day>_[no]storage` (all algorithms per topology, log iterations, imbalance as the
   sweeps', D-497); for the paper (plan C4, one
   column, D-419–D-425) `plots/accuracy` (heatmap algorithm × network/topology: colour = median |gap|, log, clipped
-  at 1e-4 %; text = solved of the 8 instances, " +n" limit-only misses, "*" median imbalance > 0.1 %, D-492), `plots/messages` (same layout: median
-  messages until solved, an unsolved run's whole run; "(…)" = no run of the cell solved, D-495) and `plots/profiles`
-  (Dolan–Moré performance profiles of iterations and simulated time until solved, D-493, topologies pooled, unsolved = ∞, over log₂ τ); for plan C5
+  at 1e-4 %; text = the median |gap| in %, D-517), `plots/messages` (same layout: median messages of the whole run,
+  D-516) and `plots/anytime` (plan C10, D-516, D-519: median |gap| of the runs at every budget of iterations (top)
+  and simulated time (bottom), topologies pooled; a stopped run keeps its last value, a run before its first trace
+  row or after a failed stop = ∞, not drawn; quartiles in the HTML hover); for plan C5
   (D-426–D-434) `plots/loss` (complete topology, networks pooled, median + interquartile whiskers vs. loss rate 0 / 1 /
   5 / 20 %: top |gap| under drop, a failed run = ∞ at the top edge; bottom simulated time under resend ÷ the same
   instance's lossless run in hop delays, drop as one grey line). The other metrics (D-439–D-441), in the heatmap
-  layout: `plots/iterations`, `plots/sim_time` and `plots/wall_time` (median until solved as `plots/messages`;
-  wall time pro-rated as the messages), `plots/balance` (colour = median `imbalance_pct`, clipped at 1e-4 %; text =
-  instances within 0.1 % of the demand); and `plots/scaling` (median messages per iteration of the whole run vs.
+  layout: `plots/iterations`, `plots/sim_time` and `plots/wall_time` (median of the whole run as `plots/messages`),
+  `plots/balance` (colour and text = median `imbalance_pct`, clipped at 1e-4 %, D-517); and `plots/scaling` (median messages per iteration of the whole run vs.
   the network's bus agents, log–log, one panel per topology, one line per algorithm; agents counted from
   `resources/prepared/<network>.nc`); `plots/winners_day_<season>_[no]storage` (per season × storage: every
   algorithm's run with its tuned set on each network's day of that season, in the winners layout — network ×
-  topology, ◆ = solved; D-461); `plots/failures` (plan C8, D-489–D-491: one stacked bar per algorithm over its
-  runs — solved, bounds only, own stop rule off the optimum, budget-limited (the miss would reach 0.1 % within one
-  more run at its last quarter's rate), stalled; hatched = imbalance > 0.1 % of the demand).
+  topology, without the tuning target's line and ◆, D-461, D-514).
 
 ## World
 

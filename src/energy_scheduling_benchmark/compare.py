@@ -6,7 +6,9 @@ non-central run goes into a CSV (default ``outputs/compare.csv``) and a printed 
 ``solved_at`` = the first iteration from which |gap| and imbalance/demand stay ≤ esb-tune's ``EPS``
 to the end of the run (empty = ``solved`` false: a negative gap from unserved demand is no win); a
 failed run or a schedule outside a unit / storage limit (> ``LIMIT_TOL``) is never solved;
-``limit_only`` = unsolved, but solved if the limit check were left out.
+``limit_only`` = unsolved, but solved if the limit check were left out. These three say whether a
+test day still meets the tuning target — the tuning link only; results compare the gap, with no
+pass/fail (2026-12-09 D-514, D-518).
 Missing runs are reported, derived from what exists: a run without its central run (row
 skipped), and per network every window an algorithm setting lacks that another run has.
 

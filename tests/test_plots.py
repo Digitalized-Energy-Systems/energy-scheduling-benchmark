@@ -139,7 +139,7 @@ def test_run_plots(monkeypatch, tmp_path):
     common = ["--network", "toy", "--topology", "complete", "--hours", "6"]
     common += ["--out", str(tmp_path)]
     for alg in ("central", "consensus", "admm", "dummy"):  # dummy: no trace.csv
-        # admm gets one iteration: an unsolved cell for the "(…)" check below (D-495)
+        # admm gets one iteration (its trace is emptied below)
         one = ["--set", "max_iter=1"] if alg == "admm" else []
         esb_run([*common, "--algorithm", alg, *one])
     esb_run(
@@ -150,22 +150,17 @@ def test_run_plots(monkeypatch, tmp_path):
     plots.main(["runs", str(tmp_path)])
     _written(tmp_path / "plots", "gap", "effort", "convergence_toy_20240101_storage")
     _written(
-        tmp_path / "plots", "accuracy", "messages", "profiles", "loss"
-    )  # D-419, D-433
+        tmp_path / "plots", "accuracy", "messages", "anytime", "loss"
+    )  # D-419, D-433, D-516
     # 2026-12-08 D-439–D-441
     _written(
         tmp_path / "plots", "iterations", "sim_time", "wall_time", "balance", "scaling"
     )
-    # 2026-12-09 D-489: every lossless run (consensus, admm, dummy) in one bar segment
-    _written(tmp_path / "plots", "failures")
-    assert sum(sum(x or 0 for x in t.x) for t in figs["failures"].data) == 3
-    # D-492, D-495: "(…)" in the effort heatmaps exactly where the accuracy cell solved none
-    acc, msg = (
-        [str(t) for t in plots.np.ravel(figs[n].data[0].text)]
-        for n in ("accuracy", "messages")
-    )
-    unsolved = [t.split()[0].rstrip("*") == "0" for t in acc]
-    assert any(unsolved) and unsolved == [t.startswith("(") for t in msg]
+    # 2026-12-09 D-515: no pass/fail figure; D-517: the accuracy text is the median |gap|
+    assert not (tmp_path / "plots" / "failures.pdf").exists()
+    acc = figs["accuracy"].data[0]
+    medians = plots.np.ravel(acc.customdata)
+    assert list(plots.np.ravel(acc.text)) == [plots._pct(v) for v in medians]
     # the toy network's 4 bus agents, not its units; consensus on complete: ≥ 4 · 3 per iteration
     consensus = next(t for t in figs["scaling"].data if t.name == "consensus")
     assert list(consensus.x) == [4] and consensus.y[0] >= 12
@@ -177,69 +172,36 @@ def test_run_plots(monkeypatch, tmp_path):
     assert lines == ["consensus"]
 
 
-def test_profiles_dolan_more(monkeypatch, tmp_path):
-    # 2026-12-07 D-391, D-425: ratio to the best per problem, unsolved = ∞, ρ over log₂ τ
+def test_anytime(monkeypatch, tmp_path):
+    # 2026-12-09 D-516, D-519: median |gap| per budget; a stopped run keeps its last value, a run
+    # before its first trace row (no schedule yet) counts as ∞
     import pandas as pd
 
     figs = {}
     monkeypatch.setattr(
         plots, "save", lambda fig, path, **kw: figs.setdefault(path.name, fig)
     )
-    rows = pd.DataFrame(
-        {"network": "n", "start": "s", "storage": True, "topology": ["a", "a", "b", "b"],
-         "algorithm": ["admm", "consensus"] * 2, "solved": [True, True, True, False],
-         "iterations": [10, 40, 5, 9], "messages": 1.0, "sim_time": 1.0}
-    )  # fmt: skip
-    plots.profiles(rows, tmp_path / "profiles")
-    consensus, admm = figs["profiles"].data[
-        :2
-    ]  # the iterations panel, ALGORITHMS order
-    assert list(admm.x) == [0, 0, 0, 2.1] and list(admm.y) == [
-        0,
-        0.5,
-        1,
-        1,
-    ]  # best on both
-    # 4× admm's iterations on a (log₂ τ = 2), unsolved on b: never reaches ρ = 1
-    assert list(consensus.x) == [0, 2, 2.1] and list(consensus.y) == [0, 0.5, 0.5]
-
-
-def test_failure_kinds(tmp_path):
-    # 2026-12-09 D-490, D-491: first match wins; at the budget, budget-limited only when the miss
-    # would reach EPS (0.1 %) within one more run at the last quarter's log-linear rate
-    import pandas as pd
-
-    it = plots.np.arange(0, 101)
-    traces = {  # |gap| in % over 100 iterations, central cost 1, no imbalance
-        "fast": 10.0 * 0.97**it,  # 0.48 % at the end, 0.02 % after one more run
-        "slow": 10.0 * 0.999**it,  # 9 % at the end: falls, but far too slowly
-        "flat": 10.0 + 0 * it,
+    traces = {  # iterations → cost, central cost 1
+        "stops": ([1, 2], [2.0, 1.5]),  # 100 %, then 50 % carried on
+        "steady": (range(1, 11), [1.1] * 10),  # 10 %
+        "late": (range(5, 11), [1.01] * 6),  # nothing before it. 5, then 1 %
     }
-    for name, gap in traces.items():
+    for name, (it, cost) in traces.items():
         (tmp_path / name).mkdir()
+        it = list(it)
         pd.DataFrame(
-            {"iteration": it, "cost": 1 + gap / 100, "shortfall_mwh": 0.0, "surplus_mwh": 0.0}
-        ).to_csv(tmp_path / name / "trace.csv", index=False)  # fmt: skip
-    base = dict(solved=False, limit_only=False, stop_reason="max_iter", central_cost=1.0,
-                central_surplus_mwh=0.0, demand_mwh=100.0, run=str(tmp_path / "flat"),
-                grid_exchange=False)  # fmt: skip
+            {"iteration": it, "sim_time_s": [i / 100 for i in it], "cost": cost}
+        ).to_csv(tmp_path / name / "trace.csv", index=False)
     rows = pd.DataFrame(
-        [
-            base | dict(solved=True, limit_only=True),  # solved wins
-            base | dict(limit_only=True, stop_reason="converged"),
-            base | dict(stop_reason="diverged"),
-            base | dict(stop_reason="converged"),
-            base | dict(run=str(tmp_path / "fast")),
-            base | dict(run=str(tmp_path / "slow")),
-            base,
-            base | dict(run=str(tmp_path / "missing")),  # no trace
-            base
-            | dict(run=str(tmp_path / "fast"), grid_exchange=True),  # trace not used
-        ]
-    )
-    kinds = [plots.failure_kind(r) for r in rows.itertuples()]
-    assert kinds == ["solved", "bounds only", "failed", "own stop rule", "budget-limited",
-                     "stalled", "stalled", "stalled", "stalled"]  # fmt: skip
+        {"algorithm": "admm", "central_cost": 1.0, "stop_reason": "converged",
+         "run": [str(tmp_path / n) for n in traces]}
+    )  # fmt: skip
+    plots.anytime(rows, tmp_path / "anytime")
+    curve = figs["anytime"].data[0]  # the iterations panel
+    y = dict(zip(curve.x, curve.y, strict=True))
+    # it. 1: 100 / 10 / ∞ → 100; it. 2–4: 50 / 10 / ∞ → 50; it. 5 on: 50 / 10 / 1 → 10
+    assert y[1] == pytest.approx(100) and y[10] == pytest.approx(10)
+    assert pytest.approx(50) == [v for x, v in y.items() if 2 <= x < 5][0]
 
 
 def test_run_plots_skip_lossy_only(tmp_path, capsys):
