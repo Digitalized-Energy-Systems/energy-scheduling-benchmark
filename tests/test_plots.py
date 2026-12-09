@@ -154,6 +154,16 @@ def test_run_plots(monkeypatch, tmp_path):
     _written(
         tmp_path / "plots", "iterations", "sim_time", "wall_time", "balance", "scaling"
     )
+    # 2026-12-09 D-489: every lossless run (consensus, admm, dummy) in one bar segment
+    _written(tmp_path / "plots", "failures")
+    assert sum(sum(x or 0 for x in t.x) for t in figs["failures"].data) == 3
+    # D-492, D-495: "(…)" in the effort heatmaps exactly where the accuracy cell solved none
+    acc, msg = (
+        [str(t) for t in plots.np.ravel(figs[n].data[0].text)]
+        for n in ("accuracy", "messages")
+    )
+    unsolved = [t.split()[0].rstrip("*") == "0" for t in acc]
+    assert any(unsolved) and unsolved == [t.startswith("(") for t in msg]
     # the toy network's 4 bus agents, not its units; consensus on complete: ≥ 4 · 3 per iteration
     consensus = next(t for t in figs["scaling"].data if t.name == "consensus")
     assert list(consensus.x) == [4] and consensus.y[0] >= 12
@@ -192,6 +202,44 @@ def test_profiles_dolan_more(monkeypatch, tmp_path):
     assert list(consensus.x) == [0, 2, 2.1] and list(consensus.y) == [0, 0.5, 0.5]
 
 
+def test_failure_kinds(tmp_path):
+    # 2026-12-09 D-490, D-491: first match wins; at the budget, budget-limited only when the miss
+    # would reach EPS (0.1 %) within one more run at the last quarter's log-linear rate
+    import pandas as pd
+
+    it = plots.np.arange(0, 101)
+    traces = {  # |gap| in % over 100 iterations, central cost 1, no imbalance
+        "fast": 10.0 * 0.97**it,  # 0.48 % at the end, 0.02 % after one more run
+        "slow": 10.0 * 0.999**it,  # 9 % at the end: falls, but far too slowly
+        "flat": 10.0 + 0 * it,
+    }
+    for name, gap in traces.items():
+        (tmp_path / name).mkdir()
+        pd.DataFrame(
+            {"iteration": it, "cost": 1 + gap / 100, "shortfall_mwh": 0.0, "surplus_mwh": 0.0}
+        ).to_csv(tmp_path / name / "trace.csv", index=False)  # fmt: skip
+    base = dict(solved=False, limit_only=False, stop_reason="max_iter", central_cost=1.0,
+                central_surplus_mwh=0.0, demand_mwh=100.0, run=str(tmp_path / "flat"),
+                grid_exchange=False)  # fmt: skip
+    rows = pd.DataFrame(
+        [
+            base | dict(solved=True, limit_only=True),  # solved wins
+            base | dict(limit_only=True, stop_reason="converged"),
+            base | dict(stop_reason="diverged"),
+            base | dict(stop_reason="converged"),
+            base | dict(run=str(tmp_path / "fast")),
+            base | dict(run=str(tmp_path / "slow")),
+            base,
+            base | dict(run=str(tmp_path / "missing")),  # no trace
+            base
+            | dict(run=str(tmp_path / "fast"), grid_exchange=True),  # trace not used
+        ]
+    )
+    kinds = [plots.failure_kind(r) for r in rows.itertuples()]
+    assert kinds == ["solved", "bounds only", "failed", "own stop rule", "budget-limited",
+                     "stalled", "stalled", "stalled", "stalled"]  # fmt: skip
+
+
 def test_run_plots_skip_lossy_only(tmp_path, capsys):
     common = ["--network", "toy", "--hours", "6", "--out", str(tmp_path)]
     esb_run([*common, "--algorithm", "central"])
@@ -205,13 +253,17 @@ def test_legend_on_first_curve_of_each_group():
     # a run missing in the first column (e.g. failed there) still gets its legend entry
     fig = plots.make_subplots(rows=2, cols=2)
     trace = plots.pd.DataFrame(
-        {"iteration": [0, 1], "cost": [2.0, 1.0], "imbalance_mwh": [1.0, 0.1]}
-    )
+        {"iteration": [0, 1], "cost": [2.0, 1.0], "shortfall_mwh": [1.0, 0.0],
+         "surplus_mwh": [0.0, 3.0]}
+    )  # fmt: skip
+    central = {"total_cost": 1.0, "surplus_mwh": 2.0}
     for group, col in (("a", 1), ("b", 2), ("a", 2)):
-        plots.add_curves(fig, trace, 1.0, col, name=group, legendgroup=group,
+        plots.add_curves(fig, trace, central, 10.0, col, name=group, legendgroup=group,
                          line=dict(color="#000000"))  # fmt: skip
     shown = [t.legendgroup for t in fig.data if t.showlegend]
     assert shown == ["a", "b"]
+    # 2026-12-09 D-497: shortfall + |surplus − central's|, % of the demand: (1 + 2), then 1 of 10
+    assert list(fig.data[2].y) == pytest.approx([30.0, 10.0])
 
 
 def test_gap_pct_edges():
