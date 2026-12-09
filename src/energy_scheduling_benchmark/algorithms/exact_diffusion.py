@@ -3,7 +3,7 @@ and the benchmark wiring (``setup``; algorithm interface: :mod:`.algorithms`).
 
 Design: ``docs/design.md`` §2.5 (S8b, D-248–D-257). The generic algorithm is DRO's
 ``ExactDiffusionAlgorithm`` (adapt, correct, combine with Ā = (I + A)/2, Hastings weights). Here it
-runs on the economic-dispatch dual (Ces et al. 2025 §3.4 form): every bus agent holds a price
+runs on the economic-dispatch dual (He, Wang & Wu 2020 §III-C form, D-481): every bus agent holds a price
 vector λ (€/MWh per hour) and J_k(λ) = −min_P [C_k(P) − λP] − λD_k is its (negated) dual over the
 horizon, so by Danskin
 
@@ -123,7 +123,7 @@ class BusActor(ExactDiffusionActor):
     """All components at one bus: its price response seen as J_k (plan §4)."""
 
     def __init__(self, behavior, aid: str, steps: int, trace: IterationTrace) -> None:
-        # 2026-11-26 D-253: units clipped inside the λ-response (no Ces flag loop); D-256: no λ floor
+        # 2026-11-26 D-253: units clipped inside the λ-response (no He 2020 Step 7 loop, D-481); D-256: no λ floor
         self.bus = _Prices(behavior, aid, steps, trace)
         self.steps, self.diverged = steps, False
         self.algorithm: ExactDiffusionAlgorithm | None = None
@@ -132,7 +132,7 @@ class BusActor(ExactDiffusionActor):
         return np.zeros(self.steps)  # 2026-11-26 D-252: λ⁰ = 0 (Yuan: w_{−1} arbitrary)
 
     def gradient(self, lam: np.ndarray) -> np.ndarray:
-        # 2026-11-26 D-249/D-257: local ∇J_k = P_k(λ) − D_k, not Ces eq. (25)'s global mismatch
+        # 2026-11-26 D-249/D-257: local ∇J_k = P_k(λ) − D_k, not He 2020 eq. (26)'s global mismatch (D-481)
         try:
             if not np.all(np.isfinite(lam)):
                 raise RuntimeError(f"{self.bus.aid}: λ not finite (diverged)")
