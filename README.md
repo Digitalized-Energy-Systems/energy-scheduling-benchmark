@@ -295,23 +295,26 @@ end marker shows the sign: filled = above the optimum, open = below). The curves
 cost (units only): in `--grid-exchange` runs the import added after the run is in the gap bars
 but not in the curve, so a curve can end below its bar.
 - `esb-plot sweeps [ROOT]` (default `outputs/sweeps`): per sweep `plots/convergence` (|gap| and
-  imbalance per tuning day; HTML every candidate, failed dashed; PDF the chosen set + the 5 best)
+  imbalance in % of the demand as the solved rule, D-497, per tuning day; HTML every candidate, failed dashed; PDF the chosen set + the 5 best)
   and `plots/grid` (consensus: heatmap of the worst-day score per step variant, ★ chosen,
   × failed, · pruned; admm: iterations and gap per day vs. ρ; deed_admm: the same vs. γ, one
   column per β, D-185; diffusion: the same vs. μ, its ηα / μ_IS variants in one column; exact_diffusion: the same vs. μ); per algorithm
-  `ROOT/plots/overview_<algorithm>` (chosen set's mean tuning-day gap, network × topology); and
+  `ROOT/plots/overview_<algorithm>` (chosen set's mean tuning-day gap, batch network × topology; colour log |gap|,
+  text the signed gap, D-496); and
   `ROOT/plots/winners_convergence` (every batch-network sweep's chosen set only: |gap| per tuning day vs.
   iteration, network × topology, ◆ = solved; each curve its worst |gap| per log-spaced bin, D-435–D-438) and
   `ROOT/plots/winners_worst_day` and `winners_best_day` (the same, one curve per sweep: its worst / best tuning
-  day — the days ranked solved before unsolved, then by `solved_at` or |gap|; D-442, D-443, D-460).
+  day — the days ranked solved before unsolved, then by `solved_at` or |gap|; D-442, D-443, D-460). The winners
+  figures draw a dash per algorithm; their PDF has no title and full text width (680 px, D-494).
 - `esb-plot runs [ROOT]` (default `outputs`; lossless runs, except `plots/loss`): `plots/gap`, `plots/effort`
   (iterations up to `solved_at`, messages pro-rated as `messages_sent` × `solved_at` / iterations;
   an unsolved run's whole run) per network × day and topology, unsolved bars hatched (D-321), and
-  `plots/convergence_<network>_<day>_[no]storage` (all algorithms per topology); for the paper (plan C4, one
+  `plots/convergence_<network>_<day>_[no]storage` (all algorithms per topology, log iterations, imbalance as the
+  sweeps', D-497); for the paper (plan C4, one
   column, D-419–D-425) `plots/accuracy` (heatmap algorithm × network/topology: colour = median |gap|, log, clipped
-  at 1e-4 %; text = solved of the 8 instances, " +n" limit-only misses), `plots/messages` (same layout: median
-  messages until solved, an unsolved run's whole run) and `plots/profiles` (Dolan–Moré performance profiles of
-  iterations, messages and simulated time until solved, topologies pooled, unsolved = ∞, over log₂ τ); for plan C5
+  at 1e-4 %; text = solved of the 8 instances, " +n" limit-only misses, "*" median imbalance > 0.1 %, D-492), `plots/messages` (same layout: median
+  messages until solved, an unsolved run's whole run; "(…)" = no run of the cell solved, D-495) and `plots/profiles`
+  (Dolan–Moré performance profiles of iterations and simulated time until solved, D-493, topologies pooled, unsolved = ∞, over log₂ τ); for plan C5
   (D-426–D-434) `plots/loss` (complete topology, networks pooled, median + interquartile whiskers vs. loss rate 0 / 1 /
   5 / 20 %: top |gap| under drop, a failed run = ∞ at the top edge; bottom simulated time under resend ÷ the same
   instance's lossless run in hop delays, drop as one grey line). The other metrics (D-439–D-441), in the heatmap
@@ -321,7 +324,9 @@ but not in the curve, so a curve can end below its bar.
   the network's bus agents, log–log, one panel per topology, one line per algorithm; agents counted from
   `resources/prepared/<network>.nc`); `plots/winners_day_<season>_[no]storage` (per season × storage: every
   algorithm's run with its tuned set on each network's day of that season, in the winners layout — network ×
-  topology, ◆ = solved; D-461).
+  topology, ◆ = solved; D-461); `plots/failures` (plan C8, D-489–D-491: one stacked bar per algorithm over its
+  runs — solved, bounds only, own stop rule off the optimum, budget-limited (the miss would reach 0.1 % within one
+  more run at its last quarter's rate), stalled; hatched = imbalance > 0.1 % of the demand).
 
 ## World
 

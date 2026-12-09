@@ -20,7 +20,8 @@ Usage::
 plan C5 (D-426–D-433): ``loss`` (gap under drop, time under resend vs. loss rate); the heatmaps
 ``iterations``, ``sim_time``, ``wall_time`` and ``balance`` and the ``scaling`` figure (messages per
 iteration vs. bus agents) (D-439–D-441); ``winners_day_<season>_[no]storage`` (every algorithm's
-tuned run per season, D-461). Every other run figure is lossless only (D-410).
+tuned run per season, D-461); ``failures`` (how each run ends, plan C8, D-489–D-491). Every other
+run figure is lossless only (D-410).
 """
 
 from __future__ import annotations
@@ -39,7 +40,7 @@ from plotly.subplots import make_subplots
 
 from . import datasets
 from .algorithms import ALGORITHMS
-from .compare import FAILED, compare, load_runs
+from .compare import FAILED, WINDOW, compare, load_runs
 from .datasets import BATCH_NETWORKS
 from .tune import EPS, read_trace
 from .world import hop_delay, topology_graph
@@ -62,13 +63,18 @@ RESULT = {"candidate", "day", "status", "stop_reason", "iterations", "total_cost
           "solved_at", "imbalance"}  # fmt: skip  # 2026-11-23 D-196
 
 
-def save(fig: go.Figure, path: Path, width=1000, height=600, pdf_only=None) -> None:
-    """``<path>.html`` + ``<path>.pdf``; *pdf_only*: the trace ``meta`` values the PDF keeps."""
+def save(
+    fig: go.Figure, path: Path, width=1000, height=600, pdf_only=None, pdf_layout=None
+) -> None:
+    """``<path>.html`` + ``<path>.pdf``; *pdf_only*: the trace ``meta`` values the PDF keeps;
+    *pdf_layout*: a layout update for the PDF only (2026-12-09 D-494)."""
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.update_layout(template="plotly_white")
     fig.write_html(path.with_suffix(".html"), include_plotlyjs="cdn")
     if pdf_only is not None:
         fig.data = [t for t in fig.data if t.meta in pdf_only]
+    if pdf_layout:
+        fig.update_layout(pdf_layout)
     fig.write_image(path.with_suffix(".pdf"), width=width, height=height)
 
 
@@ -80,10 +86,16 @@ def gap_pct(cost, central_cost: float):
     return np.where(np.isfinite(g), g, np.nan)
 
 
-def add_curves(fig, trace: pd.DataFrame, central_cost: float, col: int, **line) -> None:
-    """|gap| (row 1) and imbalance (row 2) vs. iteration of one run into column *col*."""
+def add_curves(
+    fig, trace: pd.DataFrame, central: dict, demand_mwh: float, col: int, **line
+) -> None:
+    """|gap| (row 1) and imbalance (row 2) vs. iteration of one run into column *col*; *central* =
+    the central run's ``total_cost`` and ``surplus_mwh``."""
     # float32: half the HTML size (a 32-candidate sweep at full resolution ~9 MB with float64)
-    g = gap_pct(trace["cost"], central_cost).astype(np.float32)
+    g = gap_pct(trace["cost"], central["total_cost"]).astype(np.float32)
+    # 2026-12-09 D-497: the solved rule's imbalance (D-468), not the raw MWh (floor = the surplus)
+    off = trace.shortfall_mwh + (trace.surplus_mwh - central["surplus_mwh"]).abs()
+    imbalance = (off / demand_mwh * 100).to_numpy(np.float32)
     # the end point as its own marker: size-0 markers on every point bloated the PDF (9.8 MB)
     symbol = "circle" if g[-1] >= 0 else "circle-open"
     end = dict(
@@ -91,7 +103,7 @@ def add_curves(fig, trace: pd.DataFrame, central_cost: float, col: int, **line) 
     )
     # legend on the group's first curve: a run missing in the first column keeps its label
     first = line["legendgroup"] not in {t.legendgroup for t in fig.data}
-    for row, y in ((1, np.abs(g)), (2, trace["imbalance_mwh"].to_numpy(np.float32))):
+    for row, y in ((1, np.abs(g)), (2, imbalance)):
         fig.add_trace(
             go.Scatter(
                 x=trace["iteration"], y=y, mode="lines", showlegend=row == 1 and first,
@@ -116,8 +128,9 @@ def add_curves(fig, trace: pd.DataFrame, central_cost: float, col: int, **line) 
 def convergence_layout(fig) -> None:
     fig.update_yaxes(type="log", exponentformat="power")
     fig.update_yaxes(title_text="|gap| [%]", row=1, col=1)
-    fig.update_yaxes(title_text="imbalance [MWh]", row=2, col=1)
+    fig.update_yaxes(title_text="imbalance [% of demand]", row=2, col=1)  # D-497
     fig.update_xaxes(title_text="iteration", row=2)  # D-162
+    fig.add_hline(y=EPS * 100, line_dash="dot", line_color="#555", line_width=1)
 
 
 # ── sweeps ────────────────────────────────────────────────────────────────────────────────────
@@ -169,6 +182,11 @@ def sweep_convergence(store: Path, table: pd.DataFrame, record: dict, cands) -> 
         vertical_spacing=0.06, horizontal_spacing=0.03,
     )  # fmt: skip
     colors = px.colors.qualitative.Dark24
+    # D-497: each day's central cost, demand and surplus (its run's meta.json), the solved rule's
+    central = {}
+    for d, c in record["central"].items():
+        meta = json.loads((store / c["folder"] / "meta.json").read_text())
+        central[d] = c | {"surplus_mwh": meta["imbalance"]["surplus_mwh"]}
     for _, r in table[table.status != "skipped"].iterrows():
         c = cands.loc[r.candidate]
         # 2026-12-01 D-330: a run that raised has no folder, one that never iterated an empty trace
@@ -178,7 +196,7 @@ def sweep_convergence(store: Path, table: pd.DataFrame, record: dict, cands) -> 
         if trace is None:
             continue
         add_curves(
-            fig, trace, record["central"][r.day]["total_cost"], days.index(r.day) + 1,
+            fig, trace, central[r.day], central[r.day]["demand_mwh"], days.index(r.day) + 1,
             name=f"{'★ ' if r.candidate == best else ''}{c.label}",
             legendgroup=str(r.candidate),
             line=dict(
@@ -299,17 +317,26 @@ def sweep_grid(store: Path, table: pd.DataFrame, record: dict, cands) -> None:
 
 
 def overview(root: Path, summary: pd.DataFrame) -> None:
-    """D-160: per algorithm, the chosen set's mean tuning-day gap per network × topology."""
+    """D-160: per algorithm, the chosen set's mean tuning-day gap per network × topology;
+    2026-12-09 D-496: colour log₁₀ |gap| clipped at 1e-4 % (a ±max scale made 4e-7 % look large),
+    text the signed gap, batch networks only (as D-436)."""
+    summary = summary[summary.network.isin(BATCH_NETWORKS)]
     for alg, s in summary.groupby("algorithm"):
-        fig = px.imshow(
+        gap = (
             s.pivot_table(
                 index="network", columns=["storage", "topology"], values="gap_pct",
                 dropna=False,
             ).rename(columns={True: "storage", False: "no storage"}, level=0)
-            .pipe(lambda p: p.set_axis([f"{a} {b}" for a, b in p.columns], axis=1)),
-            text_auto=".3g", color_continuous_scale="RdBu_r", color_continuous_midpoint=0,
-            aspect="auto", labels={"color": "gap [%]"},
+            .pipe(lambda p: p.set_axis([f"{a} {b}" for a, b in p.columns], axis=1))
         )  # fmt: skip
+        fig = px.imshow(
+            np.log10(gap.abs().clip(lower=1e-4)), color_continuous_scale="Blues",
+            range_color=(-4, 2), aspect="auto", labels={"color": "log₁₀ |gap| [%]"},
+        )  # fmt: skip
+        fig.update_traces(
+            text=gap.map(lambda v: "" if pd.isna(v) else f"{v:.3g}").to_numpy(),
+            texttemplate="%{text}",
+        )
         fig.update_layout(
             title=f"{alg} sweeps — chosen set, mean 24 h gap on the tuning days"
         )
@@ -354,7 +381,8 @@ def _winners(curves: list[dict], title: str, path: Path) -> None:
         fig.add_trace(
             go.Scatter(
                 x=it[idx], y=np.fmax.reduceat(g, idx), mode="lines", name=alg, legendgroup=alg,
-                showlegend=alg not in shown, line=dict(color=color(alg), width=1.5), meta=alg,
+                showlegend=alg not in shown, meta=alg,
+                line=dict(color=color(alg), dash=DASHES.get(alg), width=1.5),  # D-494: grayscale
                 hovertemplate=f"{c['hover']}<br>it %{{x}}: |gap| %{{y:.3g}} %<extra></extra>",
             ),
             **rc,
@@ -382,11 +410,17 @@ def _winners(curves: list[dict], title: str, path: Path) -> None:
     for row in range(1, len(nets) + 1):
         fig.update_yaxes(title_text="|gap| [%]", row=row, col=1)
     fig.update_xaxes(title_text="iteration", row=len(nets))
+    fig.update_annotations(font_size=11)  # the row / column titles
     fig.update_layout(
         title=f"{title} (dotted: solved threshold {EPS * 100:g} %; ◆: solved, gap and imbalance)",
-        title_font_size=14, legend=dict(orientation="h", y=-0.06, x=0.5, xanchor="center"),
+        title_font_size=14, font_size=11,
+        legend=dict(orientation="h", y=-0.1, yanchor="top", x=0.5, xanchor="center"),
     )  # fmt: skip
-    save(fig, path, width=1300, height=330 * len(nets) + 10)
+    # 2026-12-09 D-494: the PDF at full text width (≈ 506 pt), its title in the caption
+    save(
+        fig, path, width=680, height=180 * len(nets) + 90,
+        pdf_layout=dict(title_text="", margin=dict(l=10, r=10, t=30, b=10)),
+    )  # fmt: skip
     print(path)
 
 
@@ -461,6 +495,12 @@ def plot_runs(root: Path) -> None:
     if runs.empty:
         raise SystemExit(f"no runs under {root}/<network>/<algorithm>/<run>/")
     rows, _ = compare(runs)
+    # 2026-12-09 D-497: the central run's surplus per window, the solved rule's reference (as compare)
+    central = runs[runs.algorithm == "central"].drop_duplicates(WINDOW)
+    central = central[[*WINDOW, "surplus_mwh"]].rename(
+        columns={"surplus_mwh": "central_surplus_mwh"}
+    )
+    rows = rows.merge(central, on=WINDOW, how="left")
     lossy = rows[rows.loss_rate > 0]
     # 2026-12-04 D-410: lossless figures; the loss dimension has its own figure (2026-12-07 D-433)
     rows = rows[rows.loss_rate == 0].copy()
@@ -508,10 +548,12 @@ def plot_runs(root: Path) -> None:
     # shortcut: one variant per algorithm (as run_all.sh runs them), group by label to compare variants
     rows["sim_time"] = [_sim_time_at(r) for r in rows.itertuples()]
     cells = rows.groupby(["algorithm", "network", "topology"])
-    n_lim = cells.limit_only.sum()
+    n_lim, n_solved = cells.limit_only.sum(), cells.solved.sum()
+    # 2026-12-09 D-492: "*" = the median run misses the power balance (> EPS of the demand)
+    off = (cells.imbalance_pct.median() > 100 * EPS).map({True: "*", False: ""})
     heatmap(
         cells.gap_pct.agg(lambda g: g.abs().median()),
-        cells.solved.sum().astype(str) + n_lim.map(lambda n: f" +{n}" if n else ""),
+        n_solved.astype(str) + n_lim.map(lambda n: f" +{n}" if n else "") + off,
         root / "plots" / "accuracy", "median |gap| [%]", floor=1e-4,
     )  # fmt: skip
     # 2026-12-08 D-439: every effort metric until solved as the messages heatmap (D-423)
@@ -520,7 +562,9 @@ def plot_runs(root: Path) -> None:
         ("sim_time", "simulated time [s]"), ("wall_time", "wall time [s]"),
     ):  # fmt: skip
         v = cells[col].median()
-        heatmap(v, v.map(_si), root / "plots" / col, title)
+        # 2026-12-09 D-495: (…) = no run of the cell solved, the value is the whole budget
+        text = v.map(_si).where(n_solved > 0, "(" + v.map(_si) + ")")
+        heatmap(v, text, root / "plots" / col, title)
     # 2026-12-08 D-440: text = instances within the solved rule's imbalance (EPS of the demand)
     heatmap(
         cells.imbalance_pct.median(),
@@ -528,6 +572,7 @@ def plot_runs(root: Path) -> None:
         root / "plots" / "balance", "median imbalance [% of demand]", floor=1e-4,
     )  # fmt: skip
     profiles(rows, root / "plots" / "profiles")
+    failures(rows, root / "plots" / "failures")  # 2026-12-09 D-489
     for (network, start, storage), case in rows.groupby(
         ["network", "start", "storage"]
     ):
@@ -541,14 +586,16 @@ def plot_runs(root: Path) -> None:
             trace = read_trace(Path(r.run) / "trace.csv")  # 2026-12-01 D-330
             if trace is not None:
                 add_curves(
-                    fig, trace, r.central_cost,
-                    topologies.index(r.topology) + 1, name=r.label, legendgroup=r.label,
-                    line=dict(color=color(r.algorithm)),
+                    fig, trace,
+                    {"total_cost": r.central_cost, "surplus_mwh": r.central_surplus_mwh},
+                    r.demand_mwh, topologies.index(r.topology) + 1, name=r.label,
+                    legendgroup=r.label, line=dict(color=color(r.algorithm)),
                 )  # fmt: skip
         day = pd.Timestamp(start).strftime("%Y%m%d")
         st = "storage" if storage else "nostorage"
         fig.update_layout(title=f"convergence — {network}, {start}, {st}")
         convergence_layout(fig)
+        fig.update_xaxes(type="log")  # D-497: as the winners figures
         save(fig, root / "plots" / f"convergence_{network}_{day}_{st}", width=1200)
     # 2026-12-08 D-461: per season × storage every algorithm's tuned set, the winners layout;
     # shortcut: a season with two days per network (e.g. standard + tuning runs) draws both
@@ -643,11 +690,10 @@ def profiles(rows: pd.DataFrame, path: Path) -> None:
     n = rows.groupby(problem).ngroups
     metrics = {
         "iterations": "iterations",
-        "messages": "messages",
         "simulated time": "sim_time",
-    }
+    }  # 2026-12-09 D-493: messages dropped, its panel repeated the iterations one
     fig = make_subplots(
-        rows=3, cols=1, subplot_titles=list(metrics), vertical_spacing=0.1
+        rows=len(metrics), cols=1, subplot_titles=list(metrics), vertical_spacing=0.14
     )
     for i, col in enumerate(metrics.values(), 1):
         t = rows[col].astype(float).where(rows.solved, np.inf)
@@ -665,13 +711,77 @@ def profiles(rows: pd.DataFrame, path: Path) -> None:
                 name=alg, legendgroup=alg, showlegend=i == 1, row=i, col=1,
             )  # fmt: skip
     fig.update_yaxes(range=[0, 1.02], title_text="ρ")
-    fig.update_xaxes(title_text="log₂ τ", row=3, col=1)
+    fig.update_xaxes(title_text="log₂ τ", row=len(metrics), col=1)
     fig.update_annotations(font_size=11)  # the panel titles
     fig.update_layout(
         font_size=11, margin=dict(l=10, r=10, t=20, b=10),
-        legend=dict(orientation="h", y=-0.12, x=0),
+        legend=dict(orientation="h", y=-0.18, x=0),
     )  # fmt: skip
-    save(fig, path, width=340, height=520)
+    save(fig, path, width=340, height=380)
+
+
+#: 2026-12-09 D-490: failure kinds in drawing order, a blue ramp (grayscale-safe, not the
+#: algorithm colours); "failed" (a FAILED stop reason) is drawn only when present
+KINDS = {
+    "solved": "#08306b", "bounds only": "#2171b5", "own stop rule": "#6baed6",
+    "budget-limited": "#c6dbef", "stalled": "#f7fbff", "failed": "#7f7f7f",
+}  # fmt: skip
+
+
+def failure_kind(r) -> str:
+    """D-490: how a run ends, first match wins — solved (D-321), bounds only (D-421), failed, its
+    own stop rule off the optimum, budget-limited (D-491), stalled. *r*: a ``plot_runs`` row."""
+    if r.solved:
+        return "solved"
+    if r.limit_only:
+        return "bounds only"
+    if r.stop_reason in FAILED:
+        return "failed"
+    if r.stop_reason == "converged":
+        return "own stop rule"
+    trace = read_trace(Path(r.run) / "trace.csv")
+    if trace is None:
+        return "stalled"
+    # D-491: the miss (|gap| or imbalance, % as the solved rule) falls over the last quarter and,
+    # at that log-linear rate, reaches EPS within one more run of the same length
+    off = trace.shortfall_mwh + (trace.surplus_mwh - r.central_surplus_mwh).abs()
+    m = np.fmax(np.abs(gap_pct(trace.cost, r.central_cost)), off / r.demand_mwh * 100)
+    m, it = np.asarray(m), trace.iteration.to_numpy()
+    k = np.searchsorted(it, 0.75 * it[-1], side="right") - 1
+    falling = m[-1] < m[k]
+    if falling and m[-1] * (m[-1] / m[k]) ** (it[-1] / (it[-1] - it[k])) <= 100 * EPS:
+        return "budget-limited"
+    return "stalled"
+
+
+def failures(rows: pd.DataFrame, path: Path) -> None:
+    """2026-12-09 D-489, D-490: one stacked bar per algorithm over its runs by
+    :func:`failure_kind`; hatched = the power balance off by more than EPS of the demand."""
+    kind = pd.Series([failure_kind(r) for r in rows.itertuples()], index=rows.index)
+    counts = pd.crosstab([kind, rows.imbalance_pct > 100 * EPS], rows.algorithm)
+    algs = _ordered(rows.algorithm)
+    fig = go.Figure()
+    for k, colour in KINDS.items():
+        for off in (False, True):
+            if (k, off) not in counts.index:
+                continue
+            fig.add_bar(
+                x=counts.loc[(k, off)].reindex(algs, fill_value=0), y=algs, orientation="h",
+                name=k, legendgroup=k, showlegend=not any(t.name == k for t in fig.data),
+                marker=dict(color=colour, line=dict(color="#444", width=0.5),
+                            pattern_shape="/" if off else ""),
+            )  # fmt: skip
+    fig.add_bar(  # a legend entry for the hatch
+        x=[None], y=[algs[0]], orientation="h", name=f"balance off (> {EPS * 100:g} %)",
+        marker=dict(color="white", line=dict(color="#444", width=0.5), pattern_shape="/"),
+    )  # fmt: skip
+    fig.update_yaxes(autorange="reversed")
+    fig.update_xaxes(title_text="runs")
+    fig.update_layout(
+        barmode="stack", font_size=11, margin=dict(l=10, r=10, t=10, b=10),
+        legend=dict(orientation="h", y=-0.25, x=0),
+    )  # fmt: skip
+    save(fig, path, width=340, height=300)
 
 
 def scaling(rows: pd.DataFrame, path: Path) -> None:
