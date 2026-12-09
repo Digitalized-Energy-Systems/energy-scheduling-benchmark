@@ -13,8 +13,9 @@ cheapest way to produce w from its units and storage (P3, D-220) with the paper'
 λ(w̄) = the marginal cost of the exact dispatch Σu = w̄, taken from inside the producible set (a
 share INWARD towards an interior point, D-278) — two cached QPs per bus (a projection and
 the dispatch; w only enters a linear term / right-hand side). Inside the limits w̄ = w and the
-penalty is 0, as eq. (23). The schedule is the dispatch at the bus's own entry of its final
-estimate w_i,k[i] (Fig. 10, D-227). Buses without dispatchable units only combine (§III-B).
+penalty is 0, as eq. (23). The schedule is the dispatch at the bus's own entry of its last
+combined estimate φ[i] (2026-12-02 D-375, revises D-227's w_i,k[i] after the adapt step, Fig. 10;
+deviation AZ13). Buses without dispatchable units only combine (§III-B).
 """
 
 from __future__ import annotations
