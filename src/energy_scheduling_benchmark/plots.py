@@ -739,7 +739,8 @@ def failure_kind(r) -> str:
         return "failed"
     if r.stop_reason == "converged":
         return "own stop rule"
-    trace = read_trace(Path(r.run) / "trace.csv")
+    # a grid-exchange trace has neither its import cost nor its balancing (as compare._solved_at)
+    trace = None if r.grid_exchange else read_trace(Path(r.run) / "trace.csv")
     if trace is None:
         return "stalled"
     # D-491: the miss (|gap| or imbalance, % as the solved rule) falls over the last quarter and,

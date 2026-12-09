@@ -157,6 +157,13 @@ def test_run_plots(monkeypatch, tmp_path):
     # 2026-12-09 D-489: every lossless run (consensus, admm, dummy) in one bar segment
     _written(tmp_path / "plots", "failures")
     assert sum(sum(x or 0 for x in t.x) for t in figs["failures"].data) == 3
+    # D-492, D-495: "(…)" in the effort heatmaps exactly where the accuracy cell solved none
+    acc, msg = (
+        [str(t) for t in plots.np.ravel(figs[n].data[0].text)]
+        for n in ("accuracy", "messages")
+    )
+    unsolved = [t.split()[0].rstrip("*") == "0" for t in acc]
+    assert any(unsolved) and unsolved == [t.startswith("(") for t in msg]
     # the toy network's 4 bus agents, not its units; consensus on complete: ≥ 4 · 3 per iteration
     consensus = next(t for t in figs["scaling"].data if t.name == "consensus")
     assert list(consensus.x) == [4] and consensus.y[0] >= 12
@@ -212,7 +219,8 @@ def test_failure_kinds(tmp_path):
             {"iteration": it, "cost": 1 + gap / 100, "shortfall_mwh": 0.0, "surplus_mwh": 0.0}
         ).to_csv(tmp_path / name / "trace.csv", index=False)  # fmt: skip
     base = dict(solved=False, limit_only=False, stop_reason="max_iter", central_cost=1.0,
-                central_surplus_mwh=0.0, demand_mwh=100.0, run=str(tmp_path / "flat"))  # fmt: skip
+                central_surplus_mwh=0.0, demand_mwh=100.0, run=str(tmp_path / "flat"),
+                grid_exchange=False)  # fmt: skip
     rows = pd.DataFrame(
         [
             base | dict(solved=True, limit_only=True),  # solved wins
@@ -223,11 +231,13 @@ def test_failure_kinds(tmp_path):
             base | dict(run=str(tmp_path / "slow")),
             base,
             base | dict(run=str(tmp_path / "missing")),  # no trace
+            base
+            | dict(run=str(tmp_path / "fast"), grid_exchange=True),  # trace not used
         ]
     )
     kinds = [plots.failure_kind(r) for r in rows.itertuples()]
     assert kinds == ["solved", "bounds only", "failed", "own stop rule", "budget-limited",
-                     "stalled", "stalled", "stalled"]  # fmt: skip
+                     "stalled", "stalled", "stalled", "stalled"]  # fmt: skip
 
 
 def test_run_plots_skip_lossy_only(tmp_path, capsys):
