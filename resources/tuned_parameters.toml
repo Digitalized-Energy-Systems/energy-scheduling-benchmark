@@ -73,7 +73,8 @@ eps_ratio = 0.00022222  # eq. (24) ε = 0.01 on the paper's 45 kW box (0.01/45),
 max_iter = 10000
 
 # DPD-TV (Camisa et al. 2021 eqs. 2–3; docs/design.md §2.7, D-365–D-372). The paper picks α₀ by hand
-# (§6): step0 is a placeholder, use the sweep sets [dpd_tv.<network>.<topology>.sweep] (D-369).
+# (§6): step0 = §6.3's printed α₀ = 0.1 (EV charging; 2026-12-09 D-474, the paper route of plan G1);
+# the benchmark runs use the sweep sets [dpd_tv.<network>.<topology>.sweep] (D-369).
 [dpd_tv]
 step0 = 0.1  # α₀ of α^t = α₀/(t + 1)^0.6, MW per €/MWh (D-369)
 m_factor = 1.1  # M = m_factor · T · max(c₁ + 2c₂·p_nom) of the run network (D-368)
