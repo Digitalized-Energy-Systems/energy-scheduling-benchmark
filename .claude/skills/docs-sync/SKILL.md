@@ -30,7 +30,9 @@ Change docs only; code changes found necessary are **reported, not made** (ask J
   worktree on `restructuring` and fast-forward merge it back.
 - **Overleaf repo** `~/development/esb/docs/paper/6aeb07ad93f2e4b33c762337/` (Jonas's Overleaf
   project, own git repo, D-317): **never commit or push there without asking Jonas** — not even
-  doc fixes; report what looks out of date there instead.
+  doc fixes; report what looks out of date there instead. Exception `figures/` (D-507): run the
+  workspace's `./paper-figures.sh` and commit what changed under `figures/` only (`Figures: …`); Jonas
+  publishes it to Overleaf.
 
 ## 1. Find what changed
 
