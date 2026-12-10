@@ -54,6 +54,10 @@ NETWORKS = {
 }
 #: The networks of the full runs and all tuning (D-169, D-193); others stay prepared, not run.
 BATCH_NETWORKS = ("synthetic_50", "lower_saxony_2025", "pypsa_eur_germany_100")
+#: 2026-12-10 D-527: their short names in the paper and its figures (Jonas): kind or region + bus agents
+SHORT_NAMES = {
+    "synthetic_50": "SYN-50", "lower_saxony_2025": "NI-67", "pypsa_eur_germany_100": "DE-100"
+}  # fmt: skip
 
 #: Quadratic cost factor k in c₂ = k·c₁/p_nom on thermal units (old decision Q17). No network
 #: provides quadratic coefficients, so they are derived from the marginal cost c₁: k is the mean
