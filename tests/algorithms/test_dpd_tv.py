@@ -115,7 +115,7 @@ def test_lossy_run_finishes_and_repeats(tmp_path):
 
 def test_almost_solved_is_a_solution():
     # D-412: Clarabel's AlmostSolved (iteration limit, tiny residuals) is no divergence — it ended
-    # 12 ROSA runs as "diverged" (synthetic_50 bus23, pypsa DE0 74AC …) while the trace was smooth
+    # 12 cluster runs as "diverged" (synthetic_50 bus23, pypsa DE0 74AC …) while the trace was smooth
     net = load_network(datasets.prepared_path("toy"))
     steps = len(net.time_index)
     actor = dpd_tv.BusActor(

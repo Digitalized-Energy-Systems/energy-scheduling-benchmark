@@ -1,6 +1,6 @@
 """The algorithms of the benchmark: one module each, listed in :data:`ALGORITHMS`.
 
-Algorithm interface (audit 2026-11-12 Q-A4, decided by Jonas: module convention): every
+Algorithm interface (audit 2026-11-12 Q-A4: module convention): every
 distributed algorithm is one module here with
 ``setup(params, network, full, args) -> (behavior, agents, routes) -> outcome`` that adds its mango
 roles to the world's agents and returns ``outcome() -> outputs.Outcome``; its parameters are the

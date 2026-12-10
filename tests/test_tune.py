@@ -279,7 +279,7 @@ def test_pilot_tops_the_exact_diffusion_grid(tmp_path):
 
 def test_pilot_without_information_keeps_the_bound_grid(tmp_path):
     # D-266: a run that never iterated (diffusion's information sharing longer than the pilot)
-    # gives no information instead of crashing the job (ROSA 21549940); a variant without any
+    # gives no information instead of crashing the job (cluster job 21549940); a variant without any
     # informative run keeps its bound-scaled grid
     empty = tmp_path / "trace.csv"
     empty.write_text("")

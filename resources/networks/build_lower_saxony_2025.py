@@ -46,7 +46,7 @@ def region_buses(n: pypsa.Network, shapes: Path):
 def build(profiles: str = "pypsa-eur") -> pypsa.Network:
     n = pypsa.Network(DATA / "base_s_all_elec_2025.nc")
     keep_buses(n, region_buses(n, DATA / "nuts3_shapes.geojson"))
-    # Offshore wind dropped (Jonas, 2026-11-11): 8.8 of Germany's 11.2 GW land in DE9 and serve the
+    # Offshore wind dropped (2026-11-11): 8.8 of Germany's 11.2 GW land in DE9 and serve the
     # national grid, not an islanded Lower Saxony — with it renewables were 1.54× the load (63 %
     # surplus hours, 125 days fully covered); without: 0.74× (27 %, 29 days). Since the Q-A2 rebuild
     # (2026-11-12, PV 3.8 → 10.5 GW, onshore 15.5 → 13.7 GW): 0.81× (34 %, 24 days).

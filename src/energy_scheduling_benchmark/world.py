@@ -2,7 +2,7 @@
 
 Agents: one per bus, owning all components at it incl. its load (KH12 §III-C). The first bus
 (sorted) also carries the leader role (start, stop, collecting reports, :func:`leader`); there is no
-separate leader agent (Q-B7, Jonas 2026-11-13). The leader role knows no demand beyond its own
+separate leader agent (Q-B7, 2026-11-13). The leader role knows no demand beyond its own
 bus; it only learns it from the bus agents' messages. The grid exchange (``--grid-exchange``) is
 no agent: it takes the remaining imbalance after the run (``outputs.write_run``; audit 2026-11-12
 Q-A6).
@@ -41,7 +41,7 @@ class CountingCommunication(SimpleCommunicationSimulation):
     loses a DRO ``ControlMessage`` (start, stop, converged reports; also inside a routed
     envelope). Only the algorithms' own messages (their exchanges, ADMM's scatter and replies, dummy offers) are lossy — the
     benchmark measures the algorithm under lossy links (KH12 §IV), not our self-made protocol (S5
-    Q-L2, Jonas 2026-11-11; deviation from M4 "all messages lossy", deviations.md C8; the DRO
+    Q-L2, 2026-11-11; deviation from M4 "all messages lossy", deviations.md C8; the DRO
     marker: audit 2026-11-12 Q-A4).
 
     Kept (decision 2026-11-09, TODO 14d): mango counts only delivered messages

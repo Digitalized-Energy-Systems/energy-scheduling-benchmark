@@ -7,7 +7,7 @@ The package is built on top of:
 
 * [mango-agents](https://github.com/OFFIS-DAI/mango) 2.4.0 (PyPI) — the agent framework
 * [mango-energy-environments](../mango-energy-environments) — mango environment abstractions
-* [distributed-resource-optimization](../distributed-resource-optimization) — the distributed algorithms (consensus + innovations, ADMM, COHDA, …)
+* [distributed-resource-optimization](../distributed-resource-optimization) — the distributed algorithms (the benchmark runs consensus + innovations, exchange ADMM, DEED-ADMM, diffusion, exact diffusion and DPD-TV)
 * [PyPSA](https://pypsa.org) and [pandapower](https://www.pandapower.org) (SimBench) — sources of the benchmark networks
 
 ## Scope of this package
@@ -88,13 +88,15 @@ finally calls `act(…, "set_schedule", …)`. Checklist: [Adding an algorithm](
 ## Install
 
 ```bash
-pip install -e .
+pip install -e ../mango-energy-environments -e ../distributed-resource-optimization -e .
 pip install -e ".[plot]" && plotly_get_chrome   # esb-plot only: plotly + kaleido, Chrome for the PDFs
 ```
 
-The `pyproject.toml` wires the two sibling packages (mango-energy-environments,
-distributed-resource-optimization) in as editable local dependencies via `tool.uv.sources`;
-mango-agents comes from PyPI.
+The two sibling packages (mango-energy-environments, distributed-resource-optimization) must come
+from their checkouts next to this one: their PyPI releases (MEE 0.2.0, DRO 0.1.0, as of 2026-12-10)
+lack modules the benchmark imports (`RetransmitCommunication`, DEED-ADMM, DPD-TV, …). uv reads the
+same wiring from `tool.uv.sources` in `pyproject.toml`; plain pip ignores that table. mango-agents
+comes from PyPI.
 
 ## Networks
 
@@ -263,7 +265,7 @@ day: parameters, `status` ok / failed / skipped = not run after a failed or prun
 stop_reason (`error` = the run raised, no `folder`; the sweep goes on, D-330), iterations, `solved_at` (first iteration of the target, empty = not solved), total_cost,
 gap, `imbalance` (/ demand), score (= |gap| + imbalance, for the figures), sim/wall time, `folder`) and
 `sweep.json` (args, central cost per day, `eps`, best per variant, chosen set, `tier`, `solved`). Gap curve = trace `cost` / central
-`total_cost` − 1. ROSA's come back with `./hpc.sh pull` into `../hpc-results/sweeps/`.
+`total_cost` − 1. Sweeps run on the HPC cluster come back with `./hpc.sh pull` into `../hpc-results/sweeps/`.
 
 Per-agent steps (`agent_scale`, decided 2026-11-11, S3, D-089, deviation C2b): `"none"`
 (default, the paper route) = one α, β for all agents as in the papers; `"capacity"` (sweep sets) =
@@ -347,11 +349,12 @@ simulation like any other. The grid exchange is no agent (it takes the remaining
 run; the slack agent had no role and was removed 2026-11-12). The leader role knows no demand beyond its bus: it
 only learns it from the bus agents' messages. Topologies: `grid` (buses joined by lines),
 `ring` (over the buses), `complete`; non-neighbours are reached hop by hop, every hop counted.
-`--loss-rate p` loses each hop of the **algorithms' own messages** (consensus λ, DEED-ADMM (λ, ξ), ADMM scatter and replies, dummy offers) with
-probability p; control messages (start, stop, converged reports) always arrive (decided 2026-11-11,
-`../docs/design.md` §4.1). Lossy consensus and DEED-ADMM runs end each round for every agent at
-t0 + (k+1)·2·`delay_s`: a neighbour's λ missing by then is a failed link of that round (Kar & Hug
-2012 §IV; DEED-ADMM: the edge's weight stays with the receiver, D-133); meta `messages` then also reports `rounds_by_deadline` and `missing_edges`. Lossy ADMM
+`--loss-rate p` loses each hop of the **algorithms' own messages** (consensus λ, DEED-ADMM (λ, ξ), ADMM scatter and replies,
+diffusion and exact-diffusion packets, DPD-TV μ, dummy offers) with probability p; control messages (start, stop, converged reports) always arrive (decided 2026-11-11,
+`../docs/design.md` §4.1). Lossy runs of the peer algorithms (consensus, DEED-ADMM, diffusion, exact diffusion,
+DPD-TV) end each round for every agent at t0 + (k+1)·2·`delay_s`: a neighbour's value missing by
+then is a failed link of that round (Kar & Hug 2012 §IV; the others: the edge's weight stays with the
+receiver, DEED-ADMM D-133; DPD-TV leaves the μ_j out of its sum, D-371); meta `messages` then also reports `rounds_by_deadline` and `missing_edges`. Lossy ADMM
 runs end a coordinator round 4·max_hops·`delay_s` after its scatter (twice the longest round
 trip; a reply due exactly at the deadline would tie with it): a bus whose reply is missing keeps its last
 x (meta `missing_replies`). Lossless runs wait for every message as before.

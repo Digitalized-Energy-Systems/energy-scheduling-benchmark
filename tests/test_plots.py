@@ -1,6 +1,6 @@
 import pytest
 
-# the [plot] extra; ROSA's venv has no kaleido (plots run locally)
+# the [plot] extra; the cluster's venv has no kaleido (plots run locally)
 pytest.importorskip("kaleido")
 
 from energy_scheduling_benchmark import plots, tune  # noqa: E402

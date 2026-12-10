@@ -44,7 +44,7 @@ NETWORKS = {
     "base_s_1_elec_2019": NETWORKS_DIR / "base_s_1_elec_2019.nc",
     # built by resources/networks/build_lower_saxony_2025.py
     "lower_saxony_2025": NETWORKS_DIR / "lower_saxony_2025.nc",
-    # built by resources/networks/build_synthetic.py; frozen since 2026-11-10 (Jonas)
+    # built by resources/networks/build_synthetic.py; frozen since 2026-11-10
     "synthetic_10": NETWORKS_DIR / "synthetic_10.nc",
     "synthetic_50": NETWORKS_DIR / "synthetic_50.nc",
     # PyPSA-Eur run with resources/networks/config.germany-100-2025.yaml (copy of the config in
@@ -55,7 +55,7 @@ NETWORKS = {
 }
 #: The networks of the full runs and all tuning (D-169, D-193); others stay prepared, not run.
 BATCH_NETWORKS = ("synthetic_50", "lower_saxony_2025", "pypsa_eur_germany_100")
-#: 2026-12-10 D-527: their short names in the paper and its figures (Jonas): kind or region + bus agents
+#: 2026-12-10 D-527: their short names in the paper and its figures: kind or region + bus agents
 SHORT_NAMES = {
     "synthetic_50": "SYN-50", "lower_saxony_2025": "NI-67", "pypsa_eur_germany_100": "DE-100"
 }  # fmt: skip
@@ -90,7 +90,7 @@ BAND_KINDS = (STORAGE,)
 #: energy storage systems: A comparative life cycle cost analysis", RSER 42, 569–596, Appendix A
 #: Table A1 (median of the reviewed sources; IQR 0.20–0.79, range 0.19–0.84; euro inflation-
 #: adjusted to ~2013, footnote 2; unchanged by the 2016 corrigendum),
-#: decided 2026-11-10/11 (Jonas). Their VOM is per MWh discharged (eq. 5), as our c₁.
+#: decided 2026-11-10/11. Their VOM is per MWh discharged (eq. 5), as our c₁.
 # 2026-11-30 D-301: the battery values are DEA's 2030 column (its 2025 column: 19.59 €/MWh)
 STORAGE_COST = {"battery": 65_000 / (6_000 * 0.97), "PHS": 0.22}
 #: Storage energy capacity in hours of p_nom per carrier (old Q25); others keep the network's.

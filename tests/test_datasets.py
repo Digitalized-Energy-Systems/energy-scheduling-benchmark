@@ -117,7 +117,7 @@ def test_synthetic_balanced_and_varied(name):
 
     Checked as at the pick (build_synthetic.py: renewables p_nom/band). Since S1 renewables are
     pre-dispatched (c₂ = 0) and the dispatchable buses are no longer balanced (max/min 10 / 201);
-    the networks stay frozen (Jonas, 2026-11-10), S3 per-agent steps handle the spread."""
+    the networks stay frozen (2026-11-10), S3 per-agent steps handle the spread."""
     comps = load_network(datasets.prepared_path(name)).components.values()
     for kinds in (("gen", "sgen", "storage"), ("gen", "sgen")):
         sens = {}

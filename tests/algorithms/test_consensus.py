@@ -26,7 +26,7 @@ def test_consensus_reaches_central_cost(tmp_path, topology):
     assert consensus["total_cost"] == pytest.approx(central["total_cost"], rel=1e-3)
     # Q-A3: time to solution (≥ one 10 ms hop per iteration) and the per-iteration trace, whose
     # last row is near the final state (cost without grid exchange = total_cost here, islanded;
-    # sparse topologies: buses end 1–3 iterations apart, so not exact — Jonas 2026-11-13)
+    # sparse topologies: buses end 1–3 iterations apart, so not exact — 2026-11-13)
     assert central["sim_time_s"] is None
     assert consensus["sim_time_s"] >= 0.01 * consensus["iterations"]
     trace = pd.read_csv(next(tmp_path.glob("toy/consensus/*/trace.csv")))

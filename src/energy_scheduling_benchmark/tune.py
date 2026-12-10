@@ -132,7 +132,7 @@ def stable(meta: dict, trace: pd.DataFrame | None) -> bool | None:
         return True
     if stop in ("diverged", "stalled", ERROR):
         return False
-    # 2026-11-27 D-266: an empty trace crashed the whole job (ROSA 21549940)
+    # 2026-11-27 D-266: an empty trace crashed the whole job (cluster job 21549940)
     if trace is None or trace.empty:
         return None
     if stop not in ("max_iter", "converged"):

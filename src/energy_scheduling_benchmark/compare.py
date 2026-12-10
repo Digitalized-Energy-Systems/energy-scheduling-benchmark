@@ -38,7 +38,7 @@ def load_runs(root: Path) -> pd.DataFrame:
         i = meta["inputs"]
         network, algorithm, name = path.parts[-4:-1]
         # only runs of the current code: no fallbacks for older run folders (audit 2026-11-12
-        # Q-A7, Jonas) — rerun them
+        # Q-A7) — rerun them
         rows.append(
             {
                 "network": network,

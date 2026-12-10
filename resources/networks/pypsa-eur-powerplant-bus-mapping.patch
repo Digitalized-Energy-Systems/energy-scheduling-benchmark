@@ -1,15 +1,6 @@
-From ed1a8356720c15ce36a5dbd22a02e10cbf00d2e0 Mon Sep 17 00:00:00 2001
-From: jonas <jonas-augustin@gmx.de>
-Date: Fri, 23 Oct 2026 12:15:24 +0200
-Subject: [PATCH] Benchmark network configs and powerplant bus-mapping patch
-
-Configs used to build the energy-scheduling-benchmark extracts (elec 2019/2020,
-DE-AT storage 2023, Lower Saxony 2030). build_powerplants.py: map regions to
-countries via n.buses.country instead of the bus-name prefix, so clusters: [all]
-(OSM bus ids) keeps the German power plants (see the monorepo's
-docs/lower-saxony-2030-workflow.md).
-
-Co-Authored-By: Claude <noreply@anthropic.com>
+PyPSA-Eur patch: build_powerplants.py maps regions to countries via n.buses.country instead of
+the bus-name prefix, so clusters: [all] (OSM bus ids) keeps the German power plants. Apply it
+with `git apply` in the PyPSA-Eur checkout (energy-scheduling-benchmark README § Networks).
 ---
  scripts/build_powerplants.py | 31 +++++++++++++++++++++++++++----
  1 file changed, 27 insertions(+), 4 deletions(-)
