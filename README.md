@@ -329,7 +329,10 @@ but not in the curve, so a curve can end below its bar.
   the network's bus agents, log–log, one panel per topology, one line per algorithm; agents counted from
   `resources/prepared/<network>.nc`); `plots/winners_day_<season>_[no]storage` (per season × storage: every
   algorithm's run with its tuned set on each network's day of that season, in the winners layout — network ×
-  topology, without the tuning target's line and ◆, D-461, D-514).
+  topology, without the tuning target's line and ◆, D-461, D-514). Labels in every run figure (D-523–D-527): the
+  paper's algorithm short forms (`plots.LABELS`: ADMM, DEED-ADMM, exact diffusion, DPD-TV), the batch networks by
+  `datasets.SHORT_NAMES` (SYN-50, NI-67, DE-100) in the heatmaps and winners figures and in `BATCH_NETWORKS` order,
+  powers of ten as 10ⁿ (heatmap cells below 0.01 % as decimals), each axis title under its own panel.
 
 ## World
 
