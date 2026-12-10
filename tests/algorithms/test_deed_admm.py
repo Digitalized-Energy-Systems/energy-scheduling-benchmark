@@ -109,7 +109,7 @@ def test_deed_admm_surplus_and_storage_match_central(tmp_path, battery, monkeypa
 
 
 def test_lossy_deed_admm_finishes_and_repeats(tmp_path):
-    # 20 % of the (λ, ξ) messages lost: round deadline 2·delay_s (Q-Z6 A); same seed, same run
+    # 20 % of the (λ, ξ) messages lost: round deadline 2·delay_s (Q-Z6, D-133); same seed, same run
     common = ["--algorithm", "deed_admm", "--hours", "2", "--topology", "ring"]
     common += ["--loss-rate", "0.2", "--set", "max_iter=600", "--tuning", "paper"]
     metas = []
