@@ -51,12 +51,27 @@ from .world import hop_delay, topology_graph
 # dummy (a test baseline) keeps the grey fallback
 _ALGS = [a for a in ALGORITHMS if a not in ("central", "dummy")]
 COLORS = dict(zip(_ALGS, px.colors.qualitative.Safe, strict=False))
+#: 2026-12-10 D-524: the names the figures show — the paper's short forms, exchange ADMM as "ADMM"
+LABELS = {
+    "admm": "ADMM", "deed_admm": "DEED-ADMM", "exact_diffusion": "exact diffusion",
+    "dpd_tv": "DPD-TV",
+}  # fmt: skip
 #: chosen set + this many best others in a sweep's PDF convergence figure (D-159)
 PDF_BEST = 5
 
 
 def color(algorithm: str) -> str:
     return COLORS.get(algorithm, "#7f7f7f")
+
+
+def label(algorithm: str) -> str:
+    return LABELS.get(algorithm, algorithm)
+
+
+def _pow10(k: float) -> str:
+    """1, 10, 10², 10⁻³ — plotly's power format, for ticks set by hand (2026-12-10 D-525)."""
+    k = round(k)
+    return {0: "1", 1: "10"}.get(k, f"10<sup>{k}</sup>".replace("-", "−"))
 
 
 #: sweep.csv columns that are not candidate parameters (esb-tune, D-148)
@@ -371,9 +386,10 @@ def _winners(curves: list[dict], title: str, path: Path, target: bool = True) ->
         present - set(BATCH_NETWORKS)
     )
     cols = sorted({c["col"] for c in curves})
+    # 2026-12-10 D-523: horizontal_spacing 0.03 ran a column's 10⁴ into the next column's 1
     fig = make_subplots(
         rows=len(nets), cols=len(cols), shared_xaxes=True, shared_yaxes=True,
-        row_titles=nets, column_titles=cols, vertical_spacing=0.05, horizontal_spacing=0.03,
+        row_titles=nets, column_titles=cols, vertical_spacing=0.05, horizontal_spacing=0.05,
     )  # fmt: skip
     shown = set()
     for c in curves:
@@ -384,7 +400,7 @@ def _winners(curves: list[dict], title: str, path: Path, target: bool = True) ->
         idx = np.unique(np.geomspace(1, len(g), 400).astype(int) - 1)
         fig.add_trace(
             go.Scatter(
-                x=it[idx], y=np.fmax.reduceat(g, idx), mode="lines", name=alg, legendgroup=alg,
+                x=it[idx], y=np.fmax.reduceat(g, idx), mode="lines", name=label(alg), legendgroup=alg,
                 showlegend=alg not in shown, meta=alg,
                 line=dict(color=color(alg), dash=DASHES.get(alg), width=1.5),  # D-494: grayscale
                 hovertemplate=f"{c['hover']}<br>it %{{x}}: |gap| %{{y:.3g}} %<extra></extra>",
@@ -567,7 +583,11 @@ def plot_runs(root: Path) -> None:
     )  # fmt: skip
     anytime(rows, root / "plots" / "anytime")  # 2026-12-09 D-516
     # 2026-12-09 D-520: the paper's message-count figure, gap vs. messages
-    anytime(rows, root / "plots" / "anytime_messages", {"messages": "messages"})
+    anytime(
+        rows,
+        root / "plots" / "anytime_messages",
+        {"messages": "messages sent (every hop counted)"},
+    )
     for (network, start, storage), case in rows.groupby(
         ["network", "start", "storage"]
     ):
@@ -637,10 +657,11 @@ def _si(v: float) -> str:
 
 
 def _pct(v: float) -> str:
-    """≤1e-4 (the heatmaps' floor), 5e-04, 0.074, 4.5, 14 — a % heatmap's cell text (D-517)."""
+    """≤10⁻⁴ (the heatmaps' floor), 0.0005, 0.074, 4.5, 14 — a % heatmap's cell text (D-517;
+    2026-12-10 D-525: no e notation)."""
     if v < 1e-4:
-        return "≤1e-4"
-    return f"{v:.0e}" if v < 0.01 else f"{v:.2g}" if v < 10 else f"{v:.0f}"
+        return "≤" + _pow10(-4)
+    return f"{v:.1g}" if v < 0.01 else f"{v:.2g}" if v < 10 else f"{v:.0f}"
 
 
 def heatmap(
@@ -650,13 +671,16 @@ def heatmap(
     *floor*, D-422), *text* in the cells."""
     v = value.unstack(["network", "topology"])
     v = v.loc[_ordered(v.index)]
+    # 2026-12-10 D-526: networks in BATCH_NETWORKS order, as the winners figures (was alphabetical)
+    rank = {n: i for i, n in enumerate(BATCH_NETWORKS)}
+    v = v[sorted(v.columns, key=lambda c: (rank.get(c[0], len(rank)), c))]
     # a cell of 0 (e.g. no messages) has no log: drawn empty, its text stays
     z = np.log10(v.clip(lower=floor) if floor else v).replace(-np.inf, np.nan)
     ticks = np.arange(np.floor(np.nanmin(z)), np.ceil(np.nanmax(z)) + 1)
     low = np.log10(floor) if floor else -np.inf
     fig = go.Figure(
         go.Heatmap(
-            z=z.to_numpy(float), y=list(v.index), customdata=v.to_numpy(float),
+            z=z.to_numpy(float), y=[label(a) for a in v.index], customdata=v.to_numpy(float),
             # network names wrap at "_" (lines ≤ 13 characters) to fit over their three cells
             x=[["<br>".join(textwrap.wrap(n.replace("_", "_ "), 13)).replace(" ", "")
                 for n, _ in v.columns],
@@ -667,7 +691,7 @@ def heatmap(
             colorbar=dict(
                 title=dict(text=title, side="top"), orientation="h", y=1.02, yanchor="bottom",
                 thickness=10, tickvals=ticks,
-                ticktext=[("≤ " if k <= low else "") + f"1e{k:.0f}" for k in ticks],
+                ticktext=[("≤ " if k <= low else "") + _pow10(k) for k in ticks],
             ),
         )
     )  # fmt: skip
@@ -691,13 +715,8 @@ def anytime(rows: pd.DataFrame, path: Path, axes: dict | None = None) -> None:
     ]  # fmt: skip
     if not runs:
         return
-    axes = axes or {"iteration": "iterations", "sim_time_s": "simulated time [s]"}
-    fig = make_subplots(
-        rows=len(axes),
-        cols=1,
-        subplot_titles=list(axes.values()),
-        vertical_spacing=0.14,
-    )
+    axes = axes or {"iteration": "iteration", "sim_time_s": "simulated time [s]"}
+    fig = make_subplots(rows=len(axes), cols=1, vertical_spacing=0.14)
     top = 1e-4
     for i, col in enumerate(axes, 1):
         lo = min(t[col][t[col] > 0].min() for _, t in runs)
@@ -720,15 +739,19 @@ def anytime(rows: pd.DataFrame, path: Path, axes: dict | None = None) -> None:
                 hovertemplate=f"{alg}: %{{customdata[1]:.3g}} % (quartiles %{{customdata[0]:.3g}}"
                 "–%{customdata[2]:.3g})<extra></extra>",
                 mode="lines", line=dict(color=color(alg), dash=DASHES.get(alg), width=2),
-                name=alg, legendgroup=alg, showlegend=i == 1, row=i, col=1,
+                name=label(alg), legendgroup=alg, showlegend=i == 1, row=i, col=1,
             )  # fmt: skip
-        fig.update_xaxes(type="log", exponentformat="power", row=i, col=1)
+        # 2026-12-10 D-523: the x title under its panel (was a title above it); D-525: every decade
+        k = np.arange(np.floor(np.log10(lo)), np.ceil(np.log10(grid[-1])) + 1)
+        fig.update_xaxes(
+            type="log", title_text=axes[col], tickvals=10.0**k, ticktext=[_pow10(e) for e in k],
+            row=i, col=1,
+        )  # fmt: skip
     ticks = 10.0 ** np.arange(-4, np.ceil(np.log10(top)) + 1)
     fig.update_yaxes(
         type="log", title_text="median |gap| [%]", range=[-4.3, np.log10(ticks[-1])],
-        tickvals=ticks, ticktext=["≤ 1e-4", *[f"1e{k:.0f}" for k in np.log10(ticks[1:])]],
+        tickvals=ticks, ticktext=["≤ " + _pow10(-4), *[_pow10(k) for k in np.log10(ticks[1:])]],
     )  # fmt: skip
-    fig.update_annotations(font_size=11)  # the panel titles
     fig.update_layout(
         font_size=11, margin=dict(l=10, r=10, t=20, b=10),
         legend=dict(orientation="h", y=-0.24 / len(axes), x=0),
@@ -759,7 +782,7 @@ def scaling(rows: pd.DataFrame, path: Path) -> None:
             fig.add_scatter(
                 x=s.agents, y=s.per_iteration, mode="lines+markers",
                 line=dict(color=color(alg), dash=DASHES.get(alg), width=1.5),
-                name=alg, legendgroup=alg, showlegend=i == 1, row=i, col=1,
+                name=label(alg), legendgroup=alg, showlegend=i == 1, row=i, col=1,
             )  # fmt: skip
     fig.update_xaxes(type="log", tickvals=sorted(set(agents.values())))
     fig.update_xaxes(title_text="bus agents", row=len(topologies), col=1)
@@ -811,7 +834,7 @@ def loss(rows: pd.DataFrame, path: Path) -> None:
                              width=0, thickness=1.5, color=color(alg)),
                 mode="lines+markers", line=dict(color=color(alg), dash=DASHES.get(alg), width=1.5),
                 marker_symbol=["x" if v >= cap else "circle" for v in s["median"]],
-                name=alg, legendgroup=alg, showlegend=row == 1, row=row, col=1,
+                name=label(alg), legendgroup=alg, showlegend=row == 1, row=row, col=1,
             )  # fmt: skip
     drop = c[~c.resend].groupby("loss_rate").time.median()
     fig.add_scatter(
@@ -825,15 +848,17 @@ def loss(rows: pd.DataFrame, path: Path) -> None:
     )  # fmt: skip
     ticks = 10.0 ** np.arange(-4, np.log10(cap))
     fig.update_yaxes(
-        type="log", row=1, col=1, title_text="|gap| [%], drop",
+        # 2026-12-10 D-523: the statistic and the mode in the axis titles (were "|gap| [%], drop",
+        # "time ÷ lossless")
+        type="log", row=1, col=1, title_text="median |gap| [%] (drop)",
         range=[-4.3, np.log10(cap) + 0.3], tickvals=[*ticks, cap],
-        ticktext=["≤ 1e-4", *[f"1e{k:.0f}" for k in np.log10(ticks[1:])], "∞ diverged"],
+        ticktext=["≤ " + _pow10(-4), *[_pow10(k) for k in np.log10(ticks[1:])], "∞ diverged"],
     )  # fmt: skip
     fig.update_yaxes(
         type="log",
         row=2,
         col=1,
-        title_text="time ÷ lossless",
+        title_text="median simulated time<br>÷ lossless (resend)",
         tickvals=[1, 2, 5, 10, 20, 50, 100],
     )
     fig.update_xaxes(title_text="message loss", row=2, col=1)

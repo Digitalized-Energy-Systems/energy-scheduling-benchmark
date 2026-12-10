@@ -248,6 +248,23 @@ def test_gap_pct_edges():
     assert plots.np.isnan(plots.gap_pct([1.0], 0.0)[0])
 
 
+def test_tick_and_cell_text():
+    # 2026-12-10 D-525: powers of ten as 10ⁿ (plotly's power format), cells without e notation
+    assert [plots._pow10(k) for k in (-4, 0, 1, 2.9999999)] == [
+        "10<sup>−4</sup>",
+        "1",
+        "10",
+        "10<sup>3</sup>",
+    ]
+    assert [plots._pct(v) for v in (5e-5, 3.2e-3, 0.017, 4.5, 23.4)] == [
+        "≤10<sup>−4</sup>",
+        "0.003",
+        "0.017",
+        "4.5",
+        "23",
+    ]
+
+
 def test_loss_figure(monkeypatch, tmp_path):
     # 2026-12-07 D-426–D-433: gap under drop (a diverged run = ∞), resend time ÷ lossless in hops
     import pandas as pd
