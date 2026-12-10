@@ -21,7 +21,8 @@ under resend vs. loss rate); the heatmaps ``iterations``, ``sim_time``, ``wall_t
 and the ``scaling`` figure (messages per iteration vs. bus agents) (D-439–D-441);
 ``winners_day_<season>_[no]storage`` (every algorithm's tuned run per season, D-461); ``anytime``
 (median |gap| vs. iterations and simulated time, plan C10, D-516) and ``anytime_messages`` (the same
-vs. messages, D-520). Every other run figure is lossless
+vs. messages, D-520); ``dispatch_<network>_<day>_<[no]storage>`` (one day's schedule per algorithm, complete
+topology, plan C11, D-530–D-533). Every other run figure is lossless
 only (D-410). The run figures compare gaps to the optimum and between algorithms; the 0.1 % rule
 (``EPS``) is the tuning target and appears only in the sweep figures (2026-12-09 D-514).
 """
@@ -29,6 +30,7 @@ only (D-410). The run figures compare gaps to the optimum and between algorithms
 from __future__ import annotations
 
 import argparse
+import functools
 import json
 import textwrap
 from pathlib import Path
@@ -44,6 +46,7 @@ from . import datasets
 from .algorithms import ALGORITHMS
 from .compare import FAILED, WINDOW, compare, load_runs
 from .datasets import BATCH_NETWORKS, SHORT_NAMES
+from .problem.rules import predispatched
 from .tune import EPS, read_trace
 from .world import hop_delay, topology_graph
 
@@ -519,8 +522,9 @@ def plot_runs(root: Path) -> None:
     rows, _ = compare(runs)
     # 2026-12-09 D-497: the central run's surplus per window, the balance error's reference (as compare)
     central = runs[runs.algorithm == "central"].drop_duplicates(WINDOW)
-    central = central[[*WINDOW, "surplus_mwh"]].rename(
-        columns={"surplus_mwh": "central_surplus_mwh"}
+    # 2026-12-10 D-533: and its folder, the dispatch figure's first panel
+    central = central[[*WINDOW, "surplus_mwh", "run"]].rename(
+        columns={"surplus_mwh": "central_surplus_mwh", "run": "central_run"}
     )
     rows = rows.merge(central, on=WINDOW, how="left")
     lossy = rows[rows.loss_rate > 0]
@@ -630,7 +634,16 @@ def plot_runs(root: Path) -> None:
             f"day, {'with' if storage else 'without'} storage",
             root / "plots" / f"winners_day_{s}_{st}", target=False,  # D-514
         )  # fmt: skip
-    # last: it needs the prepared network files
+    # last: they need the prepared network files; 2026-12-10 D-530–D-533: one day's dispatch per
+    # case, complete topology
+    for (network, start, storage), case in rows[rows.topology == "complete"].groupby(
+        ["network", "start", "storage"]
+    ):
+        st = "storage" if storage else "nostorage"
+        dispatch(
+            case,
+            root / "plots" / f"dispatch_{network}_{pd.Timestamp(start):%Y%m%d}_{st}",
+        )
     scaling(rows, root / "plots" / "scaling")
     print(f"{root}/plots/")
 
@@ -759,6 +772,96 @@ def anytime(rows: pd.DataFrame, path: Path, axes: dict | None = None) -> None:
     )  # fmt: skip
     # 2026-12-10 D-523: +40 px for the x titles under the panels
     save(fig, path, width=340, height=220 + 100 * len(axes))  # two panels: 420 px
+
+
+#: 2026-12-10 D-532: the dispatch figure's bands, bottom to top, and the carriers in each; renewables =
+#: the pre-dispatched units (rules.predispatched), a carrier without a band is its own band (grey)
+BANDS = {
+    "renewables": ("#7fbf7b", ()),
+    "biomass, waste": ("#b8a07a", ("biomass", "waste")),
+    "lignite, coal": ("#6b6b6b", ("lignite", "coal")),
+    "thermal": ("#8c8c8c", ("thermal",)),  # SYN-50's one carrier
+    "gas (CCGT)": ("#e6ab02", ("CCGT",)),
+    "gas (OCGT), oil": ("#d95f02", ("OCGT", "oil")),
+    "storage": ("#7570b3", ("battery", "PHS")),
+}
+
+
+@functools.cache
+def _bands(network: str) -> dict[str, str]:
+    """Unit id → band of *network* (its prepared file)."""
+    band = {c: b for b, (_, cs) in BANDS.items() for c in cs}
+    return {
+        cid: "renewables" if predispatched(c.kind, c.cost[0])
+        else band.get(c.params.get("carrier"), c.params.get("carrier") or cid)
+        for cid, c in load_network(datasets.prepared_path(network)).components.items()
+    }  # fmt: skip
+
+
+def dispatch(case: pd.DataFrame, path: Path) -> None:
+    """2026-12-10 D-530–D-533: one day's schedule of every run of *case* (one network, day, storage
+    and topology) next to central's — the bands stacked in GW (a negative part, e.g. charging, below
+    0), demand as a black step line; four panels per row, the legend in the last cell."""
+    case = case.sort_values(
+        "algorithm", key=lambda a: a.map(list(ALGORITHMS).index), kind="stable"
+    )
+    twice = case.algorithm.duplicated(keep=False)  # a variant's panel names it
+    panels = [("central", case.central_run.iloc[0])] + [
+        (label(r.algorithm) + (f" [{r.variant}]" if t else ""), r.run)
+        for r, t in zip(case.itertuples(), twice, strict=True)
+    ]
+    cols, n = 4, len(panels)
+    rows = n // cols + 1  # ≥ 1 empty cell at the end: the legend's
+    fig = make_subplots(
+        rows=rows, cols=cols, shared_yaxes="all", subplot_titles=[t for t, _ in panels],
+        specs=[[{} if r * cols + c < n else None for c in range(cols)] for r in range(rows)],
+        vertical_spacing=0.12, horizontal_spacing=0.02,
+    )  # fmt: skip
+    band, shown = _bands(case.network.iloc[0]), set()
+    for k, (title, run) in enumerate(panels):
+        s = pd.read_csv(Path(run) / "schedule.csv", index_col=0)
+        units = s.drop(columns=["residual", *s.filter(like="soc:").columns]).fillna(0)
+        gw = units.T.groupby(lambda c: band.get(c, c)).sum().T / 1e3
+        demand = (units.sum(axis=1) - s.residual) / 1e3
+        x = np.arange(len(s) + 1)  # hour steps, the last one drawn to its end
+        rc = dict(row=k // cols + 1, col=k % cols + 1)
+        for b in [b for b in BANDS if b in gw] + sorted(set(gw) - set(BANDS)):
+            v = np.r_[gw[b], gw[b].iloc[-1]]
+            for part, y in (("+", np.fmax(v, 0)), ("−", np.fmin(v, 0))):
+                if part == "−" and not (y < 0).any():
+                    continue
+                fig.add_scatter(
+                    x=x, y=y, stackgroup=part, mode="none", line_shape="hv",
+                    fillcolor=BANDS.get(b, ("#bbbbbb",))[0], name=b, legendgroup=b,
+                    showlegend=b not in shown, hovertemplate=f"{b}: %{{y:.3g}} GW<extra>{title}</extra>",
+                    **rc,
+                )  # fmt: skip
+                shown.add(b)
+        fig.add_scatter(
+            x=x, y=np.r_[demand, demand.iloc[-1]], mode="lines", name="demand", legendgroup="demand",
+            line=dict(color="black", width=1.5, shape="hv"), showlegend=k == 0,
+            hovertemplate=f"demand: %{{y:.3g}} GW<extra>{title}</extra>", **rc,
+        )  # fmt: skip
+        # hour ticks under each column's lowest panel only (the last row has empty cells)
+        fig.update_xaxes(
+            range=[0, len(s)], tickvals=list(range(0, len(s), 6)),
+            showticklabels=k + cols >= n, title_text="hour" if k + cols >= n else None, **rc,
+        )  # fmt: skip
+    fig.update_yaxes(title_text="GW", col=1)
+    fig.update_annotations(font_size=11)  # the panel titles
+    r = case.iloc[0]
+    fig.update_layout(
+        title=f"dispatch — {SHORT_NAMES.get(r.network, r.network)} {r.start[:10]}, "
+        f"{'with' if r.storage else 'without'} storage, {r.topology}",
+        # no gap between the legend groups: with it the legend outgrew its cell
+        font_size=11,
+        legend=dict(x=1, xanchor="right", y=0, yanchor="bottom", tracegroupgap=0),
+    )  # fmt: skip
+    # D-494: the PDF at full text width, its title in the caption
+    save(
+        fig, path, width=680, height=190 * rows + 50,
+        pdf_layout=dict(title_text="", margin=dict(l=10, r=10, t=25, b=10)),
+    )  # fmt: skip
 
 
 def scaling(rows: pd.DataFrame, path: Path) -> None:

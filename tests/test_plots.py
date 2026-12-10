@@ -175,6 +175,15 @@ def test_run_plots(monkeypatch, tmp_path):
         t.meta for t in figs["winners_day_winter_storage"].data if t.mode == "lines"
     ]
     assert lines == ["consensus"]
+    # 2026-12-10 D-530–D-533: central + one panel per lossless complete run, ALGORITHMS order; the
+    # bands from the network: wind (carrier onwind, pre-dispatched) → renewables, coal, battery
+    _written(tmp_path / "plots", "dispatch_toy_20240101_storage")
+    fig = figs["dispatch_toy_20240101_storage"]
+    titles = [a.text for a in fig.layout.annotations]
+    assert titles == ["central", "consensus", "ADMM", "dummy"]
+    names = {t.name for t in fig.data}
+    assert {"renewables", "lignite, coal", "storage", "demand"} <= names
+    assert "wind" not in names
 
 
 def test_anytime(monkeypatch, tmp_path):
