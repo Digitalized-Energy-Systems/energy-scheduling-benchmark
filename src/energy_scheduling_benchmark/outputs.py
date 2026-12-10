@@ -1,4 +1,5 @@
-"""Run outputs: one folder per run with ``schedule.csv`` and ``meta.json`` (decided Q-B7/Q-B8/Q-B8b).
+"""Run outputs: one folder per run with ``schedule.csv``, ``meta.json`` (decided Q-B7/Q-B8/Q-B8b)
+and, for iterative runs, ``trace.csv``.
 
 The cost gap vs. the central optimum across runs: ``esb-compare`` (``compare.py``).
 """
@@ -41,7 +42,7 @@ class Outcome:
 class IterationTrace:
     """Per-iteration convergence trace of one distributed run (``trace.csv``; audit 2026-11-12
     Q-A3, decided by Jonas: common columns + the algorithm's, recorded in the ESB actors, always
-    on). Generic for every iterative algorithm (moved out of ``consensus.py``, audit fix 5).
+    on). Generic for every iterative algorithm (audit fix 5).
 
     Iteration k = the state after k updates (k = 0: the start). Every reporting actor (diffusion:
     the active buses; the uninformed ones once via :meth:`add_fixed`) adds its mismatch, its
@@ -160,8 +161,9 @@ def write_run(
     ``soc:<unit>`` (storage energy at the end of each hour, MWh).
     ``total_cost`` includes the grid import (also reported separately under ``grid_exchange``,
     with ``import_share`` = import / total demand); the costs and all ``grid_exchange`` fields are
-    ``null`` (CSV ``grid_exchange`` empty) when the central solve is not optimal. Distributed runs always
-    report their cost, also over only the units that got a schedule; ``imbalance`` = shortfall /
+    ``null`` (CSV ``grid_exchange`` empty) when the central solve is not optimal. Distributed runs
+    report their cost also over only the units that got a schedule (``null`` if none did and there
+    is no grid exchange); ``imbalance`` = shortfall /
     surplus MWh of the final ``residual`` (islanded: a renewable surplus stays there, it is never
     curtailed); ``renewable_available_mwh`` = energy of the pre-dispatched units; ``demand_mwh`` = total load;
     ``limit_violation_mw`` / ``soc_violation_mwh`` = the worst step outside a unit's [p_min, p_max] /

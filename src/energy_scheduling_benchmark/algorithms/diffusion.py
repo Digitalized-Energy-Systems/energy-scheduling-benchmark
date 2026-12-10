@@ -14,8 +14,8 @@ cheapest way to produce w from its units and storage (P3, D-220) with the paper'
 share INWARD towards an interior point, D-278) — two cached QPs per bus (a projection and
 the dispatch; w only enters a linear term / right-hand side). Inside the limits w̄ = w and the
 penalty is 0, as eq. (23). The schedule is the dispatch at the bus's own entry of its last
-combined estimate φ[i] (2026-12-02 D-375, revises D-227's w_i,k[i] after the adapt step, Fig. 10;
-deviation AZ13). Buses without dispatchable units only combine (§III-B).
+combined estimate φ[i] (2026-12-02 D-375; the paper's Fig. 10 takes w_i,k[i] after the adapt
+step, deviation AZ13). Buses without dispatchable units only combine (§III-B).
 """
 
 from __future__ import annotations
@@ -46,7 +46,7 @@ from .bus import read_bus, unit_cost
 #: max(stiffest bus curvature κ, 2ηα) — the penalty's slope outside the limits bounds the step too
 #: (Sivaprasad et al. 2020 §4.2: bounds from the method's mathematics; López-Ibáñez et al. 2016
 #: §2.1: one parameter's range depends on another's)
-#: 2026-12-02 D-374: one decade lower (was 0.01; winners at the smallest μ on lower_saxony_2025 /
+#: 2026-12-02 D-374: lower end 0.001 (winners at the smallest μ on lower_saxony_2025 /
 #: pypsa complete in the 2026-11-30 re-sweep), still 8 μ
 SWEEP_G = tuple(np.geomspace(0.001, 1.9, 8))
 #: 2026-11-27 D-261 (level 2, Choi et al. 2019 §4): esb-tune's pilot tries 16 μ·L_eff over four
@@ -261,7 +261,7 @@ class BusActor(DiffusionActor):
         )
 
     def finish(self) -> None:
-        # 2026-12-02 D-375 (revises D-227): the setpoint is the dispatch at the last combined
+        # 2026-12-02 D-375: the setpoint is the dispatch at the last combined
         # estimate φ[own] — the state the trace records; the post-adapt w[own] = φ[own] − μ∇F is
         # offset by μ·λ. No gradient call yet (the information sharing never converged): no dispatch
         for cid, p in (self.fixed | self.p).items():

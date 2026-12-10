@@ -115,8 +115,8 @@ SWEEP_ALPHA = (0.1, 0.3, 1.0, 1.5)  # decaying α₀
 SWEEP_ALPHA_CONSTANT = (0.01, 0.03, 0.1, 0.3)
 SWEEP_BETA_CONSTANT = (0.3, 1.0, 1.5, 1.9)
 SWEEP_BETA_DECAYING = (0.3, 1.0)
-#: decaying α exponents: the paper's 0.98 decays too fast for a 3000-iteration budget
-#: (synthetic_10: −100 %, T5); both > 0.5, so Σα² < ∞ (KH12 Theorem 5).
+#: decaying α exponents: the paper's 0.98 and a slower 0.6 (0.98 ended −100 % on synthetic_10
+#: with 3000 iterations, T5); both > 0.5, so Σα² < ∞ (KH12 Theorem 5).
 SWEEP_ALPHA_EXP = (0.6, 0.98)
 #: settings of every sweep run (not stored in the tuned set): stop rule off (2026-11-23 D-196:
 #: ε 0 never meets the strict "<"; esb-tune measures the target itself),

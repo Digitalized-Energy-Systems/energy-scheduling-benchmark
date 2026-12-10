@@ -35,7 +35,7 @@ from ..problem.rules import predispatched
 from ..world import hop_delay, leader, longest_hops
 from .bus import read_bus, unit_cost
 
-#: esb-tune: 32 fixed ρ (= consensus' count, Q-A5; 2026-11-16 D-136 corrects D-119's 128),
+#: esb-tune: 32 fixed ρ (= consensus' count, Q-A5; 2026-11-16 D-136),
 #: log-spaced over six decades around the median 2c₂ of the dispatchable thermal units (€/MWh per
 #: MW, the bus problem's own curvature; Q-E6 sweep route)
 SWEEP_CANDIDATES = 32
@@ -68,9 +68,9 @@ class BusParticipant(DistributedAlgorithm):
     """All components at one bus, seen through MEE's copper-plate behaviour; answers
     ``ADMMMessage(v, ρ)`` with argmin cost(p) + ρ/2 ||x + v||², x = Σ p − net load.
 
-    The model (units within p_min … p_max at c₁p + c₂p², storage per :mod:`.storage`, cost as
-    central dispatch) is canonicalised once; per message only q changes, a new ρ (adaptive route)
-    rebuilds the solver (:class:`.qp.QP`, as :func:`.storage.response`)."""
+    The model (units within p_min … p_max at c₁p + c₂p², storage per ``problem.storage``, cost
+    as central dispatch) is canonicalised once; per message only q changes, a new ρ (adaptive
+    route) rebuilds the solver (``problem.qp.QP``, as ``problem.storage.response``)."""
 
     def __init__(self, behavior, aid: str, trace: IterationTrace) -> None:
         self.behavior, self.aid, self.trace = behavior, aid, trace

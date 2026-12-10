@@ -4,7 +4,8 @@ picked file is committed and the pick never reruns.
 
 Candidate: N buses on a ring + N//2 random chords. Each bus has thermal and/or RES (solar or
 onwind), storage on ~20 %, a load on ~70 %. Units are sized so each bus's price sensitivity
-Σ 1/(2c₂) (the ``esb-prepare`` recipe: thermal p_nom/(2k·c₁), RES/storage p_nom/band) is
+Σ 1/(2c₂) (the ``esb-prepare`` recipe of 2026-11-09: thermal p_nom/(2k·c₁), RES/storage
+p_nom/band; since 2026-11-10 RES are pre-dispatched and only storage keeps the band) is
 S = TARGET_S · U(0.8, 1.2), storage carrying STORAGE_SHARE of it. The RES fraction of S on
 mixed buses is solved so RES is RES_SHARE of generator capacity. Load peak = thermal p_nom / 1.2.
 Profiles: OPSD DE 2019 load / solar / onwind shapes with seeded per-bus noise.

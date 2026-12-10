@@ -13,6 +13,9 @@ units only relay: FDGDM's neighbours are bridged through them. The leader gather
 net load and thermal capacity and hands out a start that meets the residual load (eq. 7); hours
 the pre-dispatched units cover are held at 0, the grid exchange exports their surplus (Bai's
 PCC). No tuning: eq. (15) fixes every weight. The schedule is the dispatch at the final x.
+
+Out of the benchmark since 2026-12-04 (D-396/D-397): still registered, ``run_all.sh`` runs it only
+with ``ALGORITHMS=fdgdm``.
 """
 
 from __future__ import annotations

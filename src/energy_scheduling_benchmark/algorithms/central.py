@@ -1,7 +1,7 @@
 """Central economic dispatch: the reference optimum (decision D-035).
 
 One cvxpy model over the whole window: units within p_min … p_max at c₁p + c₂p², storage per
-:mod:`.storage`, optional grid exchange (import at :data:`GRID_IMPORT_PRICE`, export free), and per hour
+``problem.storage``, optional grid exchange (import at :data:`GRID_IMPORT_PRICE`, export free), and per hour
 Σ injections = demand. Pre-dispatched units (:func:`.problem.rules.predispatched`) are fixed at p_max;
 islanded, a free surplus variable takes what nobody can absorb (reported, not curtailed; S1 plan
 D6). No tie-break terms (Q-C4). Charging and discharging in the same hour is never optimal with the

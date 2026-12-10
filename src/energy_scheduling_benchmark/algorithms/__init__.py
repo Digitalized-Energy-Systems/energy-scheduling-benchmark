@@ -11,7 +11,7 @@ and never lost. Central dispatch (:mod:`.central`, the reference optimum) is the
 a world.
 """
 
-# 2026-11-17 D-145: algorithms in their own subpackage, the registry moved here from run.py
+# 2026-11-17 D-145: algorithms in their own subpackage, with the registry
 from . import (
     admm,
     consensus,
@@ -34,4 +34,5 @@ ALGORITHMS = {
     "fdgdm": fdgdm,
     "dpd_tv": dpd_tv,
     "dummy": dummy,
-}  # deed_admm: S6b; diffusion: S8a; exact_diffusion: S8b; fdgdm: S8c; dpd_tv: S8d (D-372: one of fdgdm / dpd_tv stays)
+}  # deed_admm: S6b; diffusion: S8a; exact_diffusion: S8b; fdgdm: S8c; dpd_tv: S8d
+# fdgdm: out of the benchmark (2026-12-04 D-396/D-397), runs only with run_all.sh ALGORITHMS=fdgdm

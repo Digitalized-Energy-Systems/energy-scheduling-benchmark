@@ -1,8 +1,7 @@
 """Rules of the benchmark problem shared by central dispatch and every algorithm.
 
-Own module (audit 2026-11-12 Q-A12b): they used to live in ``world.py`` (the mango world), so
-central dispatch and the datasets imported the world for a problem rule. Was ``problem.py``
-(2026-11-17 D-146).
+Own module (audit 2026-11-12 Q-A12b; 2026-11-17 D-146): central dispatch and the datasets use
+them without the mango world.
 """
 
 from __future__ import annotations
@@ -26,7 +25,7 @@ def predispatched(kind: str, c1: float) -> bool:
 def no_dispatch(network: Network) -> dict[str, np.ndarray] | None:
     """Schedules when the pre-dispatched units alone cover the load in every hour (no ED needed,
     the same for every algorithm; S1 plan D7): those at p_max, other units at p_min, storage
-    idle. None if any hour needs dispatch. (Was in ``run.py``; audit 2026-11-12 fix 5.)"""
+    idle. None if any hour needs dispatch (audit 2026-11-12 fix 5)."""
     comps = network.components
     fixed = {
         cid: c.p_max

@@ -567,7 +567,7 @@ def plot_runs(root: Path) -> None:
     # 2026-12-07 D-390, D-421–D-424: one-column heatmaps for the paper
     # shortcut: one variant per algorithm (as run_all.sh runs them), group by label to compare variants
     cells = rows.groupby(["algorithm", "network", "topology"])
-    # 2026-12-09 D-517: the text is the median itself (was solved counts, D-390, D-492)
+    # 2026-12-09 D-517: the text is the median itself
     gap = cells.gap_pct.agg(lambda g: g.abs().median())
     heatmap(
         gap, gap.map(_pct), root / "plots" / "accuracy", "median |gap| [%]", floor=1e-4
@@ -684,7 +684,7 @@ def heatmap(
     *floor*, D-422), *text* in the cells."""
     v = value.unstack(["network", "topology"])
     v = v.loc[_ordered(v.index)]
-    # 2026-12-10 D-526: networks in BATCH_NETWORKS order, as the winners figures (was alphabetical)
+    # 2026-12-10 D-526: networks in BATCH_NETWORKS order, as the winners figures
     rank = {n: i for i, n in enumerate(BATCH_NETWORKS)}
     v = v[sorted(v.columns, key=lambda c: (rank.get(c[0], len(rank)), c))]
     # a cell of 0 (e.g. no messages) has no log: drawn empty, its text stays
@@ -755,7 +755,7 @@ def anytime(rows: pd.DataFrame, path: Path, axes: dict | None = None) -> None:
                 mode="lines", line=dict(color=color(alg), dash=DASHES.get(alg), width=2),
                 name=label(alg), legendgroup=alg, showlegend=i == 1, row=i, col=1,
             )  # fmt: skip
-        # 2026-12-10 D-523: the x title under its panel (was a title above it); D-525: every decade
+        # 2026-12-10 D-523: the x title under its panel; D-525: every decade
         k = np.arange(np.floor(np.log10(lo)), np.ceil(np.log10(grid[-1])) + 1)
         fig.update_xaxes(
             type="log", title_text=axes[col], tickvals=10.0**k, ticktext=[_pow10(e) for e in k],
@@ -953,8 +953,7 @@ def loss(rows: pd.DataFrame, path: Path) -> None:
     )  # fmt: skip
     ticks = 10.0 ** np.arange(-4, np.log10(cap))
     fig.update_yaxes(
-        # 2026-12-10 D-523: the statistic and the mode in the axis titles (were "|gap| [%], drop",
-        # "time ÷ lossless")
+        # 2026-12-10 D-523: the statistic and the mode in the axis titles
         type="log", row=1, col=1, title_text="median |gap| [%] (drop)",
         range=[-4.3, np.log10(cap) + 0.3], tickvals=[*ticks, cap],
         ticktext=["≤ " + _pow10(-4), *[_pow10(k) for k in np.log10(ticks[1:])], "∞ diverged"],

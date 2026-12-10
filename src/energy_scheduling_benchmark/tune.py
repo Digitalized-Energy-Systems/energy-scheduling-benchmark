@@ -202,8 +202,7 @@ def select(done: dict[int, tuple[int | None, float, float]]) -> tuple[int, int]:
     |gap|, worst imbalance/demand)}``: tier 1 the fewest iterations among the solved, tier 2
     the smallest |gap| among those with imbalance ≤ ``EPS``, tier 3 the smallest imbalance;
     then the earlier candidate (T7)."""
-    # 2026-11-23 D-194/D-197 (Beiranvand §4.3: unsolved = unsuccessful; Deb 2000: feasible first);
-    # replaces the score + CLOSE rule of D-182/D-183
+    # 2026-11-23 D-194/D-197 (Beiranvand §4.3: unsolved = unsuccessful; Deb 2000: feasible first)
     solved = [(it, g, i) for i, (it, g, _) in done.items() if it is not None]
     if solved:
         return min(solved)[2], 1

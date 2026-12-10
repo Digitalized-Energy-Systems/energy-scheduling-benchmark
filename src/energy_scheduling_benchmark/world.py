@@ -41,8 +41,8 @@ class CountingCommunication(SimpleCommunicationSimulation):
     loses a DRO ``ControlMessage`` (start, stop, converged reports; also inside a routed
     envelope). Only the algorithms' own messages (their exchanges, ADMM's scatter and replies, dummy offers) are lossy — the
     benchmark measures the algorithm under lossy links (KH12 §IV), not our self-made protocol (S5
-    Q-L2, Jonas 2026-11-11; deviation from M4 "all messages lossy", deviations.md C8). The DRO
-    marker replaced a hard-coded list of message classes (audit 2026-11-12 Q-A4).
+    Q-L2, Jonas 2026-11-11; deviation from M4 "all messages lossy", deviations.md C8; the DRO
+    marker: audit 2026-11-12 Q-A4).
 
     Kept (decision 2026-11-09, TODO 14d): mango counts only delivered messages
     (``world.messages_delivered_count``); sent/lost exist only as trace events, and tracing

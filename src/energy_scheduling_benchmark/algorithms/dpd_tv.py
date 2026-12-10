@@ -40,7 +40,7 @@ from .bus import read_bus, unit_cost
 #: (€/MWh per MW), λ_max(L) of the topology: the allocation step acts like a consensus gain on μ
 #: (dμ/dy ≈ κ), stable below 2 / (κ λ_max) for a constant step. 2026-12-09 D-509: no pilot — its
 #: 1 000-it. test read the decaying step's early overshoot as unstable and capped three grids below
-#: the printed α₀ = 0.1; D-510: g log-spaced over the old pilot's four decades 0.01…100 (was 0.01…1.9)
+#: the printed α₀ = 0.1; D-510: g log-spaced over the old pilot's four decades 0.01…100
 SWEEP_G = tuple(np.geomspace(0.01, 100, 32))
 #: no stop rule to switch off (D-370)
 SWEEP_RUN = {}

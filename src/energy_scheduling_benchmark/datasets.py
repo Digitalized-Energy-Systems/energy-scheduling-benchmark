@@ -1,4 +1,5 @@
-"""Benchmark networks: raw PyPSA input → MEE ``Network`` → the benchmark's preparation recipe.
+"""Benchmark networks: raw PyPSA / pandapower input → MEE ``Network`` → the benchmark's
+preparation recipe.
 
 Prepare once, run many times: ``esb-prepare --network NAME`` writes the prepared network to
 ``resources/prepared/NAME.nc`` (recipe stored in the file); ``esb-run`` runs from that file. The
@@ -41,7 +42,7 @@ NETWORKS_DIR = RESOURCES / "networks"
 PREPARED_DIR = RESOURCES / "prepared"
 NETWORKS = {
     "base_s_1_elec_2019": NETWORKS_DIR / "base_s_1_elec_2019.nc",
-    # built by resources/networks/build_lower_saxony_2025.py (replaces lower_saxony_2030, 2026-11-11)
+    # built by resources/networks/build_lower_saxony_2025.py
     "lower_saxony_2025": NETWORKS_DIR / "lower_saxony_2025.nc",
     # built by resources/networks/build_synthetic.py; frozen since 2026-11-10 (Jonas)
     "synthetic_10": NETWORKS_DIR / "synthetic_10.nc",
@@ -88,8 +89,8 @@ BAND_KINDS = (STORAGE,)
 #: → 11.17 €/MWh. PHS: 0.22 €/MWh discharged = variable O&M of PHS, Zakeri & Syri 2015, "Electrical
 #: energy storage systems: A comparative life cycle cost analysis", RSER 42, 569–596, Appendix A
 #: Table A1 (median of the reviewed sources; IQR 0.20–0.79, range 0.19–0.84; euro inflation-
-#: adjusted to ~2013, footnote 2; unchanged by the 2016 corrigendum) — replaces the placeholder 0
-#: (DEA ch. 160), decided 2026-11-10/11 (Jonas). Their VOM is per MWh discharged (eq. 5), as our c₁.
+#: adjusted to ~2013, footnote 2; unchanged by the 2016 corrigendum),
+#: decided 2026-11-10/11 (Jonas). Their VOM is per MWh discharged (eq. 5), as our c₁.
 # 2026-11-30 D-301: the battery values are DEA's 2030 column (its 2025 column: 19.59 €/MWh)
 STORAGE_COST = {"battery": 65_000 / (6_000 * 0.97), "PHS": 0.22}
 #: Storage energy capacity in hours of p_nom per carrier (old Q25); others keep the network's.
