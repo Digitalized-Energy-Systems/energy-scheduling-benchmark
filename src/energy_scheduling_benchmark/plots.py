@@ -43,7 +43,7 @@ from plotly.subplots import make_subplots
 from . import datasets
 from .algorithms import ALGORITHMS
 from .compare import FAILED, WINDOW, compare, load_runs
-from .datasets import BATCH_NETWORKS
+from .datasets import BATCH_NETWORKS, SHORT_NAMES
 from .tune import EPS, read_trace
 from .world import hop_delay, topology_graph
 
@@ -389,7 +389,7 @@ def _winners(curves: list[dict], title: str, path: Path, target: bool = True) ->
     # 2026-12-10 D-523: horizontal_spacing 0.03 ran a column's 10⁴ into the next column's 1
     fig = make_subplots(
         rows=len(nets), cols=len(cols), shared_xaxes=True, shared_yaxes=True,
-        row_titles=nets, column_titles=cols, vertical_spacing=0.05, horizontal_spacing=0.05,
+        row_titles=[SHORT_NAMES.get(n, n) for n in nets], column_titles=cols, vertical_spacing=0.05, horizontal_spacing=0.05,
     )  # fmt: skip
     shown = set()
     for c in curves:
@@ -681,8 +681,9 @@ def heatmap(
     fig = go.Figure(
         go.Heatmap(
             z=z.to_numpy(float), y=[label(a) for a in v.index], customdata=v.to_numpy(float),
-            # network names wrap at "_" (lines ≤ 13 characters) to fit over their three cells
-            x=[["<br>".join(textwrap.wrap(n.replace("_", "_ "), 13)).replace(" ", "")
+            # network names wrap at "_" (lines ≤ 13 characters) to fit over their three cells;
+            # 2026-12-10 D-527: the batch networks by their short names
+            x=[["<br>".join(textwrap.wrap(SHORT_NAMES.get(n, n).replace("_", "_ "), 13)).replace(" ", "")
                 for n, _ in v.columns],
                [tp for _, tp in v.columns]],
             text=text.unstack(["network", "topology"]).loc[v.index, v.columns],
