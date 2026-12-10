@@ -660,7 +660,7 @@ def _pct(v: float) -> str:
     """≤10⁻⁴ (the heatmaps' floor), 0.0005, 0.074, 4.5, 14 — a % heatmap's cell text (D-517;
     2026-12-10 D-525: no e notation)."""
     if v < 1e-4:
-        return "≤" + _pow10(-4)
+        return "≤10⁻⁴"  # plotly sizes all cell text by the longest string: <sup> would count
     return f"{v:.1g}" if v < 0.01 else f"{v:.2g}" if v < 10 else f"{v:.0f}"
 
 
@@ -716,7 +716,7 @@ def anytime(rows: pd.DataFrame, path: Path, axes: dict | None = None) -> None:
     if not runs:
         return
     axes = axes or {"iteration": "iteration", "sim_time_s": "simulated time [s]"}
-    fig = make_subplots(rows=len(axes), cols=1, vertical_spacing=0.14)
+    fig = make_subplots(rows=len(axes), cols=1, vertical_spacing=0.22)
     top = 1e-4
     for i, col in enumerate(axes, 1):
         lo = min(t[col][t[col] > 0].min() for _, t in runs)
@@ -754,9 +754,10 @@ def anytime(rows: pd.DataFrame, path: Path, axes: dict | None = None) -> None:
     )  # fmt: skip
     fig.update_layout(
         font_size=11, margin=dict(l=10, r=10, t=20, b=10),
-        legend=dict(orientation="h", y=-0.24 / len(axes), x=0),
+        legend=dict(orientation="h", y=-0.32 / len(axes), yanchor="top", x=0),
     )  # fmt: skip
-    save(fig, path, width=340, height=180 + 100 * len(axes))  # two panels: 380 px
+    # 2026-12-10 D-523: +40 px for the x titles under the panels
+    save(fig, path, width=340, height=220 + 100 * len(axes))  # two panels: 420 px
 
 
 def scaling(rows: pd.DataFrame, path: Path) -> None:

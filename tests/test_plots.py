@@ -257,7 +257,7 @@ def test_tick_and_cell_text():
         "10<sup>3</sup>",
     ]
     assert [plots._pct(v) for v in (5e-5, 3.2e-3, 0.017, 4.5, 23.4)] == [
-        "≤10<sup>−4</sup>",
+        "≤10⁻⁴",
         "0.003",
         "0.017",
         "4.5",
