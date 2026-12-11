@@ -10,6 +10,7 @@ import pytest
 
 from energy_scheduling_benchmark import datasets
 from energy_scheduling_benchmark.algorithms import dpd_tv
+from energy_scheduling_benchmark.compare import LIMIT_TOL
 from energy_scheduling_benchmark.outputs import IterationTrace
 from energy_scheduling_benchmark.run import load_network, main
 
@@ -88,7 +89,8 @@ def test_toy_approaches_central(tmp_path):
     assert (
         abs(run["total_cost"] / central["total_cost"] - 1) < 0.06
     )  # sublinear (Prop. 5.3)
-    assert run["limit_violation_mw"] == 0.0 and run["soc_violation_mwh"] == 0.0
+    # within the solver tolerance (unequilibrated QP, D-561: ~5e-11 MW), as compare's check (D-325)
+    assert max(run["limit_violation_mw"], run["soc_violation_mwh"]) < LIMIT_TOL
     trace = pd.read_csv(next(tmp_path.glob("toy/dpd_tv/*/trace.csv")))
     assert list(trace.iteration) == list(range(2001))  # row k = after k updates (D-352)
     assert trace.imbalance_mwh.iloc[-1] < trace.imbalance_mwh.iloc[100] / 5
@@ -141,4 +143,20 @@ def test_almost_solved_is_a_solution():
 
     actor._qp._solver = AlmostSolved(actor._qp._solver)
     np.testing.assert_allclose(actor.local(np.zeros(steps)), solved)
+    assert not actor.diverged
+
+
+def test_bus_qp_solves_large_allocations():
+    # D-561: with Clarabel's defaults the bus QP hit its 200-it. limit or a false PrimalInfeasible
+    # (the QP is always feasible: ρ ≥ 0) and the sweep read it as "diverged"; toy bus0 at |y| ~ 2e5
+    # fails so in 13 of 20 draws with the defaults
+    net = load_network(datasets.prepared_path("toy"))
+    steps = len(net.time_index)
+    m = dpd_tv.penalty(net, 1.1)
+    actor = dpd_tv.BusActor(
+        _Observe(net, "bus0"), "bus0", steps, m, IterationTrace(1, lambda: 0.0)
+    )
+    rng = np.random.default_rng(0)
+    for _ in range(10):
+        actor.local(2e5 * rng.standard_normal(steps))
     assert not actor.diverged

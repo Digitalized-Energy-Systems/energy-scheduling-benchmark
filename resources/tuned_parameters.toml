@@ -436,18 +436,18 @@ solved = true
 note = "esb-tune (\u03bc grid \u2264 the pilot's largest stable \u03bc 0.05365 (bound 1/1864); pilot 16 \u00d7 1000 it. on day 1, 10000 it.) solved (\u03b5 0.001); best: None mu=0.001295 \u2014 24 h gap 2025-12-27 00:00:00: -0.0000%; 2025-03-28 00:00:00: -0.0035%; 2025-07-12 00:00:00: -0.0000%; 2025-10-31 00:00:00: +0.0000%, imbalance \u2264 2.4e-04, solved within 2637 it."
 
 [diffusion.lower_saxony_2025.complete.sweep]
-mu = 3.99e-05
-penalty = 16770.0
-mu_is = 0.5
+mu = 0.2982
+penalty = 167.7
+mu_is = 0.0
 solved = false
-note = "esb-tune (\u03bc grid \u00d7 1/L_eff, L_eff = max(\u03ba, 2\u03b7\u03b1), \u03ba = 4.932 \u20ac/MWh per MW (stiffest bus), capped at the pilot's largest stable \u03bc per \u03b7\u03b1 {16770.0: 0.002982, 167.7: 0.2982}, \u03b7\u03b1 \u2208 (1.0, 100.0) \u00d7 max c\u2082 = 167.7; pilot 64 \u00d7 3000 it. on day 1, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: 16770.0 mu=3.99e-05, penalty=16770.0, mu_is=0.5 \u2014 24 h gap 2025-12-30 00:00:00: +32.4972%; 2025-04-20 00:00:00: +20.5340%; 2025-08-12 00:00:00: +32.0675%; 2025-11-02 00:00:00: +32.3120%, imbalance \u2264 4.4e-03, not solved | 167.7 mu=0.1014, penalty=167.7, mu_is=0.0 \u2014 24 h gap 2025-12-30 00:00:00: +0.1795%; 2025-04-20 00:00:00: +0.1786%; 2025-08-12 00:00:00: +0.1848%; 2025-11-02 00:00:00: +0.4038%, imbalance \u2264 4.5e-03, not solved"
+note = "esb-tune (\u03bc grid \u00d7 1/L_eff, L_eff = max(\u03ba, 2\u03b7\u03b1), \u03ba = 4.932 \u20ac/MWh per MW (stiffest bus), capped at the pilot's largest stable \u03bc per \u03b7\u03b1 {16770.0: 0.002982, 167.7: 0.2982}, \u03b7\u03b1 \u2208 (1.0, 100.0) \u00d7 max c\u2082 = 167.7; pilot 64 \u00d7 3000 it. on day 1, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: 167.7 mu=0.2982, penalty=167.7, mu_is=0.0 \u2014 24 h gap 2025-12-30 00:00:00: +0.1272%; 2025-04-20 00:00:00: +0.0472%; 2025-08-12 00:00:00: +0.0962%; 2025-11-02 00:00:00: +0.2912%, imbalance \u2264 4.5e-03, not solved, at the grid edge in mu | 16770.0 mu=0.002982, penalty=16770.0, mu_is=0.0 \u2014 24 h gap 2025-12-30 00:00:00: +14.1322%; 2025-04-20 00:00:00: +10.9572%; 2025-08-12 00:00:00: +13.8962%; 2025-11-02 00:00:00: +12.8190%, imbalance \u2264 4.4e-03, not solved, at the grid edge in mu \u2014 re-selected 2026-12-11 from the sweep records (D-562)"
 
 [diffusion.pypsa_eur_germany_100.ring.sweep]
 mu = 6.359e-05
 penalty = 14940.0
 mu_is = 0.5
 solved = false
-note = "esb-tune (\u03bc grid \u00d7 1/L_eff, L_eff = max(\u03ba, 2\u03b7\u03b1), \u03ba = 0.2657 \u20ac/MWh per MW (stiffest bus), \u03b7\u03b1 \u2208 (1.0, 100.0) \u00d7 max c\u2082 = 149.4; pilot 64 \u00d7 3000 it. on day 1, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: 14940.0 mu=6.359e-05, penalty=14940.0, mu_is=0.5 \u2014 24 h gap 2025-12-27 00:00:00: +16.6517%; 2025-03-28 00:00:00: +22.2694%; 2025-07-12 00:00:00: +30.7228%; 2025-10-31 00:00:00: +18.6637%, imbalance \u2264 3.3e-02, not solved, at the grid edge in mu | 149.4 mu=0.0007355, penalty=149.4, mu_is=0.5 \u2014 24 h gap 2025-12-27 00:00:00: +13.8703%; 2025-03-28 00:00:00: +19.8640%; 2025-07-12 00:00:00: +27.5498%; 2025-10-31 00:00:00: +15.8867%, imbalance \u2264 4.0e-02, not solved"
+note = "esb-tune (\u03bc grid \u00d7 1/L_eff, L_eff = max(\u03ba, 2\u03b7\u03b1), \u03ba = 0.2657 \u20ac/MWh per MW (stiffest bus), \u03b7\u03b1 \u2208 (1.0, 100.0) \u00d7 max c\u2082 = 149.4; pilot 64 \u00d7 3000 it. on day 1, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: 14940.0 mu=6.359e-05, penalty=14940.0, mu_is=0.5 \u2014 24 h gap 2025-12-27 00:00:00: +16.6517%; 2025-03-28 00:00:00: +22.2694%; 2025-07-12 00:00:00: +30.7228%; 2025-10-31 00:00:00: +18.6637%, imbalance \u2264 3.3e-02, not solved, at the grid edge in mu | 149.4 mu=0.002163, penalty=149.4, mu_is=0.5 \u2014 24 h gap 2025-12-27 00:00:00: +12.0410%; 2025-03-28 00:00:00: +18.5056%; 2025-07-12 00:00:00: +24.4620%; 2025-10-31 00:00:00: +13.6809%, imbalance \u2264 4.1e-02, not solved \u2014 re-selected 2026-12-11 from the sweep records (D-562)"
 
 [diffusion.pypsa_eur_germany_100.grid.sweep]
 mu = 5.282e-05

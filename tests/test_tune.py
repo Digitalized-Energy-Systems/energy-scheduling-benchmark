@@ -215,6 +215,12 @@ def test_select_by_tiers():
     assert tune.select({0: (None, 0.4, 0.15), 1: (None, 0.6, 5e-4)}) == (1, 2)
     # none feasible: smallest imbalance (the lower_saxony_2025 grid case: −47 % at 13 % short)
     assert tune.select({0: (None, 0.47, 0.13), 1: (None, 0.53, 0.01)}) == (1, 3)
+    # D-562: imbalances within TIE count as equal → the smaller gap (diffusion NI-67 complete)
+    assert tune.select({0: (None, 0.325, 0.0044), 1: (None, 0.0028, 0.0045)}) == (1, 3)
+    assert tune.select({0: (None, 0.325, 0.0044), 1: (None, 0.0028, 0.0049)}) == (0, 3)
+    # … and gaps within TIE too → the smaller imbalance (exact diffusion NI-67: equal worst days)
+    assert tune.select({0: (None, 0.21, 0.0043), 1: (None, 0.20, 0.0042)}) == (1, 3)
+    assert tune.select({0: (None, 0.20, 0.0042), 1: (None, 0.21, 0.0043)}) == (0, 3)
 
 
 def test_solved_at_counts_from_the_last_entry_into_the_target():

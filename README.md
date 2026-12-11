@@ -217,7 +217,7 @@ algorithm returns at once with `stop_reason = "renewables_cover"`.
 | `diffusion` | diffusion, de Azevedo et al. 2017: every bus holds an estimate of all buses' outputs (combine-then-adapt + the eq. 21 nudge), the net demand by information sharing alongside; a bus's gradient = the marginal cost of its exact local dispatch (taken from just inside what it can produce, D-278) + the eq. 23 penalty outside it; no stop rule; a run whose information sharing never converged ends `stop_reason = "is_not_converged"` (design `../docs/design.md` §2.4, deviations AZ1–AZ11) | `[diffusion]`: μ, μ_IS, penalty ηα, `eps_is`, `max_iter` (defaults are placeholders: the paper gives none) |
 | `exact_diffusion` | exact diffusion, Yuan et al. 2019 Algorithm 1 (adapt → correct → combine with Ā = (I + A)/2) on the economic-dispatch dual: every bus holds a price vector λ, its gradient = its units' answer to λ − its net load (the same price response as consensus's bus actor, its own copy, D-280); Hastings weights = diffusion's, one μ, λ⁰ = 0, no stop rule (design `../docs/design.md` §2.5, deviations XD1–XD7) | `[exact_diffusion]`: μ, `max_iter` (the μ default is a placeholder: Yuan gives none) |
 | `fdgdm` | FDGDM, Bai et al. 2022 — out of the benchmark since 2026-12-04, DPD-TV kept (D-396) (eq. 9 step with the eq. 15 weights from degree × curvature bound, eq. 16 projection, eq. 24 stop): every bus with dispatchable units holds its total per hour, ∇F = its exact local dispatch's marginal cost (diffusion's bus QPs); buses without units only relay (FDGDM neighbours bridged through them); the leader splits the residual load by thermal capacity, surplus hours held at 0 (design `../docs/design.md` §2.6, deviations FD1–FD7) | `[fdgdm]`: `eps_ratio` (eq. 24's 0.01/45), `max_iter`; nothing to tune (D-275) |
-| `dpd_tv` | DPD-TV, Camisa et al. 2021 (eqs. 2–3; S8d, kept over FDGDM after the comparison on the tuning days, D-396): every bus solves its relaxed local QP over the horizon (units, storage P3, ρ ≥ 0 at cost M·ρ) under the coupling net load − Σ P ≤ y + ρ per hour and sends the multipliers μ; neighbours move the allocation y_i += α^t Σ (μ_i − μ_j), α^t = α₀/(t + 1)^0.6; y⁰ = 0, buses without units are plain members, no stop rule (`../docs/design.md` §2.7, deviations DT1–DT3) | `[dpd_tv]`: `step0` (α₀; the paper route = Camisa §6.3's printed 0.1, D-474), `m_factor` (M = m_factor · T · the largest marginal cost), `max_iter` |
+| `dpd_tv` | DPD-TV, Camisa et al. 2021 (eqs. 2–3; S8d, kept over FDGDM after the comparison on the tuning days, D-396): every bus solves its relaxed local QP over the horizon (units, storage P3, ρ ≥ 0 at cost M·ρ) under the coupling net load − Σ P ≤ y + ρ per hour and sends the multipliers μ; neighbours move the allocation y_i += α^t Σ (μ_i − μ_j), α^t = α₀/(t + 1)^0.6; y⁰ = 0, buses without units are plain members, no stop rule; the bus QP runs without Clarabel's equilibration, infeasibility tolerances 1e-12 (D-561) (`../docs/design.md` §2.7, deviations DT1–DT3) | `[dpd_tv]`: `step0` (α₀; the paper route = Camisa §6.3's printed 0.1, D-474), `m_factor` (M = m_factor · T · the largest marginal cost), `max_iter` |
 | `dummy` | merit order in the leader (first bus agent), a plumbing test | none |
 
 Parameters come in **tuning routes**, one set per network × topology (`--set key=value` overrides
@@ -230,7 +230,7 @@ any value; the route and the values used are stored in `meta.json`):
 | `sweep` | `[<algorithm>.<network>.<topology>.sweep]` — written by `esb-tune` | default when there is no manual set (decided 2026-11-12) |
 
 `esb-tune --network N --topology T --start DAY … [--jobs N] [--no-write] [--replace] [--no-pilot] [--pilot-iter N]` sweeps the algorithm's
-`sweep_grid` (32 candidates per algorithm; consensus: constant 4 κ × 4 β, decaying 4 α₀ × 2 β₀ ×
+`sweep_grid` (32 candidates per algorithm; consensus: constant 4 κ × 4 β, decaying 4 α₀ ∈ {1.5, 3, 6, 12} (D-563) × 2 β₀ ×
 α exponent {0.6, 0.98}; α × 1/max scaled bus sensitivity, β × 1/λ_max(S·L) of the bus topology
 weighted by the per-bus factors (D-265);
 admm: 32 fixed ρ, log-spaced over six decades around the median 2c₂ of the thermal units;
@@ -244,7 +244,8 @@ The winner follows the literature (S4d, `../docs/design.md` §3.1, D-194–D-199
 Beiranvand et al. 2017, Deb 2000): a window is *solved* once |gap| ≤ 1e-3 and imbalance/demand ≤ 1e-3
 hold to the end of the run (from `trace.csv`), a candidate counts with its worst window; tier 1 the
 solved candidate with the fewest iterations, tier 2 (none solved) the smallest |gap| among those with
-imbalance ≤ 1e-3, tier 3 the smallest imbalance. Once a variant has a solved candidate, another one is
+imbalance ≤ 1e-3, tier 3 the smallest imbalance, where imbalance and then |gap| decide only beyond
+10 % (D-562). Once a variant has a solved candidate, another one is
 pruned after a window that is unsolved or slower. The winner (it runs through every window) is written
 whatever its gap, with `solved = true|false` and a `note` ("solved" or "unsuccessful … tier N", the
 gap per window, and "at the grid edge in …" when the winner is the smallest or largest value of a
