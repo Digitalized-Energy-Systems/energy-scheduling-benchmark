@@ -246,7 +246,8 @@ hold to the end of the run (from `trace.csv`), a candidate counts with its worst
 solved candidate with the fewest iterations, tier 2 (none solved) the smallest |gap| among those with
 imbalance ≤ 1e-3, tier 3 the smallest imbalance, where imbalance and then |gap| decide only beyond
 10 % (D-562). Once a variant has a solved candidate, another one is
-pruned after a window that is unsolved or slower. The winner (it runs through every window) is written
+pruned after a window that is unsolved or slower; once every candidate has started, idle `--jobs` run a
+candidate's later windows early (D-565; a window of a candidate pruned meanwhile is recorded, not used). The winner (it runs through every window) is written
 whatever its gap, with `solved = true|false` and a `note` ("solved" or "unsuccessful … tier N", the
 gap per window, and "at the grid edge in …" when the winner is the smallest or largest value of a
 parameter with ≥ 3 values: Choi et al. 2019 App. E, D-262); nothing is written if every candidate fails.
