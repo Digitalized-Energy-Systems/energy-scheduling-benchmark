@@ -9,7 +9,8 @@ of the algorithm's ``sweep_grid`` on each window with the same budget for every 
 |gap| ≤ ``EPS`` and imbalance/demand ≤ ``EPS`` hold to the end of the run (``solved_at``, from
 ``trace.csv``; D-195/D-196); a candidate counts with its worst window. The winner (``select``):
 tier 1 the solved candidate with the fewest iterations; tier 2 (none solved) the smallest
-|gap| among candidates with imbalance ≤ ``EPS``; tier 3 the smallest imbalance (D-197). The
+|gap| among candidates with imbalance ≤ ``EPS``; tier 3 the smallest imbalance, where
+imbalance and then |gap| decide only beyond ``TIE`` = 10 % (D-197, D-562). The
 winner per variant (``VARIANT``, consensus: ``steps``) goes into the note, the overall winner is
 written into ``resources/tuned_parameters.toml`` as ``[<algorithm>.<network>.<topology>.sweep]``
 with ``solved`` = tier 1 (D-199) whatever its gap (decision 2026-11-09). Nothing is written only
@@ -109,6 +110,8 @@ def score(meta: dict, central: dict, demand_mwh: float) -> float | None:
 
 #: 2026-11-23 D-195: a window is solved when |gap| and imbalance/demand both stay ≤ EPS
 EPS = 1e-3
+#: 2026-12-11 D-562: tier 3 counts imbalances, then gaps, up to (1 + TIE) × the smallest as equal
+TIE = 0.1
 #: 2026-11-23 D-198: the same sweep budget for every algorithm (= the runs' max_iter)
 BUDGET = 10_000
 #: 2026-11-27 D-261: iterations of a pilot run (level 2, Choi et al. 2019 §4)
@@ -200,8 +203,9 @@ def solved_at(trace: pd.DataFrame, central: dict, demand_mwh: float) -> int | No
 def select(done: dict[int, tuple[int | None, float, float]]) -> tuple[int, int]:
     """(winner, tier) of ``{candidate: (worst-window iterations to the target or None, worst
     |gap|, worst imbalance/demand)}``: tier 1 the fewest iterations among the solved, tier 2
-    the smallest |gap| among those with imbalance ≤ ``EPS``, tier 3 the smallest imbalance;
-    then the earlier candidate (T7)."""
+    the smallest |gap| among those with imbalance ≤ ``EPS``, tier 3 among those within ``TIE``
+    of the smallest imbalance and then of the smallest |gap| the smallest imbalance; then the
+    earlier candidate (T7)."""
     # 2026-11-23 D-194/D-197 (Beiranvand §4.3: unsolved = unsuccessful; Deb 2000: feasible first)
     solved = [(it, g, i) for i, (it, g, _) in done.items() if it is not None]
     if solved:
@@ -209,7 +213,12 @@ def select(done: dict[int, tuple[int | None, float, float]]) -> tuple[int, int]:
     feasible = [(g, v, i) for i, (_, g, v) in done.items() if v <= EPS]
     if feasible:
         return min(feasible)[2], 2
-    return min((v, g, i) for i, (_, g, v) in done.items())[2], 3
+    # 2026-12-11 D-562: imbalance, then |gap|, each decides only beyond TIE (it took 32.5 % over
+    # 0.28 % at 0.44 % vs 0.45 % imbalance); ties in both → the smaller imbalance
+    least = min(v for _, _, v in done.values()) * (1 + TIE)
+    near = {i: (g, v) for i, (_, g, v) in done.items() if v <= least}
+    top = min(g for g, _ in near.values()) * (1 + TIE)
+    return min((v, g, i) for i, (g, v) in near.items() if g <= top)[2], 3
 
 
 def write_section(name: str, values: dict) -> None:
