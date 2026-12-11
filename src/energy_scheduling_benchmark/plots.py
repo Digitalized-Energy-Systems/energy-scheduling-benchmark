@@ -12,7 +12,7 @@ Usage::
 
     esb-plot sweeps [ROOT]   # every sweep.json under ROOT (default outputs/sweeps) → <sweep>/plots/
                              # + ROOT/plots/overview_<algorithm>, winners_convergence,
-                             #   winners_worst_day, winners_best_day
+                             #   winners_worst_day, winners_best_day, tuning (plan C13, D-555)
     esb-plot runs [ROOT]     # esb-run folders under ROOT (default outputs) → ROOT/plots/
     esb-plot networks [ROOT] # the batch networks as maps → ROOT/plots/networks (plan C12, D-544)
 
@@ -23,7 +23,9 @@ and the ``scaling`` figure (messages per iteration vs. bus agents) (D-439–D-44
 ``winners_day_<season>_[no]storage`` (every algorithm's tuned run per season, D-461); ``anytime``
 (median |gap| vs. iterations, messages and simulated time, plan C10, D-516, D-520; one row, plan C12,
 D-548); ``feasibility`` (|gap| vs. power-balance error per run, plan C12, D-550); ``dispatch_<network>_<day>_<[no]storage>`` (one day's schedule per algorithm, complete
-topology, plan C11, D-530–D-533). Every other run figure is lossless
+topology, plan C11, D-530–D-533); plan C13 (D-554–D-558): ``quality`` (boxes of |gap| and simulated time),
+``loss_convergence`` (median |gap| vs. simulated time per loss rate, drop / resend), ``loss`` as boxes.
+Every other run figure is lossless
 only (D-410). The run figures compare gaps to the optimum and between algorithms; the 0.1 % rule
 (``EPS``) is the tuning target and appears only in the sweep figures (2026-12-09 D-514).
 """
@@ -511,6 +513,7 @@ def plot_sweeps(root: Path) -> None:
     winners(root, sweeps)
     winners(root, sweeps, day="worst")  # 2026-12-08 D-442
     winners(root, sweeps, day="best")  # 2026-12-08 D-460
+    tuning(sweeps, root / "plots" / "tuning")  # 2026-12-11 D-555
 
 
 # ── runs ──────────────────────────────────────────────────────────────────────────────────────
@@ -538,6 +541,8 @@ def plot_runs(root: Path) -> None:
         return
     if not lossy.empty:
         loss(pd.concat([rows, lossy]), root / "plots" / "loss")
+        # 2026-12-11 D-558
+        loss_convergence(pd.concat([rows, lossy]), root / "plots" / "loss_convergence")
     rows["label"] = rows.algorithm + rows.variant.map(lambda v: f"[{v}]" if v else "")
     rows["case"] = (
         rows.network + " " + pd.to_datetime(rows.start).dt.strftime("%m-%d")
@@ -576,6 +581,7 @@ def plot_runs(root: Path) -> None:
         gap, gap.map(_pct), root / "plots" / "accuracy", "median |gap| [%]", floor=1e-4
     )
     feasibility(rows, root / "plots" / "feasibility")  # 2026-12-11 D-550
+    quality(rows, root / "plots" / "quality")  # 2026-12-11 D-556
     # 2026-12-08 D-439: every effort metric as the messages heatmap (D-423), whole run (D-516)
     for col, title in (
         ("messages", "messages"), ("iterations", "iterations"),
@@ -738,39 +744,14 @@ def anytime(rows: pd.DataFrame, path: Path, axes: dict | None = None) -> None:
     )
     top = 1e-4
     for i, col in enumerate(axes, 1):
-        lo = min(t[col][t[col] > 0].min() for _, t in runs)
-        grid = np.geomspace(lo, max(t[col].iloc[-1] for _, t in runs), 200)
+        grid = _budgets(runs, col)
         for alg in _ordered({r.algorithm for r, _ in runs}):
-            ys = []
-            for r, t in ((r, t) for r, t in runs if r.algorithm == alg):
-                g = np.abs(gap_pct(t.cost, r.central_cost))
-                # index 0 = before the first row; a gap without a value (diverged) = ∞
-                g = np.r_[np.inf, np.where(np.isnan(g), np.inf, g)]
-                y = g[np.searchsorted(t[col], grid, side="right")]
-                if r.stop_reason in FAILED:
-                    y[grid > t[col].iloc[-1]] = np.inf
-                ys.append(y)
-            q = np.quantile(ys, [0.25, 0.5, 0.75], axis=0, method="inverted_cdf")
-            med = np.where(np.isinf(q[1]), np.nan, np.fmax(q[1], 1e-4))
+            mine = [(r, t) for r, t in runs if r.algorithm == alg]
+            med = _median_line(fig, mine, col, grid, alg, i == 1, row=1, col=i)
             top = np.nanmax([top, *med])
-            fig.add_scatter(
-                x=grid, y=med, customdata=np.where(np.isinf(q), np.nan, q).T,
-                hovertemplate=f"{alg}: %{{customdata[1]:.3g}} % (quartiles %{{customdata[0]:.3g}}"
-                "–%{customdata[2]:.3g})<extra></extra>",
-                mode="lines", line=dict(color=color(alg), dash=DASHES.get(alg), width=2),
-                name=label(alg), legendgroup=alg, showlegend=i == 1, row=1, col=i,
-            )  # fmt: skip
-        # 2026-12-10 D-523: the x title under its panel; D-525: every decade
-        k = np.arange(np.floor(np.log10(lo)), np.ceil(np.log10(grid[-1])) + 1)
-        fig.update_xaxes(
-            type="log", title_text=axes[col], tickvals=10.0**k, ticktext=[_pow10(e) for e in k],
-            row=1, col=i,
-        )  # fmt: skip
-    ticks = 10.0 ** np.arange(-4, np.ceil(np.log10(top)) + 1)
-    fig.update_yaxes(
-        type="log", range=[-4.3, np.log10(ticks[-1])],
-        tickvals=ticks, ticktext=["≤ " + _pow10(-4), *[_pow10(k) for k in np.log10(ticks[1:])]],
-    )  # fmt: skip
+        # 2026-12-10 D-523: the x title under its panel
+        fig.update_xaxes(title_text=axes[col], **_decades(grid), row=1, col=i)
+    fig.update_yaxes(**_floor_log(top))
     fig.update_yaxes(title_text="median |gap| [%]", col=1)
     fig.update_layout(
         font_size=11, margin=dict(l=10, r=10, t=20, b=10),
@@ -778,6 +759,171 @@ def anytime(rows: pd.DataFrame, path: Path, axes: dict | None = None) -> None:
     )  # fmt: skip
     # 2026-12-11 D-548: full text width (as D-494)
     save(fig, path, width=680, height=280)
+
+
+def _budgets(runs: list, col: str) -> np.ndarray:
+    """200 log-spaced budgets of trace column *col* over *runs*' (row, trace) pairs."""
+    lo = min(t[col][t[col] > 0].min() for _, t in runs)
+    return np.geomspace(lo, max(t[col].iloc[-1] for _, t in runs), 200)
+
+
+def _decades(grid: np.ndarray) -> dict:
+    """A log x axis over *grid*, every decade a tick (2026-12-10 D-525)."""
+    k = np.arange(np.floor(np.log10(grid[0])), np.ceil(np.log10(grid[-1])) + 1)
+    return dict(type="log", tickvals=10.0**k, ticktext=[_pow10(e) for e in k])
+
+
+def _median_line(
+    fig, runs: list, key: str, grid, alg: str, legend: bool, **rc
+) -> np.ndarray:
+    """2026-12-09 D-516, D-519: the median |gap| of *runs* (one algorithm's (row, trace) pairs) at every
+    *grid* value of trace column *key* as a line, quartiles in the hover; returns the median (NaN = ∞).
+    A stopped run keeps its last value; before its first trace row or after a failed stop it is ∞."""
+    ys = []
+    for r, t in runs:
+        g = np.abs(gap_pct(t.cost, r.central_cost))
+        # index 0 = before the first row; a gap without a value (diverged) = ∞
+        g = np.r_[np.inf, np.where(np.isnan(g), np.inf, g)]
+        y = g[np.searchsorted(t[key], grid, side="right")]
+        if r.stop_reason in FAILED:
+            y[grid > t[key].iloc[-1]] = np.inf
+        ys.append(y)
+    q = np.quantile(ys, [0.25, 0.5, 0.75], axis=0, method="inverted_cdf")
+    med = np.where(np.isinf(q[1]), np.nan, np.fmax(q[1], 1e-4))
+    fig.add_scatter(
+        x=grid, y=med, customdata=np.where(np.isinf(q), np.nan, q).T,
+        hovertemplate=f"{alg}: %{{customdata[1]:.3g}} % (quartiles %{{customdata[0]:.3g}}"
+        "–%{customdata[2]:.3g})<extra></extra>",
+        mode="lines", line=dict(color=color(alg), dash=DASHES.get(alg), width=2),
+        name=label(alg), legendgroup=alg, showlegend=legend, **rc,
+    )  # fmt: skip
+    return med
+
+
+def loss_convergence(rows: pd.DataFrame, path: Path) -> None:
+    """2026-12-11 D-558: median |gap| vs. simulated time in hop delays (D-432) on the complete topology —
+    rows drop / resend, columns the loss rates (0 % = the lossless runs, in both rows); networks, days,
+    storage and seeds pooled (D-428)."""
+    c = rows[rows.topology == "complete"]
+    runs = [
+        (r, t.assign(hops=t.sim_time_s / hop_delay(r.loss_rate)))
+        for r in c.itertuples()
+        if (t := read_trace(Path(r.run) / "trace.csv")) is not None
+    ]  # fmt: skip
+    if not runs:
+        return
+    rates, grid = sorted({r.loss_rate for r, _ in runs}), _budgets(runs, "hops")
+    top = 1e-4
+    fig = make_subplots(
+        rows=2, cols=len(rates), shared_xaxes=True, shared_yaxes=True, horizontal_spacing=0.02,
+        vertical_spacing=0.06, column_titles=[f"loss {100 * r:g} %" for r in rates],
+        row_titles=["drop", "resend"],
+    )  # fmt: skip
+    for row, resend in ((1, False), (2, True)):
+        for i, rate in enumerate(rates, 1):
+            here = [
+                (r, t) for r, t in runs
+                if r.loss_rate == rate and (rate == 0 or r.resend == resend)
+            ]  # fmt: skip
+            for alg in _ordered({r.algorithm for r, _ in here}):
+                mine = [(r, t) for r, t in here if r.algorithm == alg]
+                legend = row == 1 and i == 1
+                med = _median_line(fig, mine, "hops", grid, alg, legend, row=row, col=i)
+                top = np.nanmax([top, *med])
+    fig.update_xaxes(**_decades(grid))
+    fig.update_xaxes(title_text="sim. time [hop delays]", row=2)
+    fig.update_yaxes(**_floor_log(top))
+    fig.update_yaxes(title_text="median |gap| [%]", col=1)
+    fig.update_annotations(font_size=11)  # the row / column titles
+    fig.update_layout(
+        font_size=11, margin=dict(l=10, r=10, t=20, b=10),
+        legend=dict(orientation="h", y=-0.2, yanchor="top", x=0),
+    )  # fmt: skip
+    save(fig, path, width=680, height=420)  # full text width (as D-494)
+
+
+def _box_panel(fig, df: pd.DataFrame, value: str, title: str, order: list, row: int = 1,
+               floor: float | None = None, points: str = "all") -> None:  # fmt: skip
+    """2026-12-11 D-557, D-558: one box per algorithm side by side per ``df.x`` (*order*), on log₁₀ of
+    column *value* clipped at *floor* — Tukey on the log values: plotly's whiskers on a log axis would use
+    the linear IQR; ∞ (a diverged run, D-429) one decade above the largest finite value."""
+    v = np.log10(df[value].clip(lower=floor) if floor else df[value])
+    finite = v[np.isfinite(v)]
+    lo, hi = np.floor(finite.min()), np.ceil(finite.max())
+    cap = hi + 1 if np.isinf(v).any() else None
+    if cap is not None:
+        v = v.replace(np.inf, cap)
+    for alg in _ordered(df.algorithm.unique()):
+        m = df.algorithm == alg
+        fig.add_box(
+            x=df["x"][m], y=v[m], name=label(alg), legendgroup=alg, showlegend=row == 1, meta=f"{row} {alg}",
+            marker=dict(color=color(alg), size=3), line_width=1, boxpoints=points, jitter=0.3,
+            pointpos=-1.6 if points == "all" else 0, row=row, col=1,
+        )  # fmt: skip
+    k = np.arange(lo, hi + 1)
+    text = [_pow10(e) for e in k]
+    if floor and lo <= np.log10(floor):
+        text[0] = "≤ " + text[0]
+    fig.update_yaxes(
+        title_text=title, tickvals=[*k, *([] if cap is None else [cap])],
+        ticktext=[*text, *([] if cap is None else ["∞ diverged"])],
+        range=[lo - 0.3, (hi if cap is None else cap) + 0.3], row=row, col=1,
+    )  # fmt: skip
+    fig.update_xaxes(categoryorder="array", categoryarray=order, row=row, col=1)
+    fig.update_layout(boxmode="group")
+
+
+def _by_network(df: pd.DataFrame) -> tuple[pd.DataFrame, list]:
+    """*df* with x = the network's short name (D-527), and the batch networks' order (D-526)."""
+    order = [SHORT_NAMES.get(n, n) for n in BATCH_NETWORKS if n in set(df.network)]
+    order += sorted(set(df.network) - set(BATCH_NETWORKS))
+    return df.assign(x=df.network.map(lambda n: SHORT_NAMES.get(n, n))), order
+
+
+def _box_layout(fig, path: Path, height: int) -> None:
+    fig.update_layout(
+        font_size=11, margin=dict(l=10, r=10, t=10, b=10),
+        legend=dict(orientation="h", y=-0.12, yanchor="top", x=0),
+    )  # fmt: skip
+    save(fig, path, width=680, height=height)  # full text width (as D-494)
+
+
+def tuning(sweeps: list, path: Path) -> None:
+    """2026-12-11 D-555, D-557: |gap| of every candidate × tuning day that ran (a pruned day never did)
+    of the batch-network sweeps (D-436), one box per algorithm per network, topologies pooled, every run
+    a point; failed = ∞ (D-429); the tuning target dotted (D-514)."""
+    rows = [
+        t[t.status != "skipped"].assign(algorithm=r["args"]["algorithm"], network=r["args"]["network"])
+        for _, r, t, _ in sweeps
+        if r["args"]["network"] in BATCH_NETWORKS
+    ]  # fmt: skip
+    if not rows:
+        return
+    df = pd.concat(rows)
+    df["gap_abs"] = (df.gap.abs() * 100).where(
+        (df.status != "failed") & df.gap.notna(), np.inf
+    )
+    df, order = _by_network(df)
+    fig = make_subplots(rows=1, cols=1)
+    _box_panel(fig, df, "gap_abs", "|gap| [%]", order, floor=1e-4)
+    fig.add_hline(
+        y=np.log10(EPS * 100), line_dash="dot", line_color="#555", line_width=1
+    )
+    _box_layout(fig, path, 340)
+
+
+def quality(rows: pd.DataFrame, path: Path) -> None:
+    """2026-12-11 D-556, D-557: the lossless runs — |gap| of the final schedule (failed = ∞, D-429) and
+    whole-run simulated time (D-516), one box per algorithm per network, topologies pooled, every run a
+    point."""
+    failed = rows.stop_reason.isin(FAILED) | rows.gap_pct.isna()
+    df, order = _by_network(
+        rows.assign(gap_abs=rows.gap_pct.abs().where(~failed, np.inf))
+    )
+    fig = make_subplots(rows=2, cols=1, shared_xaxes=True, vertical_spacing=0.06)
+    _box_panel(fig, df, "gap_abs", "|gap| [%]", order, floor=1e-4)
+    _box_panel(fig, df, "sim_time_s", "simulated time [s]", order, row=2)
+    _box_layout(fig, path, 520)
 
 
 def _floor_log(top: float) -> dict:
@@ -1070,71 +1216,35 @@ def scaling(rows: pd.DataFrame, path: Path) -> None:
     save(fig, path, width=340, height=560)
 
 
-def _quartiles(s: pd.Series) -> pd.Series:
-    """Quartiles without interpolation, so a failed run's ∞ stays ∞ (D-429)."""
-    q = np.quantile(s, [0.25, 0.5, 0.75], method="inverted_cdf")
-    return pd.Series(q, index=["q1", "median", "q3"])
-
-
 def loss(rows: pd.DataFrame, path: Path) -> None:
     """D-426–D-433: |gap| under drop (top) and simulated time under resend ÷ the lossless run
-    (bottom) vs. loss rate; complete topology, networks pooled; median + interquartile whiskers."""
+    (bottom) vs. loss rate; complete topology, networks pooled; 2026-12-11 D-558: one box per algorithm
+    (supersedes D-434's whiskers), outliers as points."""
     c = rows[rows.topology == "complete"].copy()
     failed = c.stop_reason.isin(FAILED) | c.gap_pct.isna()
-    c["gap"] = c.gap_pct.abs().clip(lower=1e-4).where(~failed, np.inf)  # D-429, D-430
+    c["gap"] = c.gap_pct.abs().where(~failed, np.inf)  # D-429, D-430
     # D-432: simulated time in hop delays (D-398) ÷ the same instance's lossless run
     c["hops"] = c.sim_time_s / c.loss_rate.map(hop_delay)
     key = ["network", "algorithm", "variant", "start", "storage"]
     c = c.join(c[c.loss_rate == 0].set_index(key).hops.rename("base"), on=key)
     c["time"] = c.hops / c.base
-    by = ["algorithm", "loss_rate"]
-    gap = c[~c.resend].groupby(by).gap.apply(_quartiles).unstack()
-    time = c[c.resend | (c.loss_rate == 0)].dropna(subset="time")
-    time = time.groupby(by).time.apply(_quartiles).unstack()
-    # ∞ at the top edge, one decade above the largest finite value (D-429)
-    cap = 10.0 ** (np.ceil(np.log10(gap.replace(np.inf, np.nan).max().max())) + 1)
-    gap = gap.replace(np.inf, cap)
-    fig = make_subplots(rows=2, cols=1, shared_xaxes=True, vertical_spacing=0.06)
-    rates, algs = sorted(c.loss_rate.unique()), _ordered(c.algorithm)
-    for k, alg in enumerate(algs):
-        # 2026-12-07 D-434: interquartile whiskers, dodged per algorithm (bands overlapped)
-        dx = 0.08 * (k - (len(algs) - 1) / 2)
-        for row, stats in ((1, gap), (2, time)):
-            if alg not in stats.index:
-                continue
-            s = stats.loc[alg]
-            fig.add_scatter(
-                x=[rates.index(r) + dx for r in s.index], y=s["median"], meta=f"{row} {alg}",
-                error_y=dict(array=s.q3 - s["median"], arrayminus=s["median"] - s.q1,
-                             width=0, thickness=1.5, color=color(alg)),
-                mode="lines+markers", line=dict(color=color(alg), dash=DASHES.get(alg), width=1.5),
-                marker_symbol=["x" if v >= cap else "circle" for v in s["median"]],
-                name=label(alg), legendgroup=alg, showlegend=row == 1, row=row, col=1,
-            )  # fmt: skip
-    drop = c[~c.resend].groupby("loss_rate").time.median()
-    fig.add_scatter(
-        x=[rates.index(r) for r in drop.index], y=drop, meta="2 drop", name="drop (all)",
-        mode="lines", line=dict(color="#7f7f7f", width=1.5), row=2, col=1,
-    )  # fmt: skip
     # D-431: the rates evenly spaced, as categories
-    fig.update_xaxes(
-        tickvals=list(range(len(rates))), ticktext=[f"{100 * r:g} %" for r in rates],
-        range=[-0.5, len(rates) - 0.5],
-    )  # fmt: skip
-    ticks = 10.0 ** np.arange(-4, np.log10(cap))
-    fig.update_yaxes(
-        # 2026-12-10 D-523: the statistic and the mode in the axis titles
-        type="log", row=1, col=1, title_text="median |gap| [%] (drop)",
-        range=[-4.3, np.log10(cap) + 0.3], tickvals=[*ticks, cap],
-        ticktext=["≤ " + _pow10(-4), *[_pow10(k) for k in np.log10(ticks[1:])], "∞ diverged"],
-    )  # fmt: skip
-    fig.update_yaxes(
-        type="log",
-        row=2,
-        col=1,
-        title_text="median simulated time<br>÷ lossless (resend)",
-        tickvals=[1, 2, 5, 10, 20, 50, 100],
+    c["x"] = c.loss_rate.map(lambda r: f"{100 * r:g} %")
+    order = [f"{100 * r:g} %" for r in sorted(c.loss_rate.unique())]
+    fig = make_subplots(rows=2, cols=1, shared_xaxes=True, vertical_spacing=0.06)
+    # 2026-12-10 D-523: the mode in the axis titles
+    drop = c[~c.resend]
+    _box_panel(
+        fig, drop, "gap", "|gap| [%] (drop)", order, floor=1e-4, points="outliers"
     )
+    time = c[c.resend | (c.loss_rate == 0)].dropna(subset="time")
+    title = "simulated time<br>÷ lossless (resend)"
+    _box_panel(fig, time, "time", title, order, row=2, points="outliers")
+    med = drop.groupby("x").time.median()
+    fig.add_scatter(
+        x=med.index, y=np.log10(med), meta="2 drop", name="drop (all)", mode="lines",
+        line=dict(color="#7f7f7f", width=1.5), row=2, col=1,
+    )  # fmt: skip
     fig.update_xaxes(title_text="message loss", row=2, col=1)
     fig.update_layout(
         font_size=11, margin=dict(l=10, r=10, t=10, b=10),

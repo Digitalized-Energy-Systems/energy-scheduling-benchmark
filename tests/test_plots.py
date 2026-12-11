@@ -69,6 +69,7 @@ def test_sweep_plots(monkeypatch, tmp_path):
     _written(tmp_path / "plots", "winners_best_day")  # 2026-12-08 D-460
     assert lines["winners_best_day"] == sorted(algs)
     assert len(lines["winners_convergence"]) == len(starts) * len(algs)
+    _written(tmp_path / "plots", "tuning")  # 2026-12-11 D-555
 
 
 def test_rank_days_as_select():
@@ -156,7 +157,9 @@ def test_run_plots(monkeypatch, tmp_path):
         "anytime",
         "feasibility",
         "loss",
-    )  # D-419, D-433, D-516, D-520; 2026-12-11 D-549: no anytime_messages, D-550
+        "quality",
+        "loss_convergence",
+    )  # D-419, D-433, D-516, D-520; 2026-12-11 D-549: no anytime_messages, D-550, D-556, D-558
     assert not (tmp_path / "plots" / "anytime_messages.pdf").exists()
     # 2026-12-11 D-548: iterations, messages, simulated time in one row
     titles = [a.title.text for a in figs["anytime"].select_xaxes()]
@@ -314,13 +317,73 @@ def test_loss_figure(monkeypatch, tmp_path):
     )  # fmt: skip
     plots.loss(rows, tmp_path / "loss")
     t = {tr.meta: tr for tr in figs["loss"].data}
-    # drop at 1 %: |gap| 0.2, 0.4, ∞ → quartiles without interpolation; ∞ one decade above 0.4
-    gap = t["1 admm"]  # D-434: median + interquartile whiskers
-    assert list(gap.y) == [0.1, 0.4] and list(gap.x) == [0, 1]
-    assert list(gap.error_y.arrayminus) == pytest.approx([0, 0.2])  # q1 0.2
-    assert list(gap.error_y.array) == pytest.approx([0, 9.6])  # q3 ∞ → 10
-    assert list(t["2 admm"].y) == [1.0, 1.5]  # resend: 300 hops ÷ 200 hops
-    assert list(t["2 drop"].y) == [1.0, 2.0]  # the diverged run has no time: left out
+    # 2026-12-11 D-558: boxes on log₁₀; drop at 1 %: |gap| 0.2, 0.4, ∞ → ∞ one decade above 0.4
+    gap = t["1 admm"]
+    assert list(gap.x) == ["0 %", "1 %", "1 %", "1 %"]
+    assert list(gap.y) == pytest.approx(
+        [-1, plots.np.log10(0.2), plots.np.log10(0.4), 1]
+    )
+    y = figs["loss"].layout.yaxis
+    assert list(y.tickvals) == [-1, 0, 1] and y.ticktext[-1] == "∞ diverged"
+    # resend: 300 hops ÷ 200 hops; drop's median line, the diverged run has no time
+    assert list(t["2 admm"].y) == pytest.approx([0, plots.np.log10(1.5)])
+    assert list(t["2 drop"].y) == pytest.approx([0, plots.np.log10(2)])
+
+
+def test_tuning_boxes(monkeypatch, tmp_path):
+    # 2026-12-11 D-555, D-557: every candidate × day that ran; failed = ∞, pruned left out
+    import pandas as pd
+
+    figs = {}
+    monkeypatch.setattr(
+        plots, "save", lambda fig, path, **kw: figs.setdefault(path.name, fig)
+    )
+    table = pd.DataFrame(
+        {"status": ["ok", "ok", "failed", "skipped"], "gap": [0.001, -1e-8, None, None]}
+    )
+    record = {"args": {"algorithm": "admm", "network": "synthetic_50"}}
+    toy = {
+        "args": {"algorithm": "admm", "network": "toy"}
+    }  # D-436: not a batch network
+    plots.tuning(
+        [(None, record, table, None), (None, toy, table, None)], tmp_path / "t"
+    )
+    (box,) = figs["t"].data
+    assert list(box.x) == ["SYN-50"] * 3
+    assert list(box.y) == pytest.approx([-1, -4, 0])  # 0.1 %, the 10⁻⁴ floor, ∞
+    assert figs["t"].layout.shapes[0].y0 == pytest.approx(
+        plots.np.log10(plots.EPS * 100)
+    )
+
+
+def test_loss_convergence(monkeypatch, tmp_path):
+    # 2026-12-11 D-558: x in hop delays (lossless 0.01 s, lossy 1 s); 0 % in both rows
+    import pandas as pd
+
+    figs = {}
+    monkeypatch.setattr(
+        plots, "save", lambda fig, path, **kw: figs.setdefault(path.name, fig)
+    )
+    runs = {"lossless": ([0.01, 0.02], 0.0), "drop": ([1.0, 2.0, 3.0], 0.05)}
+    for name, (time, _) in runs.items():
+        (tmp_path / name).mkdir()
+        pd.DataFrame({"iteration": range(1, len(time) + 1), "sim_time_s": time,
+                      "cost": [2.0] * len(time)}).to_csv(tmp_path / name / "trace.csv", index=False)  # fmt: skip
+    rows = pd.DataFrame(
+        {"algorithm": "admm", "topology": "complete", "central_cost": 1.0, "resend": False,
+         "stop_reason": "converged", "run": [str(tmp_path / n) for n in runs],
+         "loss_rate": [r for _, r in runs.values()]}
+    )  # fmt: skip
+    plots.loss_convergence(rows, tmp_path / "lc")
+    lines = figs["lc"].data
+    # drop row: lossless, then the drop run; resend row: lossless only (no resend run)
+    assert [(t.xaxis, t.yaxis) for t in lines] == [
+        ("x", "y"),
+        ("x2", "y2"),
+        ("x3", "y3"),
+    ]
+    assert lines[0].x[0] == pytest.approx(1) and lines[0].x[-1] == pytest.approx(3)
+    assert lines[1].y[-1] == pytest.approx(100)  # |gap| 100 %
 
 
 def test_network_maps(monkeypatch, tmp_path):
