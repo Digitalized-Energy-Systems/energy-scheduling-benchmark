@@ -294,7 +294,7 @@ lower_saxony_2025 and pypsa_eur_germany_100 (D-169; `NETWORKS=` for the others),
 `esb-compare` and `esb-plot runs` (D-164). `LOSS_RATES="0.01 0.05 0.2"` runs the lossy grid instead (default
 0 = lossless): complete only, central skipped, each rate dropped with seeds 0 1 2 and resent (`--resend`)
 with seed 0 (D-407, D-408; `SCENARIOS=drop` or `resend` narrows, `RESEND_SEEDS="1 2"` adds resend seeds, D-543); `esb-plot runs` draws the lossy runs in
-`plots/loss` only, every other run figure from the lossless runs (D-410, D-433).
+`plots/loss` and `plots/loss_convergence` only, every other run figure from the lossless runs (D-410, D-433, D-558).
 
 `esb-plot` (plan B4, D-157–D-163; extra `[plot]`) draws every figure twice, interactive HTML and a
 PDF for print, next to its data; convergence curves run over iteration, |gap| on a log axis (the
@@ -312,12 +312,15 @@ but not in the curve, so a curve can end below its bar.
   iteration, network × topology, ◆ = solved; each curve its worst |gap| per log-spaced bin, D-435–D-438) and
   `ROOT/plots/winners_worst_day` and `winners_best_day` (the same, one curve per sweep: its worst / best tuning
   day — the days ranked solved before unsolved, then by `solved_at` or |gap|; D-442, D-443, D-460). The winners
-  figures draw a dash per algorithm; their PDF has no title and full text width (680 px, D-494).
+  figures draw a dash per algorithm; their PDF has no title and full text width (680 px, D-494). For the paper
+  (plan C13, D-554–D-557) `ROOT/plots/tuning`: |gap| of every candidate × tuning day that ran (a pruned day did
+  not, a failed one = ∞) of the batch-network sweeps, one box per algorithm per network, topologies pooled, every
+  run a point beside its box, the 0.1 % tuning target dotted; box statistics on log₁₀ |gap|, clipped at 1e-4 %.
 - `esb-plot networks [ROOT]` (default `outputs`; plan C12, D-544–D-547): `plots/networks`, the three batch
   networks side by side at full text width — buses at the x, y of their PyPSA source (SYN-50 has none: a seeded
   spring layout, titled "schematic"), grey lines = the grid topology, a pie per bus: area ∝ the bus's peak demand
   within its network, slices = the shares of its capacity by band (as `plots/dispatch_*`, D-551).
-- `esb-plot runs [ROOT]` (default `outputs`; lossless runs, except `plots/loss`; no pass/fail and no 0.1 % line —
+- `esb-plot runs [ROOT]` (default `outputs`; lossless runs, except `plots/loss` and `plots/loss_convergence`; no pass/fail and no 0.1 % line —
   the run figures compare gaps to the optimum and between algorithms, D-514): `plots/gap`, `plots/effort`
   (iterations and messages of the whole run, D-516) per network × day and topology, and
   `plots/convergence_<network>_<day>_[no]storage` (all algorithms per topology, log iterations, imbalance as the
@@ -329,10 +332,15 @@ but not in the curve, so a curve can end below its bar.
   pro-rated over the iterations since the trace has no message count, D-520; a stopped run keeps its last value, a run
   before its first trace row or after a failed stop = ∞, not drawn; quartiles in the HTML hover) and
   `plots/feasibility` (plan C12, D-550: one point per lossless run, |gap| vs. power-balance error, log, clipped at
-  1e-4; colour = algorithm, ● gap ≥ 0, ▼ gap < 0, hollow = a unit or storage bound broken by more than 1e-3); for plan C5
-  (D-426–D-434) `plots/loss` (complete topology, networks pooled, median + interquartile whiskers vs. loss rate 0 / 1 /
-  5 / 20 %: top |gap| under drop, a failed run = ∞ at the top edge; bottom simulated time under resend ÷ the same
-  instance's lossless run in hop delays, drop as one grey line). The other metrics (D-439–D-441), in the heatmap
+  1e-4; colour = algorithm, ● gap ≥ 0, ▼ gap < 0, hollow = a unit or storage bound broken by more than 1e-3) and
+  `plots/quality` (plan C13, D-556, D-557: boxes of |gap| and of whole-run simulated time per algorithm × network,
+  topologies pooled, every run a point beside its box; statistics on the log₁₀ values, a failed run = ∞); for plan C5
+  (D-426–D-433) `plots/loss` (complete topology, networks pooled, one box per algorithm vs. loss rate 0 / 1 / 5 / 20 %,
+  outliers as points — D-558, was median + interquartile whiskers: top |gap| under drop, a failed run = ∞ at the
+  top edge; bottom simulated time under resend ÷ the same instance's lossless run in hop delays, drop's median as one
+  grey line) and `plots/loss_convergence` (plan C13, D-558: median |gap| vs. simulated time in hop delays, rows drop /
+  resend, columns loss 0 / 1 / 5 / 20 %, 0 % = the lossless runs; networks, days, storage and seeds pooled, as
+  `plots/anytime`; ADMM's drop runs at 5 / 20 % lose trace rows — a row needs every bus). The other metrics (D-439–D-441), in the heatmap
   layout: `plots/iterations`, `plots/sim_time` and `plots/wall_time` (median of the whole run as `plots/messages`),
   `plots/balance` (colour and text = median `imbalance_pct`, clipped at 1e-4 %, D-517); and `plots/scaling` (median messages per iteration of the whole run vs.
   the network's bus agents, log–log, one panel per topology, one line per algorithm; agents counted from
