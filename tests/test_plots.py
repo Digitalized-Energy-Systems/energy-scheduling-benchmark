@@ -324,7 +324,7 @@ def test_loss_figure(monkeypatch, tmp_path):
 
 
 def test_network_maps(monkeypatch, tmp_path):
-    # 2026-12-11 D-544–D-547: one panel per batch network, every bus drawn once, SYN-50 schematic
+    # 2026-12-11 D-544–D-547, D-551: one panel per batch network, every bus drawn once, SYN-50 schematic
     figs = {}
     monkeypatch.setattr(
         plots, "save", lambda fig, path, **kw: figs.setdefault(path.name, fig)
@@ -336,8 +336,19 @@ def test_network_maps(monkeypatch, tmp_path):
         "NI-67",
         "DE-100",
     ]
-    buses = {}
-    for t in fig.data:
-        if t.mode == "markers":
-            buses[t.xaxis] = buses.get(t.xaxis, 0) + len(t.x)
+    # the hover markers: every bus once
+    buses = {t.xaxis: len(t.x) for t in fig.data if t.mode == "markers"}
     assert buses == {"x": 50, "x2": 67, "x3": 100}
+    # D-551: a pie per bus — one filled trace per band and panel, closed wedges (centre … centre, gap)
+    pies = [t for t in fig.data if t.fill == "toself"]
+    assert {t.name for t in pies} <= set(plots.BANDS) | {"no units"}
+    assert "renewables" in {t.name for t in pies}
+    for t in pies:
+        assert t.x[-1] is None
+        wedge = []
+        for x in t.x:
+            if x is not None:
+                wedge.append(x)
+                continue
+            assert wedge[0] == wedge[-1] and len(wedge) >= 4
+            wedge = []

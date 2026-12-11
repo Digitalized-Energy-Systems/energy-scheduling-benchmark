@@ -315,8 +315,8 @@ but not in the curve, so a curve can end below its bar.
   figures draw a dash per algorithm; their PDF has no title and full text width (680 px, D-494).
 - `esb-plot networks [ROOT]` (default `outputs`; plan C12, D-544–D-547): `plots/networks`, the three batch
   networks side by side at full text width — buses at the x, y of their PyPSA source (SYN-50 has none: a seeded
-  spring layout, titled "schematic"), grey lines = the grid topology, marker area ∝ the bus's peak demand within its
-  network, colour = its band (as `plots/dispatch_*`) with the largest capacity.
+  spring layout, titled "schematic"), grey lines = the grid topology, a pie per bus: area ∝ the bus's peak demand
+  within its network, slices = the shares of its capacity by band (as `plots/dispatch_*`, D-551).
 - `esb-plot runs [ROOT]` (default `outputs`; lossless runs, except `plots/loss`; no pass/fail and no 0.1 % line —
   the run figures compare gaps to the optimum and between algorithms, D-514): `plots/gap`, `plots/effort`
   (iterations and messages of the whole run, D-516) per network × day and topology, and

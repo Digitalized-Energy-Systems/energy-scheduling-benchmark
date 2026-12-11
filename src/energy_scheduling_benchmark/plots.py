@@ -838,8 +838,9 @@ def feasibility(rows: pd.DataFrame, path: Path) -> None:
 
 def networks(root: Path) -> None:
     """2026-12-11 D-544–D-547: the batch networks side by side — buses at the x, y of their PyPSA source
-    (SYN-50 has none: a seeded spring layout, D-545), lines = the grid topology; marker area ∝ the bus's
-    peak demand within its network, colour = its band (D-532) with the largest capacity (D-546)."""
+    (SYN-50 has none: a seeded spring layout, D-545), lines = the grid topology; a pie per bus, its area ∝
+    the bus's peak demand within its network (D-546), its slices = the shares of the bus's capacity by band
+    (D-532 colours, D-551)."""
     fig = make_subplots(rows=1, cols=len(BATCH_NETWORKS), horizontal_spacing=0.02)
     shown, titles = set(), []
     for i, name in enumerate(BATCH_NETWORKS, 1):
@@ -865,12 +866,13 @@ def networks(root: Path) -> None:
             [(c.bus, band[cid], c.p_max.max()) for cid, c in comps.items() if c.kind != LOAD],
             columns=["bus", "band", "mw"],
         ).groupby(["bus", "band"]).mw.sum()  # fmt: skip
-        top = (
-            cap.groupby(level=0)
-            .idxmax()
-            .map(lambda k: k[1])
-            .reindex(buses, fill_value="no units")
-        )
+        # 2026-12-11 D-551: the shares of each bus's capacity by band, a bus without units one grey pie
+        share = cap.unstack(fill_value=0.0).reindex(buses, fill_value=0.0)
+        share = share.div(share.sum(axis=1), axis=0).fillna(0.0)
+        share["no units"] = (share.sum(axis=1) == 0).astype(float)
+        share = share[
+            [b for b in BANDS if b in share] + sorted(set(share) - set(BANDS))
+        ]
         lx, ly = [], []
         for a, b in net.lines:
             lx += [xy.x[a], xy.x[b], None]
@@ -880,19 +882,40 @@ def networks(root: Path) -> None:
             x=lx, y=ly, mode="lines", line=dict(color="#bbbbbb", width=0.7), hoverinfo="skip",
             showlegend=False, **rc,
         )  # fmt: skip
-        size = 3 + 12 * np.sqrt(demand / demand.max())  # area ∝ demand
-        for b in [b for b in BANDS if b in set(top)] + sorted(set(top) - set(BANDS)):
-            at = top.index[top == b]
-            fig.add_scatter(
-                x=xy.x[at], y=xy.y[at], mode="markers", name=b, legendgroup=b, showlegend=b not in shown,
-                marker=dict(size=size[at], color=BANDS.get(b, ("#dddddd",))[0], line=dict(width=0.5, color="white")),
-                customdata=np.c_[at, demand[at]],
-                hovertemplate=f"%{{customdata[0]}}: peak demand %{{customdata[1]:.0f}} MW, {b}<extra></extra>",
-                **rc,
-            )  # fmt: skip
-            shown.add(b)
         # equal distances: 1° of latitude spans 1 / cos(latitude) times a degree of longitude
         ratio = 1.0 if schematic else 1 / np.cos(np.radians(xy.y.mean()))
+        # D-551: plotly has no pie markers — each slice a filled wedge in data units, y shrunk by the
+        # ratio so the pie stays round; radius from the panel's span, area ∝ demand (D-546)
+        span = max(np.ptp(xy.x), np.ptp(xy.y) * ratio)
+        radius = span * (0.01 + 0.03 * np.sqrt(demand / demand.max()))
+        wedges = {b: ([], []) for b in share}
+        for bus, row in share.iterrows():
+            x0, y0, r, a = xy.x[bus], xy.y[bus], radius[bus], 0.0
+            for b, f in row[row > 0].items():
+                t = np.pi / 2 - 2 * np.pi * np.linspace(
+                    a, a + f, int(f * 32) + 2
+                )  # clockwise from 12
+                wedges[b][0].extend([x0, *(x0 + r * np.cos(t)), x0, None])
+                wedges[b][1].extend([y0, *(y0 + r / ratio * np.sin(t)), y0, None])
+                a += f
+        for b, (wx, wy) in wedges.items():
+            if wx:
+                fig.add_scatter(
+                    x=wx, y=wy, mode="lines", fill="toself", fillcolor=BANDS.get(b, ("#dddddd",))[0],
+                    line=dict(width=0.3, color="white"), name=b, legendgroup=b, showlegend=b not in shown,
+                    legendrank=list(BANDS).index(b) if b in BANDS else len(BANDS),  # dispatch order
+                    hoverinfo="skip", **rc,
+                )  # fmt: skip
+                shown.add(b)
+        text = [
+            f"{bus}: peak demand {demand[bus]:.0f} MW<br>"
+            + "<br>".join(f"{b} {f:.0%}" for b, f in share.loc[bus].items() if f > 0)
+            for bus in buses
+        ]
+        fig.add_scatter(
+            x=xy.x, y=xy.y, mode="markers", marker=dict(size=8, opacity=0), text=text,
+            hovertemplate="%{text}<extra></extra>", showlegend=False, **rc,
+        )  # fmt: skip
         fig.update_xaxes(visible=False, **rc)
         fig.update_yaxes(
             visible=False,
