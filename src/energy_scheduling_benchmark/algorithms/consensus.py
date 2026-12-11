@@ -109,7 +109,8 @@ def laplacian_max(
 #: factors of 1 / max_sensitivity, β₀ and β = κ·γ factors of 1 / laplacian_max — of S·L with the
 #: per-bus factors (2026-11-27 D-265, plan T1 level 1: was λ_max(L), 4–36× too large; Sivaprasad et
 #: al. 2020 §4.2).
-SWEEP_ALPHA = (0.1, 0.3, 1.0, 1.5)  # decaying α₀
+#: decaying α₀; 2026-12-11 D-563: shifted up, every 2026-12 winner sat at the old top 1.5 (Choi App. E)
+SWEEP_ALPHA = (1.5, 3.0, 6.0, 12.0)
 #: 2026-12-02 D-373: the constant grid shifted towards its winners (8 of 9 at the smallest κ and the
 #: largest β of the 2026-11-30 re-sweep; Choi App. E), still 16 candidates; β up to 1.9 as D-181
 SWEEP_ALPHA_CONSTANT = (0.01, 0.03, 0.1, 0.3)
