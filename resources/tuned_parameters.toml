@@ -466,46 +466,46 @@ note = "esb-tune (\u03bc grid \u00d7 1/L_eff, L_eff = max(\u03ba, 2\u03b7\u03b1)
 # FDGDM (Bai et al. 2022; docs/design.md §2.6, D-267–D-275): nothing to tune, eq. (15) fixes W (D-275).
 
 [dpd_tv.lower_saxony_2025.complete.sweep]
-step0 = 0.003628
+step0 = 0.003511
 solved = false
-note = "esb-tune (\u03b1\u2080 grid \u2264 the pilot's largest stable \u03b1\u2080 0.01405 (scale 0.003026); pilot 16 \u00d7 1000 it. on day 1, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: None step0=0.003628 \u2014 24 h gap 2025-12-30 00:00:00: +1.4101%; 2025-04-20 00:00:00: +0.9558%; 2025-08-12 00:00:00: +1.9138%; 2025-11-02 00:00:00: +1.7749%, imbalance \u2264 1.1e-03, not solved"
+note = "esb-tune (\u03b1\u2080 grid \u00d7 1/(\u03ba \u03bb_max(L)) = 1/(4.932 \u00b7 67), g 0.01\u2026100, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: None step0=0.003511 \u2014 24 h gap 2025-12-30 00:00:00: +1.2608%; 2025-04-20 00:00:00: +1.0114%; 2025-08-12 00:00:00: +1.5528%; 2025-11-02 00:00:00: +1.8599%, imbalance \u2264 1.1e-03, not solved"
 
 [dpd_tv.lower_saxony_2025.grid.sweep]
-step0 = 3.303e-05
+step0 = 1.122
 solved = false
-note = "esb-tune (\u03b1\u2080 grid \u2264 the pilot's largest stable \u03b1\u2080 0.003189 (scale 0.02735); pilot 16 \u00d7 1000 it. on day 1, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: None step0=3.303e-05 \u2014 24 h gap 2025-12-30 00:00:00: +71.0363%; 2025-04-20 00:00:00: +10.7744%; 2025-08-12 00:00:00: +83.2021%; 2025-11-02 00:00:00: +112.3151%, imbalance \u2264 1.4e-01, not solved"
+note = "esb-tune (\u03b1\u2080 grid \u00d7 1/(\u03ba \u03bb_max(L)) = 1/(4.932 \u00b7 7.413), g 0.01\u2026100, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: None step0=1.122 \u2014 24 h gap 2025-12-30 00:00:00: +35.0741%; 2025-04-20 00:00:00: +22.0326%; 2025-08-12 00:00:00: +28.8259%; 2025-11-02 00:00:00: +32.5476%, imbalance \u2264 2.3e-02, not solved"
 
 [dpd_tv.lower_saxony_2025.ring.sweep]
-step0 = 0.435
+step0 = 0.6337
 solved = false
-note = "esb-tune (\u03b1\u2080 grid \u2264 the pilot's largest stable \u03b1\u2080 0.435 (scale 0.05071); pilot 16 \u00d7 1000 it. on day 1, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: None step0=0.435 \u2014 24 h gap 2025-12-30 00:00:00: +7.6892%; 2025-04-20 00:00:00: +4.7672%; 2025-08-12 00:00:00: +6.8135%; 2025-11-02 00:00:00: +6.9698%, imbalance \u2264 1.4e-02, not solved, at the grid edge in step0"
+note = "esb-tune (\u03b1\u2080 grid \u00d7 1/(\u03ba \u03bb_max(L)) = 1/(4.932 \u00b7 3.998), g 0.01\u2026100, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: None step0=0.6337 \u2014 24 h gap 2025-12-30 00:00:00: +10.3903%; 2025-04-20 00:00:00: +6.5716%; 2025-08-12 00:00:00: +8.6924%; 2025-11-02 00:00:00: +8.9714%, imbalance \u2264 1.1e-02, not solved"
 
 [dpd_tv.pypsa_eur_germany_100.complete.sweep]
-step0 = 0.0007734
+step0 = 0.1065
 solved = false
-note = "esb-tune (\u03b1\u2080 grid \u2264 the pilot's largest stable \u03b1\u2080 0.001285 (scale 0.03764); pilot 16 \u00d7 1000 it. on day 1, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: None step0=0.0007734 \u2014 24 h gap 2025-12-27 00:00:00: +42.5878%; 2025-03-28 00:00:00: +42.4785%; 2025-07-12 00:00:00: +51.7033%; 2025-10-31 00:00:00: +47.9180%, imbalance \u2264 1.1e-01, not solved"
+note = "esb-tune (\u03b1\u2080 grid \u00d7 1/(\u03ba \u03bb_max(L)) = 1/(0.2657 \u00b7 100), g 0.01\u2026100, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 2; best: None step0=0.1065 \u2014 24 h gap 2025-12-27 00:00:00: +0.0701%; 2025-03-28 00:00:00: +0.0742%; 2025-07-12 00:00:00: +0.1392%; 2025-10-31 00:00:00: +0.0558%, imbalance \u2264 1.5e-10, not solved"
 
 [dpd_tv.pypsa_eur_germany_100.grid.sweep]
-step0 = 0.1974
+step0 = 4.504
 solved = false
-note = "esb-tune (\u03b1\u2080 grid \u2264 the pilot's largest stable \u03b1\u2080 0.9054 (scale 0.3604); pilot 16 \u00d7 1000 it. on day 1, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: None step0=0.1974 \u2014 24 h gap 2025-12-27 00:00:00: +11.7272%; 2025-03-28 00:00:00: +12.6739%; 2025-07-12 00:00:00: +12.7700%; 2025-10-31 00:00:00: +9.4872%, imbalance \u2264 3.9e-02, not solved"
+note = "esb-tune (\u03b1\u2080 grid \u00d7 1/(\u03ba \u03bb_max(L)) = 1/(0.2657 \u00b7 10.44), g 0.01\u2026100, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 2; best: None step0=4.504 \u2014 24 h gap 2025-12-27 00:00:00: +0.2638%; 2025-03-28 00:00:00: +0.4079%; 2025-07-12 00:00:00: +0.3929%; 2025-10-31 00:00:00: +0.3259%, imbalance \u2264 2.4e-10, not solved"
 
 [dpd_tv.pypsa_eur_germany_100.ring.sweep]
-step0 = 0.1711
+step0 = 8.736
 solved = false
-note = "esb-tune (\u03b1\u2080 grid \u2264 the pilot's largest stable \u03b1\u2080 0.2027 (scale 0.941); pilot 16 \u00d7 1000 it. on day 1, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: None step0=0.1711 \u2014 24 h gap 2025-12-27 00:00:00: +41.4801%; 2025-03-28 00:00:00: +35.3687%; 2025-07-12 00:00:00: +49.4519%; 2025-10-31 00:00:00: +44.3735%, imbalance \u2264 9.4e-02, not solved"
+note = "esb-tune (\u03b1\u2080 grid \u00d7 1/(\u03ba \u03bb_max(L)) = 1/(0.2657 \u00b7 4), g 0.01\u2026100, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: None step0=8.736 \u2014 24 h gap 2025-12-27 00:00:00: +2.5282%; 2025-03-28 00:00:00: +3.3197%; 2025-07-12 00:00:00: +4.6184%; 2025-10-31 00:00:00: +2.9743%, imbalance \u2264 1.0e-03, not solved"
 
 [dpd_tv.synthetic_50.complete.sweep]
-step0 = 0.003145
+step0 = 0.0029
 solved = false
-note = "esb-tune (\u03b1\u2080 grid \u2264 the pilot's largest stable \u03b1\u2080 0.5976 (scale 0.01104); pilot 16 \u00d7 1000 it. on day 1, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: None step0=0.003145 \u2014 24 h gap 2019-01-15 00:00:00: +2.3426%; 2019-05-03 00:00:00: +2.3005%; 2019-07-02 00:00:00: +2.2167%; 2019-10-02 00:00:00: +2.6886%, imbalance \u2264 1.7e-03, not solved, at the grid edge in step0"
+note = "esb-tune (\u03b1\u2080 grid \u00d7 1/(\u03ba \u03bb_max(L)) = 1/(1.811 \u00b7 50), g 0.01\u2026100, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: None step0=0.0029 \u2014 24 h gap 2019-01-15 00:00:00: +2.6347%; 2019-05-03 00:00:00: +2.6835%; 2019-07-02 00:00:00: +2.6176%; 2019-10-02 00:00:00: +2.9911%, imbalance \u2264 1.6e-03, not solved"
 
 [dpd_tv.synthetic_50.grid.sweep]
-step0 = 0.1419
+step0 = 0.1463
 solved = false
-note = "esb-tune (\u03b1\u2080 grid \u2264 the pilot's largest stable \u03b1\u2080 6.963 (scale 0.06963); pilot 16 \u00d7 1000 it. on day 1, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: None step0=0.1419 \u2014 24 h gap 2019-01-15 00:00:00: +4.9566%; 2019-05-03 00:00:00: +5.8101%; 2019-07-02 00:00:00: +5.7825%; 2019-10-02 00:00:00: +5.9811%, imbalance \u2264 3.7e-03, not solved"
+note = "esb-tune (\u03b1\u2080 grid \u00d7 1/(\u03ba \u03bb_max(L)) = 1/(1.811 \u00b7 7.929), g 0.01\u2026100, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: None step0=0.1463 \u2014 24 h gap 2019-01-15 00:00:00: +5.4594%; 2019-05-03 00:00:00: +5.7003%; 2019-07-02 00:00:00: +5.5953%; 2019-10-02 00:00:00: +5.7718%, imbalance \u2264 3.7e-03, not solved"
 
 [dpd_tv.synthetic_50.ring.sweep]
-step0 = 2.54
+step0 = 2.322
 solved = false
-note = "esb-tune (\u03b1\u2080 grid \u2264 the pilot's largest stable \u03b1\u2080 13.8 (scale 0.138); pilot 16 \u00d7 1000 it. on day 1, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: None step0=2.54 \u2014 24 h gap 2019-01-15 00:00:00: +9.9896%; 2019-05-03 00:00:00: +16.5530%; 2019-07-02 00:00:00: +16.4435%; 2019-10-02 00:00:00: +14.9139%, imbalance \u2264 3.1e-02, not solved"
+note = "esb-tune (\u03b1\u2080 grid \u00d7 1/(\u03ba \u03bb_max(L)) = 1/(1.811 \u00b7 4), g 0.01\u2026100, 10000 it.) unsuccessful: no candidate within \u03b5 0.001 on every tuning day, tier 3; best: None step0=2.322 \u2014 24 h gap 2019-01-15 00:00:00: +7.7785%; 2019-05-03 00:00:00: +13.4170%; 2019-07-02 00:00:00: +13.7851%; 2019-10-02 00:00:00: +13.0900%, imbalance \u2264 1.5e-02, not solved"
