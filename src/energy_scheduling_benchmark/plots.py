@@ -902,8 +902,7 @@ def networks(root: Path) -> None:
             if wx:
                 fig.add_scatter(
                     x=wx, y=wy, mode="lines", fill="toself", fillcolor=BANDS.get(b, ("#dddddd",))[0],
-                    line=dict(width=0.3, color="white"), name=b, legendgroup=b, showlegend=b not in shown,
-                    legendrank=list(BANDS).index(b) if b in BANDS else len(BANDS),  # dispatch order
+                    line=dict(width=0.3, color="white"), name=b, showlegend=False,
                     hoverinfo="skip", **rc,
                 )  # fmt: skip
                 shown.add(b)
@@ -928,12 +927,20 @@ def networks(root: Path) -> None:
             text=t, xref=f"x{i if i > 1 else ''} domain", yref="paper", x=0.5, y=1.0, yanchor="bottom",
             showarrow=False, font_size=11,
         )  # fmt: skip
+    # 2026-12-11 D-553: the legend as one line of text, so all bands fit in one row (plotly's legend
+    # reserves 40 px per entry for its symbol); hence no interactive legend in the HTML
+    bands = [b for b in BANDS if b in shown] + sorted(shown - set(BANDS))
+    fig.add_annotation(
+        text="\u2003".join(
+            f'<span style="color:{BANDS.get(b, ("#dddddd",))[0]};font-size:15px">■</span> {b}' for b in bands
+        ),
+        xref="paper", yref="paper", x=0.5, y=-0.02, yanchor="top", showarrow=False, font_size=11,
+    )  # fmt: skip
     fig.update_layout(
-        font_size=11, margin=dict(l=10, r=10, t=25, b=10),
-        legend=dict(orientation="h", y=0, yanchor="top", x=0.5, xanchor="center"),
+        font_size=11, margin=dict(l=10, r=10, t=25, b=40), showlegend=False
     )  # fmt: skip
     save(
-        fig, root / "plots" / "networks", width=680, height=300
+        fig, root / "plots" / "networks", width=680, height=280
     )  # D-547: full text width
 
 
