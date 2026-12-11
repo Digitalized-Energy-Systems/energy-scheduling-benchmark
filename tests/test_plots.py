@@ -154,9 +154,21 @@ def test_run_plots(monkeypatch, tmp_path):
         "accuracy",
         "messages",
         "anytime",
-        "anytime_messages",
+        "feasibility",
         "loss",
-    )  # D-419, D-433, D-516, D-520
+    )  # D-419, D-433, D-516, D-520; 2026-12-11 D-549: no anytime_messages, D-550
+    assert not (tmp_path / "plots" / "anytime_messages.pdf").exists()
+    # 2026-12-11 D-548: iterations, messages, simulated time in one row
+    titles = [a.title.text for a in figs["anytime"].select_xaxes()]
+    assert titles == ["iteration", "messages sent (every hop)", "simulated time [s]"]
+    # D-550: one point per lossless run with a gap, ● / ▼ by its sign, hollow = a bound broken
+    points = [t for t in figs["feasibility"].data if t.x[0] is not None]
+    assert sum(len(t.x) for t in points) == 3  # central and the lossy run are not drawn
+    assert all(
+        str(sym).split("-")[0] in ("circle", "triangle")
+        for t in points
+        for sym in t.marker.symbol
+    )
     # 2026-12-08 D-439–D-441
     _written(
         tmp_path / "plots", "iterations", "sim_time", "wall_time", "balance", "scaling"
@@ -309,3 +321,34 @@ def test_loss_figure(monkeypatch, tmp_path):
     assert list(gap.error_y.array) == pytest.approx([0, 9.6])  # q3 ∞ → 10
     assert list(t["2 admm"].y) == [1.0, 1.5]  # resend: 300 hops ÷ 200 hops
     assert list(t["2 drop"].y) == [1.0, 2.0]  # the diverged run has no time: left out
+
+
+def test_network_maps(monkeypatch, tmp_path):
+    # 2026-12-11 D-544–D-547, D-551: one panel per batch network, every bus drawn once, SYN-50 schematic
+    figs = {}
+    monkeypatch.setattr(
+        plots, "save", lambda fig, path, **kw: figs.setdefault(path.name, fig)
+    )
+    plots.main(["networks", str(tmp_path)])
+    fig = figs["networks"]
+    assert [a.text for a in fig.layout.annotations] == [
+        "SYN-50 (schematic)",
+        "NI-67",
+        "DE-100",
+    ]
+    # the hover markers: every bus once
+    buses = {t.xaxis: len(t.x) for t in fig.data if t.mode == "markers"}
+    assert buses == {"x": 50, "x2": 67, "x3": 100}
+    # D-551: a pie per bus — one filled trace per band and panel, closed wedges (centre … centre, gap)
+    pies = [t for t in fig.data if t.fill == "toself"]
+    assert {t.name for t in pies} <= set(plots.BANDS) | {"no units"}
+    assert "renewables" in {t.name for t in pies}
+    for t in pies:
+        assert t.x[-1] is None
+        wedge = []
+        for x in t.x:
+            if x is not None:
+                wedge.append(x)
+                continue
+            assert wedge[0] == wedge[-1] and len(wedge) >= 4
+            wedge = []

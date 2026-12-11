@@ -14,14 +14,15 @@ Usage::
                              # + ROOT/plots/overview_<algorithm>, winners_convergence,
                              #   winners_worst_day, winners_best_day
     esb-plot runs [ROOT]     # esb-run folders under ROOT (default outputs) → ROOT/plots/
+    esb-plot networks [ROOT] # the batch networks as maps → ROOT/plots/networks (plan C12, D-544)
 
 ``runs`` also draws the paper figures of plan C4 (D-419–D-425): ``accuracy`` and ``messages``
 (heatmaps algorithm × network/topology); of plan C5 (D-426–D-433): ``loss`` (gap under drop, time
 under resend vs. loss rate); the heatmaps ``iterations``, ``sim_time``, ``wall_time`` and ``balance``
 and the ``scaling`` figure (messages per iteration vs. bus agents) (D-439–D-441);
 ``winners_day_<season>_[no]storage`` (every algorithm's tuned run per season, D-461); ``anytime``
-(median |gap| vs. iterations and simulated time, plan C10, D-516) and ``anytime_messages`` (the same
-vs. messages, D-520); ``dispatch_<network>_<day>_<[no]storage>`` (one day's schedule per algorithm, complete
+(median |gap| vs. iterations, messages and simulated time, plan C10, D-516, D-520; one row, plan C12,
+D-548); ``feasibility`` (|gap| vs. power-balance error per run, plan C12, D-550); ``dispatch_<network>_<day>_<[no]storage>`` (one day's schedule per algorithm, complete
 topology, plan C11, D-530–D-533). Every other run figure is lossless
 only (D-410). The run figures compare gaps to the optimum and between algorithms; the 0.1 % rule
 (``EPS``) is the tuning target and appears only in the sweep figures (2026-12-09 D-514).
@@ -35,16 +36,18 @@ import json
 import textwrap
 from pathlib import Path
 
+import networkx as nx
 import numpy as np
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
-from mango_energy_environments import load_network
+import pypsa
+from mango_energy_environments import LOAD, load_network
 from plotly.subplots import make_subplots
 
 from . import datasets
 from .algorithms import ALGORITHMS
-from .compare import FAILED, WINDOW, compare, load_runs
+from .compare import FAILED, LIMIT_TOL, WINDOW, compare, load_runs
 from .datasets import BATCH_NETWORKS, SHORT_NAMES
 from .problem.rules import predispatched
 from .tune import EPS, read_trace
@@ -572,6 +575,7 @@ def plot_runs(root: Path) -> None:
     heatmap(
         gap, gap.map(_pct), root / "plots" / "accuracy", "median |gap| [%]", floor=1e-4
     )
+    feasibility(rows, root / "plots" / "feasibility")  # 2026-12-11 D-550
     # 2026-12-08 D-439: every effort metric as the messages heatmap (D-423), whole run (D-516)
     for col, title in (
         ("messages", "messages"), ("iterations", "iterations"),
@@ -585,13 +589,8 @@ def plot_runs(root: Path) -> None:
         imbalance, imbalance.map(_pct), root / "plots" / "balance",
         "median imbalance [% of demand]", floor=1e-4,
     )  # fmt: skip
-    anytime(rows, root / "plots" / "anytime")  # 2026-12-09 D-516
-    # 2026-12-09 D-520: the paper's message-count figure, gap vs. messages
-    anytime(
-        rows,
-        root / "plots" / "anytime_messages",
-        {"messages": "messages sent (every hop counted)"},
-    )
+    # 2026-12-09 D-516, D-520; 2026-12-11 D-548, D-549: iterations, messages and simulated time in one
+    anytime(rows, root / "plots" / "anytime")
     for (network, start, storage), case in rows.groupby(
         ["network", "start", "storage"]
     ):
@@ -717,8 +716,8 @@ def heatmap(
 
 def anytime(rows: pd.DataFrame, path: Path, axes: dict | None = None) -> None:
     """2026-12-09 D-516, D-519: median |gap| of the runs at every budget — one panel per trace
-    column of *axes* (default iterations, simulated time; D-520: messages), topologies pooled (as
-    D-391). A stopped run keeps its last value; before its first trace row (no schedule yet) or
+    column of *axes* (default iterations, messages (D-520), simulated time; one row, D-548),
+    topologies pooled (as D-391). A stopped run keeps its last value; before its first trace row (no schedule yet) or
     after a failed stop it counts as ∞ (as D-429), and an ∞ median is not drawn. The HTML hover
     adds the quartiles."""
     # D-520: the trace has no message count — messages_sent pro-rated over the iterations
@@ -729,8 +728,14 @@ def anytime(rows: pd.DataFrame, path: Path, axes: dict | None = None) -> None:
     ]  # fmt: skip
     if not runs:
         return
-    axes = axes or {"iteration": "iteration", "sim_time_s": "simulated time [s]"}
-    fig = make_subplots(rows=len(axes), cols=1, vertical_spacing=0.22)
+    axes = axes or {
+        "iteration": "iteration", "messages": "messages sent (every hop)",
+        "sim_time_s": "simulated time [s]",
+    }  # fmt: skip
+    # 2026-12-11 D-548: one row, one shared y axis
+    fig = make_subplots(
+        rows=1, cols=len(axes), shared_yaxes=True, horizontal_spacing=0.03
+    )
     top = 1e-4
     for i, col in enumerate(axes, 1):
         lo = min(t[col][t[col] > 0].min() for _, t in runs)
@@ -753,25 +758,183 @@ def anytime(rows: pd.DataFrame, path: Path, axes: dict | None = None) -> None:
                 hovertemplate=f"{alg}: %{{customdata[1]:.3g}} % (quartiles %{{customdata[0]:.3g}}"
                 "–%{customdata[2]:.3g})<extra></extra>",
                 mode="lines", line=dict(color=color(alg), dash=DASHES.get(alg), width=2),
-                name=label(alg), legendgroup=alg, showlegend=i == 1, row=i, col=1,
+                name=label(alg), legendgroup=alg, showlegend=i == 1, row=1, col=i,
             )  # fmt: skip
         # 2026-12-10 D-523: the x title under its panel; D-525: every decade
         k = np.arange(np.floor(np.log10(lo)), np.ceil(np.log10(grid[-1])) + 1)
         fig.update_xaxes(
             type="log", title_text=axes[col], tickvals=10.0**k, ticktext=[_pow10(e) for e in k],
-            row=i, col=1,
+            row=1, col=i,
         )  # fmt: skip
     ticks = 10.0 ** np.arange(-4, np.ceil(np.log10(top)) + 1)
     fig.update_yaxes(
-        type="log", title_text="median |gap| [%]", range=[-4.3, np.log10(ticks[-1])],
+        type="log", range=[-4.3, np.log10(ticks[-1])],
         tickvals=ticks, ticktext=["≤ " + _pow10(-4), *[_pow10(k) for k in np.log10(ticks[1:])]],
     )  # fmt: skip
+    fig.update_yaxes(title_text="median |gap| [%]", col=1)
     fig.update_layout(
         font_size=11, margin=dict(l=10, r=10, t=20, b=10),
-        legend=dict(orientation="h", y=-0.32 / len(axes), yanchor="top", x=0),
+        legend=dict(orientation="h", y=-0.3, yanchor="top", x=0),
     )  # fmt: skip
-    # 2026-12-10 D-523: +40 px for the x titles under the panels
-    save(fig, path, width=340, height=220 + 100 * len(axes))  # two panels: 420 px
+    # 2026-12-11 D-548: full text width (as D-494)
+    save(fig, path, width=680, height=280)
+
+
+def _floor_log(top: float) -> dict:
+    """A log axis from the 10⁻⁴ floor (D-517) to the decade above *top*, every decade a tick."""
+    ticks = 10.0 ** np.arange(-4, max(np.ceil(np.log10(top)), -3) + 1)
+    return dict(
+        type="log", range=[-4.3, np.log10(ticks[-1])], tickvals=ticks,
+        ticktext=["≤ " + _pow10(-4), *[_pow10(k) for k in np.log10(ticks[1:])]],
+    )  # fmt: skip
+
+
+def feasibility(rows: pd.DataFrame, path: Path) -> None:
+    """2026-12-11 D-550: one point per run with a gap — |gap| vs. power-balance error, both clipped
+    at 10⁻⁴; ● gap ≥ 0, ▼ gap < 0 (unserved demand makes a schedule cheaper), hollow = a unit or
+    storage bound broken by more than ``LIMIT_TOL``; topologies pooled."""
+    rows = rows.dropna(subset=["gap_pct", "imbalance_pct"])
+    if rows.empty:
+        return
+    x, y = np.fmax(rows.gap_pct.abs(), 1e-4), np.fmax(rows.imbalance_pct, 1e-4)
+    broken = np.fmax(rows.limit_violation_mw, rows.soc_violation_mwh) > LIMIT_TOL
+    symbol = [
+        ("triangle-down" if g < 0 else "circle") + ("-open" if b else "")
+        for g, b in zip(rows.gap_pct, broken, strict=True)
+    ]
+    rows = rows.assign(x=x, y=y, symbol=symbol)
+    fig = go.Figure()
+    for alg in _ordered(rows.algorithm.unique()):
+        r = rows[rows.algorithm == alg]
+        fig.add_scatter(
+            x=r.x, y=r.y, mode="markers", name=label(alg), customdata=r[["gap_pct", "imbalance_pct", "run"]],
+            marker=dict(color=color(alg), symbol=r.symbol, size=6, line=dict(width=1, color=color(alg))),
+            hovertemplate=f"{label(alg)}: gap %{{customdata[0]:.3g}} %, balance %{{customdata[1]:.3g}} %"
+            "<br>%{customdata[2]}<extra></extra>", legendgroup=alg, showlegend=False,
+        )  # fmt: skip
+        # the legend key a filled circle: plotly would show the trace's first symbol
+        fig.add_scatter(
+            x=[None], y=[None], mode="markers", name=label(alg), legendgroup=alg,
+            marker=dict(color=color(alg), symbol="circle", size=6),
+        )  # fmt: skip
+    for name, sym in (
+        ("gap ≥ 0", "circle"),
+        ("gap < 0", "triangle-down"),
+        ("bound broken", "circle-open"),
+    ):
+        fig.add_scatter(
+            x=[None], y=[None], mode="markers", name=name, marker=dict(color="#888888", symbol=sym, size=6)
+        )  # fmt: skip
+    fig.update_xaxes(title_text="|gap| [%]", **_floor_log(x.max()))
+    fig.update_yaxes(
+        title_text="power-balance error [% of demand]", **_floor_log(y.max())
+    )
+    fig.update_layout(
+        font_size=11, margin=dict(l=10, r=10, t=20, b=10),
+        legend=dict(orientation="h", y=-0.2, yanchor="top", x=0),
+    )  # fmt: skip
+    save(fig, path, width=340, height=440)  # one column
+
+
+def networks(root: Path) -> None:
+    """2026-12-11 D-544–D-547: the batch networks side by side — buses at the x, y of their PyPSA source
+    (SYN-50 has none: a seeded spring layout, D-545), lines = the grid topology; a pie per bus, its area ∝
+    the bus's peak demand within its network (D-546), its slices = the shares of the bus's capacity by band
+    (D-532 colours, D-551)."""
+    fig = make_subplots(rows=1, cols=len(BATCH_NETWORKS), horizontal_spacing=0.02)
+    shown, titles = set(), []
+    for i, name in enumerate(BATCH_NETWORKS, 1):
+        net = load_network(datasets.prepared_path(name))
+        comps = net.components
+        buses = sorted(
+            {c.bus for c in comps.values()} | {b for line in net.lines for b in line}
+        )
+        xy = pypsa.Network(datasets.NETWORKS[name]).buses.loc[buses, ["x", "y"]]
+        schematic = not xy.abs().to_numpy().any()
+        if schematic:  # D-545
+            g = nx.Graph(net.lines)
+            g.add_nodes_from(buses)
+            xy = pd.DataFrame(nx.spring_layout(g, seed=0), index=["x", "y"]).T.loc[
+                buses
+            ]
+        titles.append(SHORT_NAMES[name] + (" (schematic)" if schematic else ""))
+        demand = pd.Series(0.0, index=buses)
+        loads = pd.DataFrame({c.bus: c.p_max for c in comps.values() if c.kind == LOAD})
+        demand.update(loads.T.groupby(level=0).sum().T.max())
+        band = _bands(name)
+        cap = pd.DataFrame(
+            [(c.bus, band[cid], c.p_max.max()) for cid, c in comps.items() if c.kind != LOAD],
+            columns=["bus", "band", "mw"],
+        ).groupby(["bus", "band"]).mw.sum()  # fmt: skip
+        # 2026-12-11 D-551: the shares of each bus's capacity by band, a bus without units one grey pie
+        share = cap.unstack(fill_value=0.0).reindex(buses, fill_value=0.0)
+        share = share.div(share.sum(axis=1), axis=0).fillna(0.0)
+        share["no units"] = (share.sum(axis=1) == 0).astype(float)
+        share = share[
+            [b for b in BANDS if b in share] + sorted(set(share) - set(BANDS))
+        ]
+        lx, ly = [], []
+        for a, b in net.lines:
+            lx += [xy.x[a], xy.x[b], None]
+            ly += [xy.y[a], xy.y[b], None]
+        rc = dict(row=1, col=i)
+        fig.add_scatter(
+            x=lx, y=ly, mode="lines", line=dict(color="#bbbbbb", width=0.7), hoverinfo="skip",
+            showlegend=False, **rc,
+        )  # fmt: skip
+        # equal distances: 1° of latitude spans 1 / cos(latitude) times a degree of longitude
+        ratio = 1.0 if schematic else 1 / np.cos(np.radians(xy.y.mean()))
+        # D-551: plotly has no pie markers — each slice a filled wedge in data units, y shrunk by the
+        # ratio so the pie stays round; radius from the panel's span, area ∝ demand (D-546)
+        span = max(np.ptp(xy.x), np.ptp(xy.y) * ratio)
+        radius = span * (0.01 + 0.03 * np.sqrt(demand / demand.max()))
+        wedges = {b: ([], []) for b in share}
+        for bus, row in share.iterrows():
+            x0, y0, r, a = xy.x[bus], xy.y[bus], radius[bus], 0.0
+            for b, f in row[row > 0].items():
+                t = np.pi / 2 - 2 * np.pi * np.linspace(
+                    a, a + f, int(f * 32) + 2
+                )  # clockwise from 12
+                wedges[b][0].extend([x0, *(x0 + r * np.cos(t)), x0, None])
+                wedges[b][1].extend([y0, *(y0 + r / ratio * np.sin(t)), y0, None])
+                a += f
+        for b, (wx, wy) in wedges.items():
+            if wx:
+                fig.add_scatter(
+                    x=wx, y=wy, mode="lines", fill="toself", fillcolor=BANDS.get(b, ("#dddddd",))[0],
+                    line=dict(width=0.3, color="white"), name=b, legendgroup=b, showlegend=b not in shown,
+                    legendrank=list(BANDS).index(b) if b in BANDS else len(BANDS),  # dispatch order
+                    hoverinfo="skip", **rc,
+                )  # fmt: skip
+                shown.add(b)
+        text = [
+            f"{bus}: peak demand {demand[bus]:.0f} MW<br>"
+            + "<br>".join(f"{b} {f:.0%}" for b, f in share.loc[bus].items() if f > 0)
+            for bus in buses
+        ]
+        fig.add_scatter(
+            x=xy.x, y=xy.y, mode="markers", marker=dict(size=8, opacity=0), text=text,
+            hovertemplate="%{text}<extra></extra>", showlegend=False, **rc,
+        )  # fmt: skip
+        fig.update_xaxes(visible=False, **rc)
+        fig.update_yaxes(
+            visible=False,
+            scaleanchor="x" if i == 1 else f"x{i}",
+            scaleratio=ratio,
+            **rc,
+        )
+    for i, t in enumerate(titles, 1):
+        fig.add_annotation(
+            text=t, xref=f"x{i if i > 1 else ''} domain", yref="paper", x=0.5, y=1.0, yanchor="bottom",
+            showarrow=False, font_size=11,
+        )  # fmt: skip
+    fig.update_layout(
+        font_size=11, margin=dict(l=10, r=10, t=25, b=10),
+        legend=dict(orientation="h", y=0, yanchor="top", x=0.5, xanchor="center"),
+    )  # fmt: skip
+    save(
+        fig, root / "plots" / "networks", width=680, height=300
+    )  # D-547: full text width
 
 
 #: 2026-12-10 D-532: the dispatch figure's bands, bottom to top, and the carriers in each; renewables =
@@ -982,8 +1145,14 @@ def main(argv: list[str] | None = None) -> None:
     sub.add_parser("runs", help="esb-run folders").add_argument(
         "root", nargs="?", default="outputs"
     )
+    # 2026-12-11 D-544
+    sub.add_parser("networks", help="maps of the batch networks").add_argument(
+        "root", nargs="?", default="outputs"
+    )
     args = parser.parse_args(argv)
-    (plot_sweeps if args.what == "sweeps" else plot_runs)(Path(args.root))
+    {"sweeps": plot_sweeps, "runs": plot_runs, "networks": networks}[args.what](
+        Path(args.root)
+    )
 
 
 if __name__ == "__main__":
