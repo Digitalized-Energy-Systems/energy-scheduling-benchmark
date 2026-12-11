@@ -48,9 +48,13 @@ SWEEP_RUN = {}
 VARIANT = None
 #: 2026-12-11 D-561: Clarabel settings of the bus QP. Its equilibration scales the cost by ‖q‖∞ = M
 #: (ρ's price) and left the QP so ill-conditioned that rounding decided between Solved and the
-#: 200-it. limit; large allocations got false PrimalInfeasible — ρ ≥ 0 makes the QP always
-#: feasible, so infeasibility detection is off (a real infeasibility would still end at the limit).
-CLARABEL = {"equilibrate_enable": False, "tol_infeas_abs": 0.0, "tol_infeas_rel": 0.0}
+#: 200-it. limit; large allocations got false PrimalInfeasible (ρ ≥ 0 makes the QP always
+#: feasible) — infeasibility tolerances 1e-12 instead of 1e-8 (toy: holds up to |y| ~ 2e5 MW).
+CLARABEL = {
+    "equilibrate_enable": False,
+    "tol_infeas_abs": 1e-12,
+    "tol_infeas_rel": 1e-12,
+}
 
 
 def _dispatchable(network: Network) -> list:
