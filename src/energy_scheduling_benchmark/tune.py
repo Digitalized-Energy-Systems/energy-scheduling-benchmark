@@ -18,7 +18,10 @@ if no candidate runs through every window.
 
 Exact pruning (T3): once a variant has a solved candidate, another one stops after a window that
 is unsolved or needs more iterations than that one — it cannot win. Ties go to the earlier
-candidate, so the result does not depend on ``--jobs`` (T7). Runs go to ``--jobs`` processes (T2).
+candidate, so the result does not depend on ``--jobs`` (T7). Runs go to ``--jobs`` processes (T2);
+once every candidate has started, idle ones run a candidate's later windows ahead (D-565: with
+``--jobs`` ≥ candidates × windows all at once) — a result of a candidate pruned meanwhile is only
+recorded.
 
 Pilot (level 2, design ``docs/design.md`` §3.2, D-261; Choi et al. 2019 §4: "an initial set
 of experiments over a relatively large search space" picks the final one): an algorithm with
@@ -360,8 +363,11 @@ def sweep(args: argparse.Namespace) -> dict | None:
                 _meta, argv + values + sets + ["--out", f"{store}/{i}_{days[w]}"]
             )
             pending[future] = (i, w)
+            ahead[i] = w + 1
 
         pending: dict = {}
+        ahead: dict[int, int] = {}  # candidate -> its next window not yet submitted
+        dropped: set[int] = set()  # failed or pruned candidates
         results: dict[int, list[tuple]] = {i: [] for i in range(len(candidates))}
         gaps: dict[int, dict[str, float]] = {i: {} for i in range(len(candidates))}
         complete: dict = {}  # variant -> {candidate: (iterations|None, |gap|, imbalance), worst}
@@ -371,9 +377,21 @@ def sweep(args: argparse.Namespace) -> dict | None:
 
         def refill() -> None:
             # depth first: at most --jobs runs in flight, a candidate's next window goes before a
-            # new candidate, so a best is known early and pruning bites
-            while len(pending) < args.jobs and (i := next(fresh, None)) is not None:
-                submit(i, 0)
+            # new candidate, so a best is known early and pruning bites; 2026-12-11 D-565: once
+            # every candidate has started, idle processes run the earliest one's next window ahead
+            while len(pending) < args.jobs:
+                if (i := next(fresh, None)) is None:
+                    i = min(
+                        (
+                            j
+                            for j, w in ahead.items()
+                            if w < len(windows) and j not in dropped
+                        ),
+                        default=None,
+                    )
+                    if i is None:
+                        return
+                submit(i, ahead.get(i, 0))
 
         refill()
         while pending:
@@ -418,8 +436,11 @@ def sweep(args: argparse.Namespace) -> dict | None:
                     s,
                     flush=True,
                 )
+                if i in dropped:  # D-565: a window run ahead is recorded, not used
+                    continue
                 if s is None:
                     failed += 1
+                    dropped.add(i)
                     continue
                 results[i].append((its, g, off))
                 variant = candidates[i].get(alg.VARIANT)
@@ -436,8 +457,9 @@ def sweep(args: argparse.Namespace) -> dict | None:
                     )
                 elif solved and (its is None or its > min(solved)):
                     pruned += 1  # cannot beat the variant's solved best (D-194)
-                else:
-                    submit(i, w + 1)
+                    dropped.add(i)
+                elif ahead[i] < len(windows):
+                    submit(i, ahead[i])
             refill()
     print(f"{failed} candidates failed a window, {pruned} pruned", flush=True)
     pd.DataFrame(

@@ -93,6 +93,25 @@ def test_sweep_prunes_without_changing_the_winner(monkeypatch, capsys, tmp_path)
         ["ok", "skipped", "skipped"],
         ["ok", "skipped", "skipped"],
     ]
+    # 2026-12-11 D-565: with a process per run every window runs at once — same winner, all recorded
+    live, peak = set(), [0]
+
+    class Counting(tune.ProcessPoolExecutor):
+        def submit(self, *a, **kw):
+            future = super().submit(*a, **kw)
+            live.add(future)
+            peak[0] = max(peak[0], len(live))
+            future.add_done_callback(live.discard)
+            return future
+
+    monkeypatch.setattr(tune, "ProcessPoolExecutor", Counting)
+    wide = tune.sweep(_args(start=starts, max_iter=300, jobs=9, out=tmp_path / "wide"))
+    assert peak[0] == 9  # depth first alone: one window per candidate, 3
+    assert {k: wide[k] for k in ("kappa", "gamma", "solved")} == {
+        k: best[k] for k in ("kappa", "gamma", "solved")
+    }
+    wide_table = pd.read_csv(tmp_path / "wide" / "consensus/toy/ring_storage/sweep.csv")
+    assert (wide_table.status == "ok").all()
     for folder in table["folder"].dropna():
         assert (store / folder / "meta.json").exists()
         trace = pd.read_csv(store / folder / "trace.csv")
