@@ -46,6 +46,11 @@ SWEEP_G = tuple(np.geomspace(0.01, 100, 32))
 SWEEP_RUN = {}
 #: one variant (esb-tune: candidates[i].get(None))
 VARIANT = None
+#: 2026-12-11 D-561: Clarabel settings of the bus QP. Its equilibration scales the cost by ‖q‖∞ = M
+#: (ρ's price) and left the QP so ill-conditioned that rounding decided between Solved and the
+#: 200-it. limit; large allocations got false PrimalInfeasible — ρ ≥ 0 makes the QP always
+#: feasible, so infeasibility detection is off (a real infeasibility would still end at the limit).
+CLARABEL = {"equilibrate_enable": False, "tol_infeas_abs": 0.0, "tol_infeas_rel": 0.0}
 
 
 def _dispatchable(network: Network) -> list:
@@ -116,6 +121,7 @@ class BusActor(DPDTVActor):
             # 2026-12-07 D-412: Clarabel's AlmostSolved (its 200-iteration limit, residuals ~1e-14 /
             # 1e-9 on synthetic_50 bus23) is a solution; rejecting it ended 12 runs as "diverged"
             almost=True,
+            settings=CLARABEL,
         )
         self._cols = [
             (cid, [(self._qp.col[v.id], sign) for v, sign in vs])
