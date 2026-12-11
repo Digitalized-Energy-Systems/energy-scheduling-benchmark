@@ -340,7 +340,7 @@ but not in the curve, so a curve can end below its bar.
   top edge; bottom simulated time under resend ÷ the same instance's lossless run in hop delays, drop's median as one
   grey line) and `plots/loss_convergence` (plan C13, D-558: median |gap| vs. simulated time in hop delays, rows drop /
   resend, columns loss 0 / 1 / 5 / 20 %, 0 % = the lossless runs; networks, days, storage and seeds pooled, as
-  `plots/anytime`; ADMM's drop runs at 5 / 20 % lose trace rows — a row needs every bus). The other metrics (D-439–D-441), in the heatmap
+  `plots/anytime`; an ADMM bus that missed a round repeats its last answer in the trace, D-560). The other metrics (D-439–D-441), in the heatmap
   layout: `plots/iterations`, `plots/sim_time` and `plots/wall_time` (median of the whole run as `plots/messages`),
   `plots/balance` (colour and text = median `imbalance_pct`, clipped at 1e-4 %, D-517); and `plots/scaling` (median messages per iteration of the whole run vs.
   the network's bus agents, log–log, one panel per topology, one line per algorithm; agents counted from

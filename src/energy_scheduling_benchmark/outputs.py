@@ -47,7 +47,8 @@ class IterationTrace:
     Iteration k = the state after k updates (k = 0: the start). Every reporting actor (diffusion:
     the active buses; the uninformed ones once via :meth:`add_fixed`) adds its mismatch, its
     current cost and its copy of the shared *vector* the algorithm iterates on (consensus: λ);
-    a row is kept only once all *n* reporting actors reached it. On sparse topologies the stop
+    a row is kept only once all *n* reporting actors reached it (exchange ADMM under drop: a bus
+    repeats its last answer for a round it missed, as the coordinator does; D-560). On sparse topologies the stop
     reaches the actors at different times, so they end 1–3 iterations apart and the final schedule
     can lie a little past the last row (toy grid: 2e-6 relative cost; 2026-11-13).
     ``sim_time_s`` = simulated time at which the last reporting actor got there (communication
@@ -66,8 +67,9 @@ class IterationTrace:
         self.fixed_cost += cost
 
     def add(
-        self, k: int, mismatch: np.ndarray, cost: float, vector: np.ndarray
+        self, k: int, mismatch: np.ndarray, cost: float, vector: np.ndarray, t=None
     ) -> None:
+        """*t*: the actor's time for this row if not now (2026-12-11 D-560: a repeated answer)."""
         row = self.rows.setdefault(
             k,
             [0, self.fixed_mismatch, 0.0, np.inf, -np.inf, self.fixed_cost, -np.inf],
@@ -78,7 +80,7 @@ class IterationTrace:
         row[3] = np.minimum(row[3], vector)
         row[4] = np.maximum(row[4], vector)
         row[5] += cost
-        row[6] = max(row[6], self.now())
+        row[6] = max(row[6], self.now() if t is None else t)
 
     def frame(self) -> pd.DataFrame:
         """iteration, sim_time_s, imbalance_mwh (Σ_h |Σ_j mismatch|) = shortfall_mwh + surplus_mwh
