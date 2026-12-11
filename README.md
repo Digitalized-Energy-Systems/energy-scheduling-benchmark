@@ -141,6 +141,7 @@ esb-tune --network toy --topology ring --jobs 4   # sweep → [consensus.toy.rin
 esb-compare                      # all runs under outputs/ vs. their central run → outputs/compare.csv
 esb-plot runs                    # figures of the runs under outputs/ → outputs/plots/ (HTML + PDF)
 esb-plot sweeps hpc-results/sweeps   # figures of every sweep record → <sweep>/plots/ + overview
+esb-plot networks hpc-results/runs   # maps of the three batch networks → <root>/plots/networks (plan C12)
 esb-run --help   # --algorithm, --loss-rate (fraction per hop, algorithm messages only), --resend, --grid-exchange, --no-storage, --set, --out, --trace, ...
 ```
 
@@ -312,6 +313,10 @@ but not in the curve, so a curve can end below its bar.
   `ROOT/plots/winners_worst_day` and `winners_best_day` (the same, one curve per sweep: its worst / best tuning
   day — the days ranked solved before unsolved, then by `solved_at` or |gap|; D-442, D-443, D-460). The winners
   figures draw a dash per algorithm; their PDF has no title and full text width (680 px, D-494).
+- `esb-plot networks [ROOT]` (default `outputs`; plan C12, D-544–D-547): `plots/networks`, the three batch
+  networks side by side at full text width — buses at the x, y of their PyPSA source (SYN-50 has none: a seeded
+  spring layout, titled "schematic"), grey lines = the grid topology, marker area ∝ the bus's peak demand within its
+  network, colour = its band (as `plots/dispatch_*`) with the largest capacity.
 - `esb-plot runs [ROOT]` (default `outputs`; lossless runs, except `plots/loss`; no pass/fail and no 0.1 % line —
   the run figures compare gaps to the optimum and between algorithms, D-514): `plots/gap`, `plots/effort`
   (iterations and messages of the whole run, D-516) per network × day and topology, and
@@ -319,10 +324,12 @@ but not in the curve, so a curve can end below its bar.
   sweeps', D-497); for the paper (plan C4, one
   column, D-419–D-425) `plots/accuracy` (heatmap algorithm × network/topology: colour = median |gap|, log, clipped
   at 1e-4 %; text = the median |gap| in %, D-517), `plots/messages` (same layout: median messages of the whole run,
-  D-516) and `plots/anytime` (plan C10, D-516, D-519: median |gap| of the runs at every budget of iterations (top)
-  and simulated time (bottom), topologies pooled; a stopped run keeps its last value, a run before its first trace
-  row or after a failed stop = ∞, not drawn; quartiles in the HTML hover) and `plots/anytime_messages` (the same vs.
-  messages, `messages_sent` pro-rated over the iterations since the trace has no message count, D-520); for plan C5
+  D-516), `plots/anytime` (plan C10, D-516, D-519; one row at full text width, plan C12, D-548: median |gap| of the
+  runs at every budget of iterations, messages and simulated time, topologies pooled; messages = `messages_sent`
+  pro-rated over the iterations since the trace has no message count, D-520; a stopped run keeps its last value, a run
+  before its first trace row or after a failed stop = ∞, not drawn; quartiles in the HTML hover) and
+  `plots/feasibility` (plan C12, D-550: one point per lossless run, |gap| vs. power-balance error, log, clipped at
+  1e-4; colour = algorithm, ● gap ≥ 0, ▼ gap < 0, hollow = a unit or storage bound broken by more than 1e-3); for plan C5
   (D-426–D-434) `plots/loss` (complete topology, networks pooled, median + interquartile whiskers vs. loss rate 0 / 1 /
   5 / 20 %: top |gap| under drop, a failed run = ∞ at the top edge; bottom simulated time under resend ÷ the same
   instance's lossless run in hop delays, drop as one grey line). The other metrics (D-439–D-441), in the heatmap
