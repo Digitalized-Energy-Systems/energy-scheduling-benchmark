@@ -77,6 +77,7 @@ def test_solved_rule(tmp_path):
     assert rows.loc["traced"].solved and rows.loc["traced"].solved_at == 2
     assert not rows.loc["off_at_end"].solved
     assert not rows.loc["failed"].solved
+    assert pd.isna(rows.loc["failed"].gap_pct)  # 2026-12-11 D-564: no cost
     assert not rows.loc["off_limits"].solved  # 2026-12-01 D-325: outside a unit limit
     # 2026-12-07 D-421: only the limit keeps it unsolved; a wrong cost is no limit-only miss
     assert rows.limit_only.to_dict() == {

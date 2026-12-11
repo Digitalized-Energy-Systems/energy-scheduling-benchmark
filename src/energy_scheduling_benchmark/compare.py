@@ -111,6 +111,8 @@ def compare(runs: pd.DataFrame) -> tuple[pd.DataFrame, list[str]]:
     for run in rows[rows._merge == "left_only"].run:
         missing.append(f"no central run for {run} (skipped)")
     rows = rows[rows._merge == "both"].drop(columns="_merge")
+    # 2026-12-11 D-564: a failed run has no cost (a diverged one kept its renewables: 0, −100 %)
+    rows["total_cost"] = rows.total_cost.mask(rows.stop_reason.isin(FAILED))
     rows.insert(
         rows.columns.get_loc("total_cost") + 1,
         "gap_pct",
