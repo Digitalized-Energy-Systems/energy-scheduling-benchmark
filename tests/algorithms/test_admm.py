@@ -133,6 +133,11 @@ def test_lossy_admm_finishes_and_repeats(tmp_path):
     assert a["stop_reason"] in ("converged", "max_iter")  # not "stalled"
     assert a["messages"]["lost"] > 0 and a["messages"]["missing_replies"] > 0
     assert a["total_cost"] == b["total_cost"] and a["messages"] == b["messages"]
+    # 2026-12-11 D-560: a bus repeats its last answer for a round it missed — no row is lost
+    trace = pd.read_csv(next((tmp_path / "a").glob("toy/admm/*/trace.csv")))
+    assert (np.diff(trace.iteration) == 1).all()
+    assert trace.iteration.iloc[-1] >= a["iterations"] - 3
+    assert np.diff(trace.sim_time_s).min() >= 0
 
 
 def test_lossy_admm_on_a_one_bus_network(tmp_path):

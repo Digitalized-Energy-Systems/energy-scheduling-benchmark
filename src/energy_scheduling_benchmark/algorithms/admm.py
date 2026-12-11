@@ -105,6 +105,7 @@ class BusParticipant(DistributedAlgorithm):
         self._prox = sp.diags(diag).tocsc()
         self._rho, self._steps = None, steps
         self.p: dict | None = None
+        self._last = None  # (k, x, cost, λ, time) of the last answer, 2026-12-11 D-560
 
     def _solve(self, v: np.ndarray, rho: float) -> np.ndarray:
         q = self._qp.q0.copy()
@@ -135,8 +136,16 @@ class BusParticipant(DistributedAlgorithm):
                 unit_cost(self.units[cid], p) for cid, p in self.p.items()
             )
             # the bus's marginal cost ∂f/∂x = ρ(w − x), w = −v: λ at the fixed point
+            lam, k = -rho * (v + x), message_data.k
+            # 2026-12-11 D-560: under drop the coordinator keeps a bus's last x for a round whose
+            # message the bus missed (DRO admm core); the trace repeats that answer, at its time
+            if self._last is not None:
+                k0, *answer, t0 = self._last
+                for j in range(k0 + 1, k):
+                    self.trace.add(j, *answer, t=t0)
             # 2026-12-02 D-352: row k = the answer of round k (after k updates), as consensus
-            self.trace.add(message_data.k, x, cost, -rho * (v + x))
+            self.trace.add(k, x, cost, lam)
+            self._last = (k, x, cost, lam, self.trace.now())
         carrier.reply_to_other(ADMMAnswer(x=x), meta)
 
 
