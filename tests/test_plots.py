@@ -331,11 +331,10 @@ def test_network_maps(monkeypatch, tmp_path):
     )
     plots.main(["networks", str(tmp_path)])
     fig = figs["networks"]
-    assert [a.text for a in fig.layout.annotations] == [
-        "SYN-50 (schematic)",
-        "NI-67",
-        "DE-100",
-    ]
+    titles = [a.text for a in fig.layout.annotations]
+    assert titles[:3] == ["SYN-50 (schematic)", "NI-67", "DE-100"]
+    # D-553: the legend = one line of text after the titles, every band of the pies in it
+    assert len(titles) == 4 and not fig.layout.showlegend
     # the hover markers: every bus once
     buses = {t.xaxis: len(t.x) for t in fig.data if t.mode == "markers"}
     assert buses == {"x": 50, "x2": 67, "x3": 100}
@@ -343,6 +342,7 @@ def test_network_maps(monkeypatch, tmp_path):
     pies = [t for t in fig.data if t.fill == "toself"]
     assert {t.name for t in pies} <= set(plots.BANDS) | {"no units"}
     assert "renewables" in {t.name for t in pies}
+    assert all(f"</span> {t.name}" in titles[3] for t in pies)
     for t in pies:
         assert t.x[-1] is None
         wedge = []
