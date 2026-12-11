@@ -292,7 +292,7 @@ D-397, DPD-TV kept, D-396) on synthetic_50,
 lower_saxony_2025 and pypsa_eur_germany_100 (D-169; `NETWORKS=` for the others), then
 `esb-compare` and `esb-plot runs` (D-164). `LOSS_RATES="0.01 0.05 0.2"` runs the lossy grid instead (default
 0 = lossless): complete only, central skipped, each rate dropped with seeds 0 1 2 and resent (`--resend`)
-with seed 0 (D-407, D-408; `SCENARIOS=drop` or `resend` narrows); `esb-plot runs` draws the lossy runs in
+with seed 0 (D-407, D-408; `SCENARIOS=drop` or `resend` narrows, `RESEND_SEEDS="1 2"` adds resend seeds, D-543); `esb-plot runs` draws the lossy runs in
 `plots/loss` only, every other run figure from the lossless runs (D-410, D-433).
 
 `esb-plot` (plan B4, D-157–D-163; extra `[plot]`) draws every figure twice, interactive HTML and a
