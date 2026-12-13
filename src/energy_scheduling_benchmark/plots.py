@@ -889,11 +889,11 @@ def _box_layout(fig, path: Path, height: int) -> None:
 
 
 def tuning(sweeps: list, path: Path) -> None:
-    """2026-12-11 D-555, D-557: |gap| of every candidate × tuning day that ran (a pruned day never did)
-    of the batch-network sweeps (D-436), one box per algorithm per network, topologies pooled, every run
-    a point; failed = ∞ (D-429); the tuning target dotted (D-514)."""
+    """2026-12-11 D-555, D-557: |gap| of the chosen set on its tuning days (2026-12-13 D-568: only the
+    chosen set, no longer every candidate) of the batch-network sweeps (D-436), one box per algorithm per
+    network, topologies pooled, every run a point; failed = ∞ (D-429); the tuning target dotted (D-514)."""
     rows = [
-        t[t.status != "skipped"].assign(algorithm=r["args"]["algorithm"], network=r["args"]["network"])
+        t[t.candidate == chosen(r)].assign(algorithm=r["args"]["algorithm"], network=r["args"]["network"])
         for _, r, t, _ in sweeps
         if r["args"]["network"] in BATCH_NETWORKS
     ]  # fmt: skip
