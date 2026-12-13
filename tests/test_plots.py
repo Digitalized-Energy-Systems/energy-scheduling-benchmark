@@ -331,7 +331,7 @@ def test_loss_figure(monkeypatch, tmp_path):
 
 
 def test_tuning_boxes(monkeypatch, tmp_path):
-    # 2026-12-11 D-555, D-557: every candidate × day that ran; failed = ∞, pruned left out
+    # 2026-12-11 D-555, D-557: the days that ran; failed = ∞; 2026-12-13 D-568: the chosen set only
     import pandas as pd
 
     figs = {}
@@ -339,9 +339,13 @@ def test_tuning_boxes(monkeypatch, tmp_path):
         plots, "save", lambda fig, path, **kw: figs.setdefault(path.name, fig)
     )
     table = pd.DataFrame(
-        {"status": ["ok", "ok", "failed", "skipped"], "gap": [0.001, -1e-8, None, None]}
-    )
-    record = {"args": {"algorithm": "admm", "network": "synthetic_50"}}
+        {"candidate": [1, 1, 1, 0, 0], "status": ["ok", "ok", "failed", "ok", "skipped"],
+         "gap": [0.001, -1e-8, None, 0.5, None]}
+    )  # fmt: skip
+    record = {
+        "args": {"algorithm": "admm", "network": "synthetic_50"},
+        "chosen_candidate": 1,
+    }
     toy = {
         "args": {"algorithm": "admm", "network": "toy"}
     }  # D-436: not a batch network
