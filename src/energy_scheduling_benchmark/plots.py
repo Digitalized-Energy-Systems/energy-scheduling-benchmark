@@ -13,7 +13,8 @@ Usage::
 
     esb-plot sweeps [ROOT]   # every sweep.json under ROOT (default outputs/sweeps) → <sweep>/plots/
                              # + ROOT/plots/winners_convergence, winners_worst_day,
-                             #   winners_best_day, tuning (plan C13, D-555)
+                             #   winners_best_day, tuning (plan C13, D-555),
+                             #   tuning_all, tuning_all_violin (plan C14, D-586–D-589)
     esb-plot runs [ROOT]     # esb-run folders under ROOT (default outputs) → ROOT/plots/
     esb-plot networks [ROOT] # the batch networks as maps → ROOT/plots/networks (plan C12, D-544)
 
@@ -480,6 +481,9 @@ def plot_sweeps(root: Path) -> None:
     winners(root, sweeps, day="worst")  # 2026-12-08 D-442
     winners(root, sweeps, day="best")  # 2026-12-08 D-460
     tuning(sweeps, root / "plots" / "tuning")  # 2026-12-11 D-555
+    # 2026-12-14 C14 D-586–D-589: every candidate's runs, as markers and as violins (HTML only)
+    tuning(sweeps, root / "plots" / "tuning_all", every=True)
+    tuning_violin(sweeps, root / "plots" / "tuning_all_violin")
 
 
 # ── runs ──────────────────────────────────────────────────────────────────────────────────────
@@ -824,14 +828,12 @@ TOPOLOGY_SYMBOLS = {
 }  # fmt: skip
 
 
-def tuning(sweeps: list, path: Path) -> None:
-    """|gap| of each batch-network sweep's chosen set on its tuning days (D-555, D-568; failed = ∞, D-429;
-    the tuning target dotted, D-514). 2026-12-14 C14 D-584 (was boxes, D-557): one marker per algorithm ×
-    network × topology at the median of the days, a bar over their range — a box pooled three tuned sets;
-    an algorithm whose days are equal (within 0.2 %) on every topology (exchange ADMM) drawn once; floor 10⁻⁸ % (the
-    sweeps run the full budget with the stop rules off, D-196)."""
+def _tuning_rows(sweeps: list, every: bool) -> tuple[pd.DataFrame | None, list]:
+    """The batch-network sweeps' rows (D-436) — the chosen set's, or *every* candidate's (2026-12-14 C14
+    D-586: every candidate × tuning day that ran, no pilot runs) — without skipped days, with ``gap_abs``
+    = |gap| in % (failed = ∞, D-429) and x = the network's short name."""
     rows = [
-        t[t.candidate == chosen(r)].assign(
+        (t if every else t[t.candidate == chosen(r)]).assign(
             algorithm=r["args"]["algorithm"], network=r["args"]["network"],
             topology=r["args"]["topology"],
         )
@@ -839,12 +841,43 @@ def tuning(sweeps: list, path: Path) -> None:
         if r["args"]["network"] in BATCH_NETWORKS
     ]  # fmt: skip
     if not rows:
-        return
+        return None, []
     df = pd.concat(rows)
+    df = df[df.status != "skipped"].copy()  # a pruned day did not run
     df["gap_abs"] = (df.gap.abs() * 100).where(
         (df.status != "failed") & df.gap.notna(), np.inf
     )
-    df, order = _by_network(df)
+    return _by_network(df)
+
+
+def _tuning_pos(order: list, x: str, i: int, n: int) -> float:
+    """The x position of algorithm *i* of *n* at network *x*."""
+    return order.index(x) + (i - (n - 1) / 2) * 0.15
+
+
+def _tuning_layout(fig, order: list, yaxis: dict, path: Path) -> None:
+    """The tuning figures' axes: networks at 0, 1, 2, the log |gap| axis, the target dotted (D-514)."""
+    fig.add_hline(
+        y=np.log10(EPS * 100), line_dash="dot", line_color="#555", line_width=1
+    )
+    fig.update_yaxes(**yaxis)
+    fig.update_xaxes(
+        tickvals=list(range(len(order))), ticktext=order, range=[-0.5, len(order) - 0.5],
+        showgrid=False, zeroline=False,
+    )  # fmt: skip
+    _box_layout(fig, path, 340)
+
+
+def tuning(sweeps: list, path: Path, every: bool = False) -> None:
+    """|gap| of each batch-network sweep's chosen set on its tuning days (D-555, D-568; failed = ∞, D-429;
+    the tuning target dotted, D-514); *every*: of every candidate that ran (2026-12-14 C14 D-586, D-588).
+    2026-12-14 C14 D-584 (was boxes, D-557): one marker per algorithm × network × topology at the median
+    of the runs, a bar over their range — a box pooled three tuned sets; an algorithm whose runs are equal
+    (within 0.2 %) on every topology (exchange ADMM) drawn once; floor 10⁻⁸ % (the sweeps run the full
+    budget with the stop rules off, D-196)."""
+    df, order = _tuning_rows(sweeps, every)
+    if df is None:
+        return
     df["v"], yaxis = _log_axis(df.gap_abs, 1e-8, "|gap| [%]")
     algs = _ordered(df.algorithm.unique())
     fig, used = go.Figure(), set()
@@ -861,7 +894,7 @@ def tuning(sweeps: list, path: Path) -> None:
                 days = {"all topologies": first}
             for top, d in days.items():
                 shift = {"complete": -0.04, "ring": 0.04}.get(top, 0.0)
-                pos = order.index(x) + (i - (len(algs) - 1) / 2) * 0.15 + shift
+                pos = _tuning_pos(order, x, i, len(algs)) + shift
                 cells.append((pos, top, np.median(d), min(d), max(d)))
         pos, top, med, low, high = map(list, zip(*cells, strict=True))
         used.update(top)
@@ -877,18 +910,37 @@ def tuning(sweeps: list, path: Path) -> None:
             x=[None], y=[None], mode="markers", name=top,
             marker=dict(color="#555", size=6, symbol=TOPOLOGY_SYMBOLS[top]),
         )  # fmt: skip
-    fig.add_hline(
-        y=np.log10(EPS * 100), line_dash="dot", line_color="#555", line_width=1
-    )
-    fig.update_yaxes(**yaxis)
-    fig.update_xaxes(
-        tickvals=list(range(len(order))),
-        ticktext=order,
-        range=[-0.5, len(order) - 0.5],
-        showgrid=False,
-        zeroline=False,
-    )
-    _box_layout(fig, path, 340)
+    _tuning_layout(fig, order, yaxis, path)
+
+
+def tuning_violin(sweeps: list, path: Path) -> None:
+    """2026-12-14 C14 D-587: |gap| of every candidate × tuning day that ran (D-586), one violin per algorithm
+    × network on log₁₀ |gap| clipped at 10⁻⁸ %, topologies pooled, a box of the quartiles inside; the
+    diverged runs (∞, D-429) one ✕ on the "∞ diverged" row with their count."""
+    df, order = _tuning_rows(sweeps, every=True)
+    if df is None:
+        return
+    df["v"], yaxis = _log_axis(df.gap_abs, 1e-8, "|gap| [%]")
+    algs = _ordered(df.algorithm.unique())
+    fig = go.Figure()
+    for i, alg in enumerate(algs):
+        for k, (x, net) in enumerate(df[df.algorithm == alg].groupby("x")):
+            pos = _tuning_pos(order, x, i, len(algs))
+            ok = net[np.isfinite(net.gap_abs)]
+            fig.add_violin(
+                x=[pos] * len(ok), y=ok.v, width=0.14, name=label(alg), legendgroup=alg,
+                showlegend=k == 0, meta=alg, line=dict(color=color(alg), width=1),
+                fillcolor=color(alg), opacity=0.7, points=False, spanmode="hard",
+                box=dict(visible=True, width=0.35), meanline_visible=False,
+            )  # fmt: skip
+            bad = net.v[np.isinf(net.gap_abs)]
+            if len(bad):
+                fig.add_scatter(
+                    x=[pos], y=[bad.iloc[0]], mode="markers+text", text=[str(len(bad))],
+                    textposition="middle right", marker=dict(color=color(alg), symbol="x", size=6),
+                    legendgroup=alg, showlegend=False, meta=f"{alg} diverged",
+                )  # fmt: skip
+    _tuning_layout(fig, order, yaxis, path)
 
 
 def quality(rows: pd.DataFrame, path: Path) -> None:

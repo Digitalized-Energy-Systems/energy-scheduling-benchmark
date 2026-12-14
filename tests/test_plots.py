@@ -69,6 +69,8 @@ def test_sweep_plots(monkeypatch, tmp_path):
     assert lines["winners_best_day"] == sorted(algs)
     assert len(lines["winners_convergence"]) == len(starts) * len(algs)
     _written(tmp_path / "plots", "tuning")  # 2026-12-11 D-555
+    # 2026-12-14 C14 D-589: every candidate's runs, HTML only
+    _written(tmp_path / "plots", "tuning_all", "tuning_all_violin")
 
 
 def test_rank_days_as_select():
@@ -385,6 +387,40 @@ def test_tuning_markers(monkeypatch, tmp_path):
     legend = [t.name for t in fig.data if t.x == (None,)]
     assert legend == ["complete", "ring", "all topologies"]
     assert fig.layout.shapes[0].y0 == pytest.approx(plots.np.log10(plots.EPS * 100))
+
+
+def test_tuning_all(monkeypatch, tmp_path):
+    # 2026-12-14 C14 D-586–D-588: every candidate × day that ran (skipped left out, failed = ∞), as
+    # markers (D-588) and as one violin per algorithm × network with the diverged runs counted (D-587)
+    import pandas as pd
+
+    figs = {}
+    monkeypatch.setattr(
+        plots, "save", lambda fig, path, **kw: figs.setdefault(path.name, fig)
+    )
+    table = pd.DataFrame(
+        {"candidate": [0, 0, 1, 1, 2], "status": ["ok", "ok", "ok", "failed", "skipped"],
+         "gap": [1e-3, 1e-2, 1e-4, None, None]}
+    )  # fmt: skip
+    args = {"algorithm": "consensus", "network": "synthetic_50", "topology": "ring"}
+    sweeps = [(None, {"args": args, "chosen_candidate": 0}, table, None)]
+    plots.tuning(sweeps, tmp_path / "chosen")
+    plots.tuning(sweeps, tmp_path / "every", every=True)
+    plots.tuning_violin(sweeps, tmp_path / "violin")
+    chosen = next(t for t in figs["chosen"].data if t.meta == "consensus")
+    every = next(t for t in figs["every"].data if t.meta == "consensus")
+    # chosen: 0.1 % and 1 % → median 10^-0.5; every: 0.01 %, 0.1 %, 1 % and ∞ (cap 10¹) → median 10^-0.5
+    assert chosen.y[0] == pytest.approx(-0.5)
+    assert every.error_y.array[0] == pytest.approx(1.5)  # up to the cap
+    assert every.error_y.arrayminus[0] == pytest.approx(1.5)  # down to 0.01 %
+    (violin,) = [t for t in figs["violin"].data if t.type == "violin"]
+    assert sorted(violin.y) == pytest.approx(
+        [-2, -1, 0]
+    )  # the finite runs, no skipped day
+    assert violin.box.visible
+    (bad,) = [t for t in figs["violin"].data if t.meta == "consensus diverged"]
+    assert list(bad.text) == ["1"] and bad.y[0] == pytest.approx(1)
+    assert figs["violin"].layout.yaxis.ticktext[-1] == "∞ diverged"
 
 
 def test_loss_convergence(monkeypatch, tmp_path):
