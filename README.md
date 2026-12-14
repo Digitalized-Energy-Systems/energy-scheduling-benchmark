@@ -327,9 +327,9 @@ gap but not in the curve, so a curve can end off it.
   spring layout, titled "schematic"), grey lines = the grid topology, a pie per bus: area ∝ the bus's peak demand
   within its network, slices = the shares of its capacity by band (as `plots/dispatch_*`, D-551); and the paper's
   Table 2 (plan C16, D-609–D-614) as `plots/networks_table.csv` and `plots/networks_table.tex` (a booktabs `tabular`
-  for `\input`): per network the agents and grid-topology edges, units dispatched / pre-dispatched, capacity thermal /
-  renewable / storage (GW), storage energy (GWh) from the prepared file; peak load, demand per day and the central
-  cost C* without / with storage (ranges) over ROOT's central runs — "–" when ROOT has none.
+  for `\input`), a column per network (D-616): the agents and grid-topology edges, units dispatched and pre-dispatched,
+  thermal, renewable and storage capacity (GW), storage energy (GWh) from the prepared file; peak load, demand per day
+  and the central cost C* without and with storage (ranges) over ROOT's central runs — "–" when ROOT has none.
 - `esb-plot runs [ROOT]` (default `outputs`; lossless runs, except `plots/loss` and `plots/loss_convergence`; no pass/fail and no 0.1 % line —
   the run figures compare gaps to the optimum and between algorithms, D-514; no `gap`, `effort`,
   `convergence_*` since plan C14, D-583): for the paper (plan C4, one

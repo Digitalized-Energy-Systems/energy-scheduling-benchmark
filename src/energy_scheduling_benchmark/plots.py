@@ -1186,18 +1186,20 @@ def networks(root: Path, out: Path | None = None) -> None:
     )  # 2026-12-14 plan C16 D-609: the paper's Table 2
 
 
-#: 2026-12-14 plan C16 D-613: Table 2's columns (the run columns "–" without central runs)
-TABLE_COLUMNS = (
-    "agents", "grid edges", "units dispatched / pre-dispatched", "capacity thermal / renewable / storage (GW)",
-    "storage energy (GWh)", "peak load (GW)", "demand per day (GWh)", "C* without / with storage (M€)",
+#: 2026-12-14 plan C16 D-613: Table 2's quantities, one row each (D-616: transposed, one value per cell — the
+#: draft's 9 columns are 900 pt wide, acmart's text 506 pt); the run rows "–" without central runs
+TABLE_ROWS = (
+    "agents", "grid edges", "units dispatched", "units pre-dispatched", "thermal capacity (GW)",
+    "renewable capacity (GW)", "storage capacity (GW)", "storage energy (GWh)", "peak load (GW)",
+    "demand per day (GWh)", "C* without storage (M€)", "C* with storage (M€)",
 )  # fmt: skip
 
 
 def networks_table(root: Path, out: Path) -> None:
-    """2026-12-14 plan C16 (D-609–D-614): the paper's Table 2 — per batch network the agents and edges of the grid
-    topology (D-612), the units dispatched / pre-dispatched (P2), capacity by kind and storage energy from the
-    prepared file; peak load, demand per day and C* without / with storage over ROOT's central runs (D-614: their
-    days) → ``networks_table.csv`` and a booktabs ``networks_table.tex`` for ``\\input`` (D-610)."""
+    """2026-12-14 plan C16 (D-609–D-614, D-616): the paper's Table 2, a column per batch network — the agents and
+    edges of the grid topology (D-612), the units dispatched / pre-dispatched (P2), capacity by kind and storage
+    energy from the prepared file; peak load, demand per day and C* without / with storage over ROOT's central runs
+    (D-614: their days) → ``networks_table.csv`` and a booktabs ``networks_table.tex`` for ``\\input`` (D-610)."""
     runs = load_runs(root) if root.is_dir() else pd.DataFrame()
     central = runs[runs.algorithm == "central"] if len(runs) else pd.DataFrame()
     table = {}
@@ -1218,9 +1220,9 @@ def networks_table(root: Path, out: Path) -> None:
             )
             / 1e3
         )
-        row = dict.fromkeys(TABLE_COLUMNS, "–") | dict(zip(TABLE_COLUMNS, (
-            grid.number_of_nodes(), grid.number_of_edges(), f"{len(units) - pre} / {pre}",
-            " / ".join(f"{v:.1f}" for v in gw), f"{gwh:.1f}",
+        col = dict.fromkeys(TABLE_ROWS, "–") | dict(zip(TABLE_ROWS, (
+            grid.number_of_nodes(), grid.number_of_edges(), len(units) - pre, pre, *(f"{v:.1f}" for v in gw),
+            f"{gwh:.1f}",
         )))  # fmt: skip
         mine = central[central.network == name] if len(central) else central
         if len(mine):
@@ -1229,15 +1231,15 @@ def networks_table(root: Path, out: Path) -> None:
                 sum(c.p_max for c in window(net, d.start, d.hours).components.values() if c.kind == LOAD).max()
                 for d in days
             )  # fmt: skip
-            row |= dict(zip(TABLE_COLUMNS[5:], (
+            col |= dict(zip(TABLE_ROWS[8:], (
                 f"{peak / 1e3:.1f}", _span(mine.demand_mwh / 1e3, ".1f"),
-                " / ".join(_span(mine.total_cost[mine.storage == s] / 1e6, ".2f") for s in (False, True)),
+                *(_span(mine.total_cost[mine.storage == s] / 1e6, ".2f") for s in (False, True)),
             )))  # fmt: skip
-        table[SHORT_NAMES[name]] = row
-    df = pd.DataFrame(table).T
+        table[SHORT_NAMES[name]] = col
+    df = pd.DataFrame(table)
     out.mkdir(parents=True, exist_ok=True)
-    df.rename_axis("network").to_csv(out / "networks_table.csv")
-    lines = [["network", *df.columns], *([n, *map(str, r)] for n, r in df.iterrows())]
+    df.to_csv(out / "networks_table.csv")
+    lines = [["", *df.columns], *([n, *map(str, r)] for n, r in df.iterrows())]
     tex = [" & ".join(cells).replace("–", "--").replace("€", r"\texteuro{}").replace("C*", r"$C^\ast$") + r" \\"
            for cells in lines]  # fmt: skip
     (out / "networks_table.tex").write_text(

@@ -528,11 +528,17 @@ def test_network_maps(monkeypatch, tmp_path):
     # 2026-12-14 plan C16 D-612, D-613: Table 2 next to the maps; no runs under ROOT → the run columns "–"
     import pandas as pd
 
-    table = pd.read_csv(tmp_path / "plots" / "networks_table.csv", index_col=0)
-    assert list(table.index) == ["SYN-50", "NI-67", "DE-100"]
-    assert list(table.agents) == [50, 67, 100]
-    assert list(table["grid edges"]) == [75, 79, 197]
-    assert set(table["peak load (GW)"]) == {"–"}
+    table = pd.read_csv(
+        tmp_path / "plots" / "networks_table.csv", index_col=0, dtype=str
+    )
+    assert list(table.columns) == [
+        "SYN-50",
+        "NI-67",
+        "DE-100",
+    ]  # D-616: a column per network
+    assert list(table.loc["agents"]) == ["50", "67", "100"]
+    assert list(table.loc["grid edges"]) == ["75", "79", "197"]
+    assert set(table.loc["peak load (GW)"]) == {"–"}
     fig = figs["networks"]
     titles = [a.text for a in fig.layout.annotations]
     assert titles[:3] == ["SYN-50 (schematic)", "NI-67", "DE-100"]
@@ -573,7 +579,7 @@ def test_networks_table_from_central_runs(monkeypatch, tmp_path):
     )  # fmt: skip
     monkeypatch.setattr(plots, "load_runs", lambda root: runs)
     plots.networks_table(tmp_path, tmp_path)
-    syn = pd.read_csv(tmp_path / "networks_table.csv", index_col=0).loc["SYN-50"]
+    syn = pd.read_csv(tmp_path / "networks_table.csv", index_col=0, dtype=str)["SYN-50"]
     load = sum(c.p_max for c in net.components.values() if c.kind == LOAD)
     assert float(syn["peak load (GW)"]) == pytest.approx(
         load[:48].max() / 1e3, abs=0.05
@@ -581,7 +587,10 @@ def test_networks_table_from_central_runs(monkeypatch, tmp_path):
     assert (
         syn["demand per day (GWh)"] == "100.0–200.0"
     )  # the consensus run is not central
-    assert syn["C* without / with storage (M€)"] == "1.00–2.00 / 3.00–3.00"
+    assert (syn["C* without storage (M€)"], syn["C* with storage (M€)"]) == (
+        "1.00–2.00",
+        "3.00–3.00",
+    )
     tex = (tmp_path / "networks_table.tex").read_text()
     assert r"\toprule" in tex and r"$C^\ast$" in tex and r"(M\texteuro{})" in tex
     assert "100.0--200.0" in tex and "–" not in tex
