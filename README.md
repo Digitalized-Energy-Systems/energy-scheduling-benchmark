@@ -331,26 +331,30 @@ gap but not in the curve, so a curve can end off it.
   `convergence_*` since plan C14, D-583): for the paper (plan C4, one
   column, D-419–D-425) `plots/accuracy` (heatmap algorithm × network/topology: colour = median |gap|, log, clipped
   at 1e-4 %; text = the median |gap| in %, D-517), `plots/messages` (same layout: median messages of the whole run,
-  D-516), `plots/anytime` (plan C10, D-516, D-519; one row at full text width, plan C12, D-548: median |gap| of the
+  D-516; algorithms equal in every cell share one row, D-606), `plots/anytime` (plan C10, D-516, D-519; one row at full text width, plan C12, D-548: median |gap| of the
   runs at every budget of iterations, messages and simulated time in hop delays (D-599), topologies pooled; messages = `messages_sent`
   pro-rated over the iterations since the trace has no message count, D-520; a stopped run keeps its last value, a run
   before its first trace row or after a failed stop = ∞, not drawn; quartiles in the HTML hover) and
   `plots/feasibility` (plan C12, D-550: one point per lossless run, |gap| vs. power-balance error, log, clipped at
-  1e-4; colour = algorithm, ● gap ≥ 0, ▼ gap < 0, hollow = a unit or storage bound broken by more than 1e-3) and
+  1e-4; colour = algorithm, ● gap ≥ 0, ▼ gap < 0, hollow = a unit or storage bound broken by more than 1e-3; the
+  marker keys in a second legend inside the plot, D-602) and
   `plots/quality` (plan C13, D-556, D-557: boxes of |gap| and of whole-run simulated time in hop delays (D-599) per algorithm × network,
-  topologies pooled, every run a point beside its box; statistics on the log₁₀ values, a failed run = ∞); for plan C5
+  topologies pooled, every run a point beside its box; statistics on the log₁₀ values, a failed run = ∞; the runs that
+  used up the iteration budget as a dotted "budget" line, D-605); log axes end just above the data (D-603); for plan C5
   (D-426–D-433) `plots/loss` (complete topology, networks pooled, one box per algorithm vs. loss rate 0 / 1 / 5 / 20 %,
   outliers as points — D-558, was median + interquartile whiskers: top |gap| under drop, a failed run = ∞ at the
   top edge; bottom simulated time under resend ÷ the same instance's lossless run in hop delays, drop's median as one
-  grey line) and `plots/loss_convergence` (plan C13, D-558: median |gap| vs. simulated time in hop delays, rows drop /
-  resend, columns loss 0 / 1 / 5 / 20 %, 0 % = the lossless runs; networks, days, storage and seeds pooled, as
+  grey line, its key inside the panel, D-602) and `plots/loss_convergence` (plan C13, D-558: median |gap| vs. simulated
+  time in hop delays, rows drop / resend, columns loss 1 / 5 / 20 %, the lossless medians as thin grey lines in every
+  panel, D-607; networks, days, storage and seeds pooled, as
   `plots/anytime`; an ADMM bus that missed a round repeats its last answer in the trace, D-560). The other metrics (D-439–D-441), in the heatmap
   layout: `plots/iterations`, `plots/sim_time` and `plots/wall_time` (median of the whole run as `plots/messages`),
   `plots/balance` (colour and text = median `imbalance_pct`, clipped at 1e-4 %, D-517); and `plots/scaling` (median messages per iteration of the whole run vs.
   the network's bus agents, log–log, one panel per topology, one line per algorithm; agents counted from
   `resources/prepared/<network>.nc`); `plots/winners_day_<season>_[no]storage` (per season × storage: every
   algorithm's run with its tuned set on each network's day of that season, in the winners layout — network ×
-  topology, without the tuning target's line and ◆, D-461, D-514); `plots/dispatch_<network>_<day>_[no]storage` (plan
+  topology, without the tuning target's line and ◆, D-461, D-514; |gap| clipped at 1e-4 %, D-608); small multiples
+  carry one x and one y title (D-604); `plots/dispatch_<network>_<day>_[no]storage` (plan
   C11, D-530–D-533: one day's schedule of the lossless complete-topology case, only the cases in `plots.DISPATCH`
   (plan C14, D-580; the paper's), central + one panel per algorithm, four per
   row, the legend in the last cell; bands stacked in GW — renewables = the pre-dispatched units, the rest by carrier
