@@ -767,12 +767,7 @@ def _box_panel(fig, df: pd.DataFrame, value: str, title: str, order: list, row: 
     """2026-12-11 D-557, D-558: one box per algorithm side by side per ``df.x`` (*order*), on log₁₀ of
     column *value* clipped at *floor* — Tukey on the log values: plotly's whiskers on a log axis would use
     the linear IQR; ∞ (a diverged run, D-429) one decade above the largest finite value."""
-    v = np.log10(df[value].clip(lower=floor) if floor else df[value])
-    finite = v[np.isfinite(v)]
-    lo, hi = np.floor(finite.min()), np.ceil(finite.max())
-    cap = hi + 1 if np.isinf(v).any() else None
-    if cap is not None:
-        v = v.replace(np.inf, cap)
+    v, yaxis = _log_axis(df[value], floor, title)
     for alg in _ordered(df.algorithm.unique()):
         m = df.algorithm == alg
         fig.add_box(
@@ -781,17 +776,31 @@ def _box_panel(fig, df: pd.DataFrame, value: str, title: str, order: list, row: 
             pointpos=-1.6 if points == "all" else 0, row=row, col=1,
             offsetgroup=alg,  # 2026-12-14 D-574: boxmode="group" alone groups the boxes of all panels together
         )  # fmt: skip
+    fig.update_yaxes(**yaxis, row=row, col=1)
+    fig.update_xaxes(categoryorder="array", categoryarray=order, row=row, col=1)
+    fig.update_layout(boxmode="group")
+
+
+def _log_axis(
+    values: pd.Series, floor: float | None, title: str
+) -> tuple[pd.Series, dict]:
+    """log₁₀ of *values* clipped at *floor*, ∞ (a diverged run, D-429) one decade above the largest
+    finite value, and the y axis for it: a tick per decade, "≤" at the floor (D-557)."""
+    v = np.log10(values.clip(lower=floor) if floor else values)
+    finite = v[np.isfinite(v)]
+    lo, hi = np.floor(finite.min()), np.ceil(finite.max())
+    cap = hi + 1 if np.isinf(v).any() else None
+    if cap is not None:
+        v = v.replace(np.inf, cap)
     k = np.arange(lo, hi + 1)
     text = [_pow10(e) for e in k]
     if floor and lo <= np.log10(floor):
         text[0] = "≤ " + text[0]
-    fig.update_yaxes(
+    return v, dict(
         title_text=title, tickvals=[*k, *([] if cap is None else [cap])],
         ticktext=[*text, *([] if cap is None else ["∞ diverged"])],
-        range=[lo - 0.3, (hi if cap is None else cap) + 0.3], row=row, col=1,
+        range=[lo - 0.3, (hi if cap is None else cap) + 0.3],
     )  # fmt: skip
-    fig.update_xaxes(categoryorder="array", categoryarray=order, row=row, col=1)
-    fig.update_layout(boxmode="group")
 
 
 def _by_network(df: pd.DataFrame) -> tuple[pd.DataFrame, list]:
@@ -809,12 +818,23 @@ def _box_layout(fig, path: Path, height: int) -> None:
     save(fig, path, width=680, height=height)  # full text width (as D-494)
 
 
+#: 2026-12-14 C14 D-584: the tuning figure's marker per topology; "all" = the same result on every topology
+TOPOLOGY_SYMBOLS = {
+    "complete": "circle", "grid": "square", "ring": "triangle-up", "all topologies": "diamond",
+}  # fmt: skip
+
+
 def tuning(sweeps: list, path: Path) -> None:
-    """2026-12-11 D-555, D-557: |gap| of the chosen set on its tuning days (2026-12-13 D-568: only the
-    chosen set, no longer every candidate) of the batch-network sweeps (D-436), one box per algorithm per
-    network, topologies pooled, every run a point; failed = ∞ (D-429); the tuning target dotted (D-514)."""
+    """|gap| of each batch-network sweep's chosen set on its tuning days (D-555, D-568; failed = ∞, D-429;
+    the tuning target dotted, D-514). 2026-12-14 C14 D-584 (was boxes, D-557): one marker per algorithm ×
+    network × topology at the median of the days, a bar over their range — a box pooled three tuned sets;
+    an algorithm whose days are equal (within 0.2 %) on every topology (exchange ADMM) drawn once; floor 10⁻⁸ % (the
+    sweeps run the full budget with the stop rules off, D-196)."""
     rows = [
-        t[t.candidate == chosen(r)].assign(algorithm=r["args"]["algorithm"], network=r["args"]["network"])
+        t[t.candidate == chosen(r)].assign(
+            algorithm=r["args"]["algorithm"], network=r["args"]["network"],
+            topology=r["args"]["topology"],
+        )
         for _, r, t, _ in sweeps
         if r["args"]["network"] in BATCH_NETWORKS
     ]  # fmt: skip
@@ -825,10 +845,48 @@ def tuning(sweeps: list, path: Path) -> None:
         (df.status != "failed") & df.gap.notna(), np.inf
     )
     df, order = _by_network(df)
-    fig = make_subplots(rows=1, cols=1)
-    _box_panel(fig, df, "gap_abs", "|gap| [%]", order, floor=1e-4)
+    df["v"], yaxis = _log_axis(df.gap_abs, 1e-8, "|gap| [%]")
+    algs = _ordered(df.algorithm.unique())
+    fig, used = go.Figure(), set()
+    for i, alg in enumerate(algs):
+        cells = []  # (x position, topology, median, low, high)
+        for x, net in df[df.algorithm == alg].groupby("x"):
+            days = {top: sorted(g.v) for top, g in net.groupby("topology")}
+            first = next(iter(days.values()))
+            # equal within 0.2 % (log₁₀ 1e-3): exchange ADMM's topologies differ by rounding only
+            if len(days) > 1 and all(
+                len(d) == len(first) and np.allclose(d, first, atol=1e-3)
+                for d in days.values()
+            ):
+                days = {"all topologies": first}
+            for top, d in days.items():
+                shift = {"complete": -0.04, "ring": 0.04}.get(top, 0.0)
+                pos = order.index(x) + (i - (len(algs) - 1) / 2) * 0.15 + shift
+                cells.append((pos, top, np.median(d), min(d), max(d)))
+        pos, top, med, low, high = map(list, zip(*cells, strict=True))
+        used.update(top)
+        fig.add_scatter(
+            x=pos, y=med, mode="markers", name=label(alg), legendgroup=alg, meta=alg,
+            marker=dict(color=color(alg), size=6, symbol=[TOPOLOGY_SYMBOLS[t] for t in top]),
+            error_y=dict(type="data", symmetric=False, array=np.subtract(high, med),
+                         arrayminus=np.subtract(med, low), width=0, thickness=1),
+            customdata=top, hovertemplate="%{customdata}: 10^%{y:.1f} %<extra></extra>",
+        )  # fmt: skip
+    for top in [t for t in TOPOLOGY_SYMBOLS if t in used]:  # the symbol legend
+        fig.add_scatter(
+            x=[None], y=[None], mode="markers", name=top,
+            marker=dict(color="#555", size=6, symbol=TOPOLOGY_SYMBOLS[top]),
+        )  # fmt: skip
     fig.add_hline(
         y=np.log10(EPS * 100), line_dash="dot", line_color="#555", line_width=1
+    )
+    fig.update_yaxes(**yaxis)
+    fig.update_xaxes(
+        tickvals=list(range(len(order))),
+        ticktext=order,
+        range=[-0.5, len(order) - 0.5],
+        showgrid=False,
+        zeroline=False,
     )
     _box_layout(fig, path, 340)
 

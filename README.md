@@ -314,8 +314,9 @@ gap but not in the curve, so a curve can end off it.
   day — the days ranked solved before unsolved, then by `solved_at` or |gap|; D-442, D-443, D-460). The winners
   figures draw a dash per algorithm; their PDF has no title and full text width (680 px, D-494). For the paper
   (plan C13, D-554–D-557) `ROOT/plots/tuning`: |gap| of each sweep's chosen set on its tuning days (D-568; a failed
-  run = ∞) of the batch-network sweeps, one box per algorithm per network, topologies pooled, every
-  run a point beside its box, the 0.1 % tuning target dotted; box statistics on log₁₀ |gap|, clipped at 1e-4 %.
+  run = ∞) of the batch-network sweeps — since plan C14 (D-584) one marker per algorithm × network × topology (● complete,
+  ■ grid, ▲ ring) at the median of the days, a bar over their range, ◆ = equal on every topology (exchange ADMM), log
+  axis clipped at 1e-8 % (the sweeps run the full budget with the stop rules off, D-196), the 0.1 % tuning target dotted.
 - `esb-plot networks [ROOT]` (default `outputs`; plan C12, D-544–D-547): `plots/networks`, the three batch
   networks side by side at full text width — buses at the x, y of their PyPSA source (SYN-50 has none: a seeded
   spring layout, titled "schematic"), grey lines = the grid topology, a pie per bus: area ∝ the bus's peak demand
