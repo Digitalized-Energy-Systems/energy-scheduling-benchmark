@@ -73,6 +73,7 @@ DISPATCH = ("dispatch_pypsa_eur_germany_100_20250303_storage",)
 PAPER = {
     "networks", "feasibility", "anytime", "quality", "loss", "loss_convergence", "accuracy",
     "messages", "tuning", "winners_day_winter_storage", *DISPATCH,
+    "tuning_all_violin",  # 2026-12-14 C14 D-591: paper appendix
 }  # fmt: skip
 
 
@@ -481,7 +482,7 @@ def plot_sweeps(root: Path) -> None:
     winners(root, sweeps, day="worst")  # 2026-12-08 D-442
     winners(root, sweeps, day="best")  # 2026-12-08 D-460
     tuning(sweeps, root / "plots" / "tuning")  # 2026-12-11 D-555
-    # 2026-12-14 C14 D-586–D-589: every candidate's runs, as markers and as violins (HTML only)
+    # 2026-12-14 C14 D-586–D-589: every candidate's runs, as markers and as violins (D-591: the violins in the paper)
     tuning(sweeps, root / "plots" / "tuning_all", every=True)
     tuning_violin(sweeps, root / "plots" / "tuning_all_violin")
 
@@ -916,7 +917,8 @@ def tuning(sweeps: list, path: Path, every: bool = False) -> None:
 def tuning_violin(sweeps: list, path: Path) -> None:
     """2026-12-14 C14 D-587: |gap| of every candidate × tuning day that ran (D-586), one violin per algorithm
     × network on log₁₀ |gap| clipped at 10⁻⁸ %, topologies pooled, a box of the quartiles inside; the
-    diverged runs (∞, D-429) one ✕ on the "∞ diverged" row with their count."""
+    diverged runs (∞, D-429) one ✕ on the "∞ diverged" row with their count. The final sweeps only: *sweeps* =
+    the ``sweep.json`` under the ``esb-plot sweeps`` root (``hpc-results/sweeps``, not its ``archive/``, D-590)."""
     df, order = _tuning_rows(sweeps, every=True)
     if df is None:
         return
