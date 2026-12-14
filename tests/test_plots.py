@@ -172,7 +172,7 @@ def test_run_plots(monkeypatch, tmp_path):
     assert not (tmp_path / "plots" / "anytime_messages.pdf").exists()
     # 2026-12-11 D-548: iterations, messages, simulated time in one row
     titles = [a.title.text for a in figs["anytime"].select_xaxes()]
-    assert titles == ["iteration", "messages sent (every hop)", "simulated time [s]"]
+    assert titles == ["iteration", "messages sent (every hop)", "simulated time [hop delays]"]
     # D-550: one point per lossless run with a gap, ● / ▼ by its sign, hollow = a bound broken
     points = [t for t in figs["feasibility"].data if t.x[0] is not None]
     assert sum(len(t.x) for t in points) == 3  # central and the lossy run are not drawn
@@ -233,7 +233,7 @@ def test_anytime(monkeypatch, tmp_path):
     rows = pd.DataFrame(
         {"algorithm": "admm", "central_cost": 1.0, "stop_reason": "converged",
          "run": [str(tmp_path / n) for n in traces], "iterations": [2, 10, 10],
-         "messages_sent": [20, 100, 60]}
+         "messages_sent": [20, 100, 60], "loss_rate": 0.0}
     )  # fmt: skip
     plots.anytime(rows, tmp_path / "anytime")
     curve = figs["anytime"].data[0]  # the iterations panel
@@ -246,6 +246,10 @@ def test_anytime(monkeypatch, tmp_path):
     curve = figs["msg"].data[0]
     assert curve.x[0] == 10 and curve.x[-1] == 100
     assert curve.y[0] == pytest.approx(100) and curve.y[-1] == pytest.approx(10)
+    # 2026-12-14 D-599: the time panel in hop delays (0.01 s each, lossless): 1 … 10
+    curve = figs["anytime"].data[-1]
+    assert figs["anytime"].layout.xaxis3.title.text == "simulated time [hop delays]"
+    assert curve.x[0] == pytest.approx(1) and curve.x[-1] == pytest.approx(10)
 
 
 def test_run_plots_skip_lossy_only(tmp_path, capsys):

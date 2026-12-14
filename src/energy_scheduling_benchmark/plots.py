@@ -656,9 +656,11 @@ def anytime(rows: pd.DataFrame, path: Path, axes: dict | None = None) -> None:
     topologies pooled (as D-391). A stopped run keeps its last value; before its first trace row (no schedule yet) or
     after a failed stop it counts as ∞ (as D-429), and an ∞ median is not drawn. The HTML hover
     adds the quartiles."""
-    # D-520: the trace has no message count — messages_sent pro-rated over the iterations
+    # D-520: the trace has no message count — messages_sent pro-rated over the iterations;
+    # 2026-12-14 D-599: simulated time in hop delays (D-398), as loss_convergence
     runs = [
-        (r, t.assign(messages=t.iteration * r.messages_sent / max(r.iterations, 1)))
+        (r, t.assign(messages=t.iteration * r.messages_sent / max(r.iterations, 1),
+                     hops=t.sim_time_s / hop_delay(r.loss_rate)))
         for r in rows.itertuples()
         if (t := read_trace(Path(r.run) / "trace.csv")) is not None
     ]  # fmt: skip
@@ -666,7 +668,7 @@ def anytime(rows: pd.DataFrame, path: Path, axes: dict | None = None) -> None:
         return
     axes = axes or {
         "iteration": "iteration", "messages": "messages sent (every hop)",
-        "sim_time_s": "simulated time [s]",
+        "hops": "simulated time [hop delays]",
     }  # fmt: skip
     # 2026-12-11 D-548: one row, one shared y axis
     fig = make_subplots(
@@ -952,15 +954,18 @@ def tuning_violin(sweeps: list, path: Path) -> None:
 
 def quality(rows: pd.DataFrame, path: Path) -> None:
     """2026-12-11 D-556, D-557: the lossless runs — |gap| of the final schedule (failed = ∞, D-429) and
-    whole-run simulated time (D-516), one box per algorithm per network, topologies pooled, every run a
+    whole-run simulated time in hop delays (D-516, D-599), one box per algorithm per network, topologies pooled, every run a
     point."""
     failed = rows.stop_reason.isin(FAILED) | rows.gap_pct.isna()
     df, order = _by_network(
-        rows.assign(gap_abs=rows.gap_pct.abs().where(~failed, np.inf))
+        rows.assign(
+            gap_abs=rows.gap_pct.abs().where(~failed, np.inf),
+            hops=rows.sim_time_s / rows.loss_rate.map(hop_delay),  # 2026-12-14 D-599
+        )
     )
     fig = make_subplots(rows=2, cols=1, shared_xaxes=True, vertical_spacing=0.06)
     _box_panel(fig, df, "gap_abs", "|gap| [%]", order, floor=1e-4)
-    _box_panel(fig, df, "sim_time_s", "simulated time [s]", order, row=2)
+    _box_panel(fig, df, "hops", "simulated time [hop delays]", order, row=2)
     _box_layout(fig, path, 520)
 
 
