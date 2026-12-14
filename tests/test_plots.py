@@ -525,6 +525,14 @@ def test_network_maps(monkeypatch, tmp_path):
         plots, "save", lambda fig, path, **kw: figs.setdefault(path.name, fig)
     )
     plots.main(["networks", str(tmp_path)])
+    # 2026-12-14 plan C16 D-612, D-613: Table 2 next to the maps; no runs under ROOT → the run columns "–"
+    import pandas as pd
+
+    table = pd.read_csv(tmp_path / "plots" / "networks_table.csv", index_col=0)
+    assert list(table.index) == ["SYN-50", "NI-67", "DE-100"]
+    assert list(table.agents) == [50, 67, 100]
+    assert list(table["grid edges"]) == [75, 79, 197]
+    assert set(table["peak load (GW)"]) == {"–"}
     fig = figs["networks"]
     titles = [a.text for a in fig.layout.annotations]
     assert titles[:3] == ["SYN-50 (schematic)", "NI-67", "DE-100"]
@@ -547,3 +555,33 @@ def test_network_maps(monkeypatch, tmp_path):
                 continue
             assert wedge[0] == wedge[-1] and len(wedge) >= 4
             wedge = []
+
+
+def test_networks_table_from_central_runs(monkeypatch, tmp_path):
+    # 2026-12-14 plan C16 D-613, D-614: peak, demand and C* over the central runs' days; the .tex escaped
+    import pandas as pd
+    from mango_energy_environments import LOAD, load_network
+
+    from energy_scheduling_benchmark import datasets
+
+    net = load_network(datasets.prepared_path("synthetic_50"))
+    day = [str(net.time_index[0]), str(net.time_index[24])]
+    runs = pd.DataFrame(
+        {"network": "synthetic_50", "algorithm": ["central", "central", "central", "consensus"],
+         "start": [day[0], day[1], day[0], day[0]], "hours": 24, "storage": [False, False, True, True],
+         "demand_mwh": [100e3, 200e3, 100e3, 1.0], "total_cost": [1e6, 2e6, 3e6, 0.0]}
+    )  # fmt: skip
+    monkeypatch.setattr(plots, "load_runs", lambda root: runs)
+    plots.networks_table(tmp_path, tmp_path)
+    syn = pd.read_csv(tmp_path / "networks_table.csv", index_col=0).loc["SYN-50"]
+    load = sum(c.p_max for c in net.components.values() if c.kind == LOAD)
+    assert float(syn["peak load (GW)"]) == pytest.approx(
+        load[:48].max() / 1e3, abs=0.05
+    )
+    assert (
+        syn["demand per day (GWh)"] == "100.0–200.0"
+    )  # the consensus run is not central
+    assert syn["C* without / with storage (M€)"] == "1.00–2.00 / 3.00–3.00"
+    tex = (tmp_path / "networks_table.tex").read_text()
+    assert r"\toprule" in tex and r"$C^\ast$" in tex and r"(M\texteuro{})" in tex
+    assert "100.0--200.0" in tex and "–" not in tex
