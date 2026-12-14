@@ -10,7 +10,9 @@ Whenever new code is written here, first invoke the ponytail skill (`ponytail:po
 After merging a feature into `restructuring`, run the `docs-sync` skill
 (`.claude/skills/docs-sync/SKILL.md`) to check and update all docs, READMEs and the TODO.
 Before a feature is planned, use the `feature-plan` skill (`.claude/skills/feature-plan/SKILL.md`):
-plan skeleton in `docs/<feature>-plan.md`, then ask Jonas how.
+plan skeleton in `docs/<feature>-plan.md`, then ask Jonas how. Small code changes Jonas asks for
+(e.g. a plot's output, a CLI default, an obvious bug fix) need no plan: implement them directly
+(2026-12-14, D-592; the limits: workspace `CLAUDE.md` § How we work).
 
 ## Scope (IMPORTANT — check every change against it)
 

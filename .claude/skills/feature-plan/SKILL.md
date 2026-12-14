@@ -1,7 +1,7 @@
 ---
 name: feature-plan
 description: Start a feature of the ESB workspace (~/development/esb) the agreed way — write the plan skeleton docs/<feature>-plan.md (paper reference, decided items, ❓ questions, design, deviations, steps), ask Jonas how before anything is built, then record the answers as one-line decision-log rows. Use when a new feature, algorithm or follow-up is about to be planned ("plan S6", "new feature", "write the plan for …", "ask how").
-when_to_use: before implementing any feature ("plan …", "feature-plan", "how should we build …", a TODO "Then" item starts)
+when_to_use: before implementing any feature ("plan …", "feature-plan", "how should we build …", a TODO "Then" item starts); not for small code changes such as a plot's output, a CLI default or an obvious bug fix — those are implemented directly (D-592)
 argument-hint: "<feature id and name, e.g. S6 ADMM>"
 ---
 
