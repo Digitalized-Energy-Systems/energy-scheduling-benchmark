@@ -332,12 +332,12 @@ gap but not in the curve, so a curve can end off it.
   column, D-419–D-425) `plots/accuracy` (heatmap algorithm × network/topology: colour = median |gap|, log, clipped
   at 1e-4 %; text = the median |gap| in %, D-517), `plots/messages` (same layout: median messages of the whole run,
   D-516), `plots/anytime` (plan C10, D-516, D-519; one row at full text width, plan C12, D-548: median |gap| of the
-  runs at every budget of iterations, messages and simulated time, topologies pooled; messages = `messages_sent`
+  runs at every budget of iterations, messages and simulated time in hop delays (D-599), topologies pooled; messages = `messages_sent`
   pro-rated over the iterations since the trace has no message count, D-520; a stopped run keeps its last value, a run
   before its first trace row or after a failed stop = ∞, not drawn; quartiles in the HTML hover) and
   `plots/feasibility` (plan C12, D-550: one point per lossless run, |gap| vs. power-balance error, log, clipped at
   1e-4; colour = algorithm, ● gap ≥ 0, ▼ gap < 0, hollow = a unit or storage bound broken by more than 1e-3) and
-  `plots/quality` (plan C13, D-556, D-557: boxes of |gap| and of whole-run simulated time per algorithm × network,
+  `plots/quality` (plan C13, D-556, D-557: boxes of |gap| and of whole-run simulated time in hop delays (D-599) per algorithm × network,
   topologies pooled, every run a point beside its box; statistics on the log₁₀ values, a failed run = ∞); for plan C5
   (D-426–D-433) `plots/loss` (complete topology, networks pooled, one box per algorithm vs. loss rate 0 / 1 / 5 / 20 %,
   outliers as points — D-558, was median + interquartile whiskers: top |gap| under drop, a failed run = ∞ at the
