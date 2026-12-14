@@ -14,7 +14,7 @@ Usage::
     esb-plot sweeps [ROOT]   # every sweep.json under ROOT (default outputs/sweeps) → <sweep>/plots/
                              # + ROOT/plots/winners_convergence, winners_worst_day,
                              #   winners_best_day, tuning (plan C13, D-555),
-                             #   tuning_all, tuning_all_violin (plan C14, D-586–D-589)
+                             #   tuning_all, tuning_all_violin (plan C14, D-587–D-590)
     esb-plot runs [ROOT]     # esb-run folders under ROOT (default outputs) → ROOT/plots/
     esb-plot networks [ROOT] # the batch networks as maps → ROOT/plots/networks (plan C12, D-544)
 
@@ -481,7 +481,7 @@ def plot_sweeps(root: Path) -> None:
     winners(root, sweeps, day="worst")  # 2026-12-08 D-442
     winners(root, sweeps, day="best")  # 2026-12-08 D-460
     tuning(sweeps, root / "plots" / "tuning")  # 2026-12-11 D-555
-    # 2026-12-14 C14 D-586–D-589: every candidate's runs, as markers and as violins (HTML only)
+    # 2026-12-14 C14 D-587–D-590: every candidate's runs, as markers and as violins (HTML only)
     tuning(sweeps, root / "plots" / "tuning_all", every=True)
     tuning_violin(sweeps, root / "plots" / "tuning_all_violin")
 
@@ -830,7 +830,7 @@ TOPOLOGY_SYMBOLS = {
 
 def _tuning_rows(sweeps: list, every: bool) -> tuple[pd.DataFrame | None, list]:
     """The batch-network sweeps' rows (D-436) — the chosen set's, or *every* candidate's (2026-12-14 C14
-    D-586: every candidate × tuning day that ran, no pilot runs) — without skipped days, with ``gap_abs``
+    D-587: every candidate × tuning day that ran, no pilot runs) — without skipped days, with ``gap_abs``
     = |gap| in % (failed = ∞, D-429) and x = the network's short name."""
     rows = [
         (t if every else t[t.candidate == chosen(r)]).assign(
@@ -870,7 +870,7 @@ def _tuning_layout(fig, order: list, yaxis: dict, path: Path) -> None:
 
 def tuning(sweeps: list, path: Path, every: bool = False) -> None:
     """|gap| of each batch-network sweep's chosen set on its tuning days (D-555, D-568; failed = ∞, D-429;
-    the tuning target dotted, D-514); *every*: of every candidate that ran (2026-12-14 C14 D-586, D-588).
+    the tuning target dotted, D-514); *every*: of every candidate that ran (2026-12-14 C14 D-587, D-589).
     2026-12-14 C14 D-584 (was boxes, D-557): one marker per algorithm × network × topology at the median
     of the runs, a bar over their range — a box pooled three tuned sets; an algorithm whose runs are equal
     (within 0.2 %) on every topology (exchange ADMM) drawn once; floor 10⁻⁸ % (the sweeps run the full
@@ -914,7 +914,7 @@ def tuning(sweeps: list, path: Path, every: bool = False) -> None:
 
 
 def tuning_violin(sweeps: list, path: Path) -> None:
-    """2026-12-14 C14 D-587: |gap| of every candidate × tuning day that ran (D-586), one violin per algorithm
+    """2026-12-14 C14 D-588: |gap| of every candidate × tuning day that ran (D-587), one violin per algorithm
     × network on log₁₀ |gap| clipped at 10⁻⁸ %, topologies pooled, a box of the quartiles inside; the
     diverged runs (∞, D-429) one ✕ on the "∞ diverged" row with their count."""
     df, order = _tuning_rows(sweeps, every=True)
