@@ -142,6 +142,7 @@ esb-compare                      # all runs under outputs/ vs. their central run
 esb-plot runs                    # figures of the runs under outputs/ → outputs/plots/ (HTML; PDF: paper figures)
 esb-plot sweeps hpc-results/sweeps   # figures of every sweep record → <sweep>/plots/ + ROOT/plots/
 esb-plot networks hpc-results/runs   # maps of the three batch networks → <root>/plots/networks (plan C12)
+esb-plot runs ../hpc-results/runs --out ../docs/plots/runs   # --out DIR: the ROOT/plots figures into DIR (per-sweep <sweep>/plots/ stay; C15, D-596)
 esb-run --help   # --algorithm, --loss-rate (fraction per hop, algorithm messages only), --resend, --grid-exchange, --no-storage, --set, --out, --trace, ...
 ```
 

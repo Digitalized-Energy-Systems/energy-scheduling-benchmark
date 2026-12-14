@@ -17,6 +17,7 @@ Usage::
                              #   tuning_all, tuning_all_violin (plan C14, D-586–D-589)
     esb-plot runs [ROOT]     # esb-run folders under ROOT (default outputs) → ROOT/plots/
     esb-plot networks [ROOT] # the batch networks as maps → ROOT/plots/networks (plan C12, D-544)
+    esb-plot … --out DIR     # the ROOT/plots figures into DIR instead; per-sweep <sweep>/plots/ stay (C15, D-596)
 
 ``runs`` also draws the paper figures of plan C4 (D-419–D-425): ``accuracy`` and ``messages``
 (heatmaps algorithm × network/topology); of plan C5 (D-426–D-433): ``loss`` (gap under drop, time
@@ -430,7 +431,7 @@ def _winners(curves: list[dict], title: str, path: Path, target: bool = True) ->
     print(path)
 
 
-def winners(root: Path, sweeps: list, day: str | None = None) -> None:
+def winners(out: Path, sweeps: list, day: str | None = None) -> None:
     """2026-12-08 D-435–D-438: every batch-network sweep's chosen set on its tuning days →
     ``winners_convergence``; *day* ``"worst"`` (D-442) or ``"best"`` (D-460): one curve per sweep,
     that day only (:func:`rank_days`) → ``winners_<day>_day``."""
@@ -462,11 +463,14 @@ def winners(root: Path, sweeps: list, day: str | None = None) -> None:
     name = f"winners_{day}_day" if day else "winners_convergence"
     _winners(
         curves, f"Chosen set of every sweep — |gap| vs. iteration on {what}",
-        root / "plots" / name,
+        out / name,
     )  # fmt: skip
 
 
-def plot_sweeps(root: Path) -> None:
+def plot_sweeps(root: Path, out: Path | None = None) -> None:
+    out = (
+        out or root / "plots"
+    )  # 2026-12-14 C15 D-596: --out (the workspace passes docs/plots/sweeps)
     sweeps = []
     for path in sorted(root.rglob("sweep.json")):
         store, record = path.parent, json.loads(path.read_text())
@@ -478,21 +482,24 @@ def plot_sweeps(root: Path) -> None:
         print(f"{store}/plots/")
     if not sweeps:
         raise SystemExit(f"no sweep.json under {root}")
-    winners(root, sweeps)
-    winners(root, sweeps, day="worst")  # 2026-12-08 D-442
-    winners(root, sweeps, day="best")  # 2026-12-08 D-460
-    tuning(sweeps, root / "plots" / "tuning")  # 2026-12-11 D-555
+    winners(out, sweeps)
+    winners(out, sweeps, day="worst")  # 2026-12-08 D-442
+    winners(out, sweeps, day="best")  # 2026-12-08 D-460
+    tuning(sweeps, out / "tuning")  # 2026-12-11 D-555
     # 2026-12-14 C14 D-586–D-589: every candidate's runs, as markers and as violins (D-591: the violins in the paper)
-    tuning(sweeps, root / "plots" / "tuning_all", every=True)
-    tuning_violin(sweeps, root / "plots" / "tuning_all_violin")
+    tuning(sweeps, out / "tuning_all", every=True)
+    tuning_violin(sweeps, out / "tuning_all_violin")
 
 
 # ── runs ──────────────────────────────────────────────────────────────────────────────────────
 
 
-def plot_runs(root: Path) -> None:
+def plot_runs(root: Path, out: Path | None = None) -> None:
     """The run figures of the module docstring (C4, C5, C10–C13, D-439–D-441); 2026-12-14 C14 D-583:
     no ``gap``, ``effort``, ``convergence_*`` (D-161) — the heatmaps, boxes and ``winners_day_*`` show them."""
+    out = (
+        out or root / "plots"
+    )  # 2026-12-14 C15 D-596: --out (the workspace passes docs/plots/runs)
     runs = load_runs(root)
     if runs.empty:
         raise SystemExit(f"no runs under {root}/<network>/<algorithm>/<run>/")
@@ -511,9 +518,9 @@ def plot_runs(root: Path) -> None:
         print(f"no lossless runs with a central run under {root}: no figures")
         return
     if not lossy.empty:
-        loss(pd.concat([rows, lossy]), root / "plots" / "loss")
+        loss(pd.concat([rows, lossy]), out / "loss")
         # 2026-12-11 D-558
-        loss_convergence(pd.concat([rows, lossy]), root / "plots" / "loss_convergence")
+        loss_convergence(pd.concat([rows, lossy]), out / "loss_convergence")
     rows["label"] = rows.algorithm + rows.variant.map(lambda v: f"[{v}]" if v else "")
     rows = rows.sort_values(["network", "start", "storage", "label"])
     # 2026-12-09 D-516: effort = the whole run (its own stop rule or the budget), no pass/fail
@@ -527,26 +534,24 @@ def plot_runs(root: Path) -> None:
     cells = rows.groupby(["algorithm", "network", "topology"])
     # 2026-12-09 D-517: the text is the median itself
     gap = cells.gap_pct.agg(lambda g: g.abs().median())
-    heatmap(
-        gap, gap.map(_pct), root / "plots" / "accuracy", "median |gap| [%]", floor=1e-4
-    )
-    feasibility(rows, root / "plots" / "feasibility")  # 2026-12-11 D-550
-    quality(rows, root / "plots" / "quality")  # 2026-12-11 D-556
+    heatmap(gap, gap.map(_pct), out / "accuracy", "median |gap| [%]", floor=1e-4)
+    feasibility(rows, out / "feasibility")  # 2026-12-11 D-550
+    quality(rows, out / "quality")  # 2026-12-11 D-556
     # 2026-12-08 D-439: every effort metric as the messages heatmap (D-423), whole run (D-516)
     for col, title in (
         ("messages", "messages"), ("iterations", "iterations"),
         ("sim_time", "simulated time [s]"), ("wall_time", "wall time [s]"),
     ):  # fmt: skip
         v = cells[col].median()
-        heatmap(v, v.map(_si), root / "plots" / col, title)
+        heatmap(v, v.map(_si), out / col, title)
     # 2026-12-08 D-440, 2026-12-09 D-517: colour and text = the median imbalance
     imbalance = cells.imbalance_pct.median()
     heatmap(
-        imbalance, imbalance.map(_pct), root / "plots" / "balance",
+        imbalance, imbalance.map(_pct), out / "balance",
         "median imbalance [% of demand]", floor=1e-4,
     )  # fmt: skip
     # 2026-12-09 D-516, D-520; 2026-12-11 D-548, D-549: iterations, messages and simulated time in one
-    anytime(rows, root / "plots" / "anytime")
+    anytime(rows, out / "anytime")
     # 2026-12-08 D-461: per season × storage every algorithm's tuned set, the winners layout;
     # shortcut: a season with two days per network (e.g. standard + tuning runs) draws both
     season = {m: s for s, months in datasets.SEASONS.items() for m in months}
@@ -563,7 +568,7 @@ def plot_runs(root: Path) -> None:
         _winners(
             curves, f"Tuned set of every algorithm — |gap| vs. iteration on each network's {s} "
             f"day, {'with' if storage else 'without'} storage",
-            root / "plots" / f"winners_day_{s}_{st}", target=False,  # D-514
+            out / f"winners_day_{s}_{st}", target=False,  # D-514
         )  # fmt: skip
     # last: they need the prepared network files; 2026-12-10 D-530–D-533: one day's dispatch,
     # complete topology — 2026-12-14 C14 D-580: only the DISPATCH cases
@@ -571,11 +576,11 @@ def plot_runs(root: Path) -> None:
         ["network", "start", "storage"]
     ):
         st = "storage" if storage else "nostorage"
-        path = root / "plots" / f"dispatch_{network}_{pd.Timestamp(start):%Y%m%d}_{st}"
+        path = out / f"dispatch_{network}_{pd.Timestamp(start):%Y%m%d}_{st}"
         if path.name in DISPATCH:
             dispatch(case, path)
-    scaling(rows, root / "plots" / "scaling")
-    print(f"{root}/plots/")
+    scaling(rows, out / "scaling")
+    print(f"{out}/")
 
 
 #: 2026-12-07: a dash per algorithm (ALGORITHMS order), so the line figures read in grayscale too
@@ -1015,7 +1020,7 @@ def feasibility(rows: pd.DataFrame, path: Path) -> None:
     save(fig, path, width=340, height=440)  # one column
 
 
-def networks(root: Path) -> None:
+def networks(root: Path, out: Path | None = None) -> None:
     """2026-12-11 D-544–D-547: the batch networks side by side — buses at the x, y of their PyPSA source
     (SYN-50 has none: a seeded spring layout, D-545), lines = the grid topology; a pie per bus, its area ∝
     the bus's peak demand within its network (D-546), its slices = the shares of the bus's capacity by band
@@ -1119,7 +1124,10 @@ def networks(root: Path) -> None:
         font_size=11, margin=dict(l=10, r=10, t=25, b=40), showlegend=False
     )  # fmt: skip
     save(
-        fig, root / "plots" / "networks", width=680, height=280
+        fig,
+        (out or root / "plots") / "networks",
+        width=680,
+        height=280,  # 2026-12-14 C15 D-596: --out
     )  # D-547: full text width
 
 
@@ -1299,9 +1307,11 @@ def main(argv: list[str] | None = None) -> None:
     sub.add_parser("networks", help="maps of the batch networks").add_argument(
         "root", nargs="?", default="outputs"
     )
+    for s in sub.choices.values():  # 2026-12-14 C15 D-596
+        s.add_argument("--out", type=Path, help="figures folder (default: ROOT/plots)")
     args = parser.parse_args(argv)
     {"sweeps": plot_sweeps, "runs": plot_runs, "networks": networks}[args.what](
-        Path(args.root)
+        Path(args.root), args.out
     )
 
 
