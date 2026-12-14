@@ -1,18 +1,19 @@
 """esb-plot: figures from sweep records and benchmark runs (plan B4, D-157–D-163).
 
-Every figure is written twice, ``<name>.html`` (interactive; plotly.js from the CDN) and
-``<name>.pdf`` (kaleido + a Chrome: ``plotly_get_chrome`` installs one), next to its data. Needs
+Every figure is written as ``<name>.html`` (interactive; plotly.js from the CDN), a paper figure
+(``PAPER``, plan C14) also as ``<name>.pdf`` (kaleido + a Chrome: ``plotly_get_chrome`` installs one),
+next to its data. Needs
 the optional extra ``[plot]``. Convergence curves run over iteration (D-162); gap per iteration =
 trace ``cost`` / central ``total_cost`` − 1 (D-152), drawn as |gap| on a log axis — plotly has no
 symlog — with the sign at the end marker (filled = above the optimum, open = below). The trace
 cost is the units' cost only: in ``--grid-exchange`` runs the import added after the run is in
-``total_cost`` (the gap bars) but not in the curve, so the curve can end below its bar.
+``total_cost`` but not in the curve, so the curve can end off the final gap.
 
 Usage::
 
     esb-plot sweeps [ROOT]   # every sweep.json under ROOT (default outputs/sweeps) → <sweep>/plots/
-                             # + ROOT/plots/overview_<algorithm>, winners_convergence,
-                             #   winners_worst_day, winners_best_day, tuning (plan C13, D-555)
+                             # + ROOT/plots/winners_convergence, winners_worst_day,
+                             #   winners_best_day, tuning (plan C13, D-555)
     esb-plot runs [ROOT]     # esb-run folders under ROOT (default outputs) → ROOT/plots/
     esb-plot networks [ROOT] # the batch networks as maps → ROOT/plots/networks (plan C12, D-544)
 
@@ -23,7 +24,7 @@ and the ``scaling`` figure (messages per iteration vs. bus agents) (D-439–D-44
 ``winners_day_<season>_[no]storage`` (every algorithm's tuned run per season, D-461); ``anytime``
 (median |gap| vs. iterations, messages and simulated time, plan C10, D-516, D-520; one row, plan C12,
 D-548); ``feasibility`` (|gap| vs. power-balance error per run, plan C12, D-550); ``dispatch_<network>_<day>_<[no]storage>`` (one day's schedule per algorithm, complete
-topology, plan C11, D-530–D-533); plan C13 (D-554–D-558): ``quality`` (boxes of |gap| and simulated time),
+topology, plan C11, D-530–D-533; only the ``DISPATCH`` cases, plan C14); plan C13 (D-554–D-558): ``quality`` (boxes of |gap| and simulated time),
 ``loss_convergence`` (median |gap| vs. simulated time per loss rate, drop / resend), ``loss`` as boxes.
 Every other run figure is lossless
 only (D-410). The run figures compare gaps to the optimum and between algorithms; the 0.1 % rule
@@ -64,8 +65,14 @@ LABELS = {
     "admm": "ADMM", "deed_admm": "DEED-ADMM", "exact_diffusion": "exact diffusion",
     "dpd_tv": "DPD-TV",
 }  # fmt: skip
-#: chosen set + this many best others in a sweep's PDF convergence figure (D-159)
-PDF_BEST = 5
+#: 2026-12-14 C14 D-580: the dispatch cases drawn (the paper's, D-531); another case = one line
+DISPATCH = ("dispatch_pypsa_eur_germany_100_20250303_storage",)
+#: 2026-12-14 C14 D-581: the figures written as PDF too — the paper's (main text and appendix, root
+#: paper-figures.sh); every other figure is HTML only
+PAPER = {
+    "networks", "feasibility", "anytime", "quality", "loss", "loss_convergence", "accuracy",
+    "messages", "tuning", "winners_day_winter_storage", *DISPATCH,
+}  # fmt: skip
 
 
 def color(algorithm: str) -> str:
@@ -88,16 +95,14 @@ RESULT = {"candidate", "day", "status", "stop_reason", "iterations", "total_cost
           "solved_at", "imbalance"}  # fmt: skip  # 2026-11-23 D-196
 
 
-def save(
-    fig: go.Figure, path: Path, width=1000, height=600, pdf_only=None, pdf_layout=None
-) -> None:
-    """``<path>.html`` + ``<path>.pdf``; *pdf_only*: the trace ``meta`` values the PDF keeps;
-    *pdf_layout*: a layout update for the PDF only (2026-12-09 D-494)."""
+def save(fig: go.Figure, path: Path, width=1000, height=600, pdf_layout=None) -> None:
+    """``<path>.html``, + ``<path>.pdf`` for a ``PAPER`` figure (C14 D-581); *pdf_layout*: a layout
+    update for the PDF only (2026-12-09 D-494)."""
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.update_layout(template="plotly_white")
     fig.write_html(path.with_suffix(".html"), include_plotlyjs="cdn")
-    if pdf_only is not None:
-        fig.data = [t for t in fig.data if t.meta in pdf_only]
+    if path.name not in PAPER:
+        return
     if pdf_layout:
         fig.update_layout(pdf_layout)
     fig.write_image(path.with_suffix(".pdf"), width=width, height=height)
@@ -198,7 +203,7 @@ def chosen(record: dict) -> int | None:
 
 
 def sweep_convergence(store: Path, table: pd.DataFrame, record: dict, cands) -> None:
-    """D-159: HTML every candidate that ran (failed dashed), PDF chosen + the PDF_BEST best."""
+    """D-159: every candidate that ran (failed dashed), the chosen set bold (HTML only, C14 D-581)."""
     days = list(record["central"])
     best = chosen(record)
     fig = make_subplots(
@@ -238,11 +243,7 @@ def sweep_convergence(store: Path, table: pd.DataFrame, record: dict, cands) -> 
     convergence_layout(fig)
     # the tuning target (D-514: only in the sweep figures)
     fig.add_hline(y=EPS * 100, line_dash="dot", line_color="#555", line_width=1)
-    ranked = sorted(cands.key.dropna().items(), key=lambda ik: (ik[1], ik[0]))
-    keep = {i for i, _ in ranked[: PDF_BEST + 1]} | (
-        {best} if best is not None else set()
-    )
-    save(fig, store / "plots" / "convergence", 1400, 700, pdf_only=keep)
+    save(fig, store / "plots" / "convergence", 1400, 700)
 
 
 def sweep_grid(store: Path, table: pd.DataFrame, record: dict, cands) -> None:
@@ -340,33 +341,6 @@ def sweep_grid(store: Path, table: pd.DataFrame, record: dict, cands) -> None:
         )
     )
     save(fig, store / "plots" / "grid", width=1100, height=550)
-
-
-def overview(root: Path, summary: pd.DataFrame) -> None:
-    """D-160: per algorithm, the chosen set's mean tuning-day gap per network × topology;
-    2026-12-09 D-496: colour log₁₀ |gap| clipped at 1e-4 % (a ±max scale made 4e-7 % look large),
-    text the signed gap, batch networks only (as D-436)."""
-    summary = summary[summary.network.isin(BATCH_NETWORKS)]
-    for alg, s in summary.groupby("algorithm"):
-        gap = (
-            s.pivot_table(
-                index="network", columns=["storage", "topology"], values="gap_pct",
-                dropna=False,
-            ).rename(columns={True: "storage", False: "no storage"}, level=0)
-            .pipe(lambda p: p.set_axis([f"{a} {b}" for a, b in p.columns], axis=1))
-        )  # fmt: skip
-        fig = px.imshow(
-            np.log10(gap.abs().clip(lower=1e-4)), color_continuous_scale="Blues",
-            range_color=(-4, 2), aspect="auto", labels={"color": "log₁₀ |gap| [%]"},
-        )  # fmt: skip
-        fig.update_traces(
-            text=gap.map(lambda v: "" if pd.isna(v) else f"{v:.3g}").to_numpy(),
-            texttemplate="%{text}",
-        )
-        fig.update_layout(
-            title=f"{alg} sweeps — chosen set, mean 24 h gap on the tuning days"
-        )
-        save(fig, root / "plots" / f"overview_{alg}", width=900, height=500)
 
 
 def rank_days(days: pd.DataFrame) -> pd.DataFrame:
@@ -491,7 +465,7 @@ def winners(root: Path, sweeps: list, day: str | None = None) -> None:
 
 
 def plot_sweeps(root: Path) -> None:
-    summary, sweeps = [], []
+    sweeps = []
     for path in sorted(root.rglob("sweep.json")):
         store, record = path.parent, json.loads(path.read_text())
         table = pd.read_csv(store / "sweep.csv")
@@ -499,17 +473,9 @@ def plot_sweeps(root: Path) -> None:
         sweeps.append((store, record, table, cands))
         sweep_convergence(store, table, record, cands)
         sweep_grid(store, table, record, cands)
-        best, a = chosen(record), record["args"]
-        summary.append(
-            {k: a[k] for k in ("algorithm", "network", "topology", "storage")}
-            | {"gap_pct": None if best is None
-               else table[table.candidate == best].gap.mean() * 100}
-        )  # fmt: skip
         print(f"{store}/plots/")
-    if not summary:
+    if not sweeps:
         raise SystemExit(f"no sweep.json under {root}")
-    overview(root, pd.DataFrame(summary))
-    print(f"{root}/plots/overview_*")
     winners(root, sweeps)
     winners(root, sweeps, day="worst")  # 2026-12-08 D-442
     winners(root, sweeps, day="best")  # 2026-12-08 D-460
@@ -520,8 +486,8 @@ def plot_sweeps(root: Path) -> None:
 
 
 def plot_runs(root: Path) -> None:
-    """D-161: gap and effort per network × standard day, convergence per network/day; the heatmaps,
-    anytime, loss and scaling figures of the module docstring (C4, C5, C10, D-439–D-441)."""
+    """The run figures of the module docstring (C4, C5, C10–C13, D-439–D-441); 2026-12-14 C14 D-583:
+    no ``gap``, ``effort``, ``convergence_*`` (D-161) — the heatmaps, boxes and ``winners_day_*`` show them."""
     runs = load_runs(root)
     if runs.empty:
         raise SystemExit(f"no runs under {root}/<network>/<algorithm>/<run>/")
@@ -544,10 +510,6 @@ def plot_runs(root: Path) -> None:
         # 2026-12-11 D-558
         loss_convergence(pd.concat([rows, lossy]), root / "plots" / "loss_convergence")
     rows["label"] = rows.algorithm + rows.variant.map(lambda v: f"[{v}]" if v else "")
-    rows["case"] = (
-        rows.network + " " + pd.to_datetime(rows.start).dt.strftime("%m-%d")
-        + rows.storage.map({True: "", False: " no st."})
-    )  # fmt: skip
     rows = rows.sort_values(["network", "start", "storage", "label"])
     # 2026-12-09 D-516: effort = the whole run (its own stop rule or the budget), no pass/fail
     rows["messages"] = rows.messages_sent
@@ -555,23 +517,6 @@ def plot_runs(root: Path) -> None:
     rows["sim_time"] = rows.sim_time_s
     # 2026-12-08 D-441: the communication pattern alone, for the scaling figure
     rows["per_iteration"] = rows.messages_sent / rows.iterations.replace(0, np.nan)
-    common = dict(
-        x="case", color="label", barmode="group", facet_col="topology",
-        hover_data=["stop_reason", "run"],
-        # colour by algorithm (a label adds the tuning route, e.g. "admm[sweep]")
-        color_discrete_map={r.label: color(r.algorithm) for r in rows.itertuples()},
-    )  # fmt: skip
-    fig = px.bar(rows, y="gap_pct", **common, labels={"gap_pct": "gap [%]"})
-    fig.update_layout(title="cost gap vs. central dispatch")
-    save(fig, root / "plots" / "gap", width=1400, height=500)
-    effort = rows.melt(
-        id_vars=["case", "label", "topology", "stop_reason", "run"],
-        value_vars=["iterations", "messages"], var_name="metric", value_name="n",
-    )  # fmt: skip
-    fig = px.bar(effort, y="n", facet_row="metric", **common)
-    fig.update_yaxes(type="log", matches=None, title_text="")
-    fig.update_layout(title="effort of the whole run")
-    save(fig, root / "plots" / "effort", width=1400, height=700)
     # 2026-12-07 D-390, D-421–D-424: one-column heatmaps for the paper
     # shortcut: one variant per algorithm (as run_all.sh runs them), group by label to compare variants
     cells = rows.groupby(["algorithm", "network", "topology"])
@@ -597,30 +542,6 @@ def plot_runs(root: Path) -> None:
     )  # fmt: skip
     # 2026-12-09 D-516, D-520; 2026-12-11 D-548, D-549: iterations, messages and simulated time in one
     anytime(rows, root / "plots" / "anytime")
-    for (network, start, storage), case in rows.groupby(
-        ["network", "start", "storage"]
-    ):
-        topologies = sorted(case.topology.unique())
-        fig = make_subplots(
-            rows=2, cols=len(topologies), shared_xaxes=True, column_titles=topologies,
-            vertical_spacing=0.06,
-        )  # fmt: skip
-        for _, r in case.iterrows():
-            # none for non-iterative algorithms (dummy), empty for a run that never iterated
-            trace = read_trace(Path(r.run) / "trace.csv")  # 2026-12-01 D-330
-            if trace is not None:
-                add_curves(
-                    fig, trace,
-                    {"total_cost": r.central_cost, "surplus_mwh": r.central_surplus_mwh},
-                    r.demand_mwh, topologies.index(r.topology) + 1, name=r.label,
-                    legendgroup=r.label, line=dict(color=color(r.algorithm)),
-                )  # fmt: skip
-        day = pd.Timestamp(start).strftime("%Y%m%d")
-        st = "storage" if storage else "nostorage"
-        fig.update_layout(title=f"convergence — {network}, {start}, {st}")
-        convergence_layout(fig)
-        fig.update_xaxes(type="log")  # D-497: as the winners figures
-        save(fig, root / "plots" / f"convergence_{network}_{day}_{st}", width=1200)
     # 2026-12-08 D-461: per season × storage every algorithm's tuned set, the winners layout;
     # shortcut: a season with two days per network (e.g. standard + tuning runs) draws both
     season = {m: s for s, months in datasets.SEASONS.items() for m in months}
@@ -639,16 +560,15 @@ def plot_runs(root: Path) -> None:
             f"day, {'with' if storage else 'without'} storage",
             root / "plots" / f"winners_day_{s}_{st}", target=False,  # D-514
         )  # fmt: skip
-    # last: they need the prepared network files; 2026-12-10 D-530–D-533: one day's dispatch per
-    # case, complete topology
+    # last: they need the prepared network files; 2026-12-10 D-530–D-533: one day's dispatch,
+    # complete topology — 2026-12-14 C14 D-580: only the DISPATCH cases
     for (network, start, storage), case in rows[rows.topology == "complete"].groupby(
         ["network", "start", "storage"]
     ):
         st = "storage" if storage else "nostorage"
-        dispatch(
-            case,
-            root / "plots" / f"dispatch_{network}_{pd.Timestamp(start):%Y%m%d}_{st}",
-        )
+        path = root / "plots" / f"dispatch_{network}_{pd.Timestamp(start):%Y%m%d}_{st}"
+        if path.name in DISPATCH:
+            dispatch(case, path)
     scaling(rows, root / "plots" / "scaling")
     print(f"{root}/plots/")
 

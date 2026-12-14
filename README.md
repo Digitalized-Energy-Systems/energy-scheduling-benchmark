@@ -139,8 +139,8 @@ esb-run --algorithm consensus --tuning paper    # or manual / sweep; --set key=v
 esb-run --trace ...   # debugging: mango trace (mango_trace.jsonl + .html viewer) in the run folder; slow, large
 esb-tune --network toy --topology ring --jobs 4   # sweep → [consensus.toy.ring.sweep]; --algorithm consensus (default)
 esb-compare                      # all runs under outputs/ vs. their central run → outputs/compare.csv
-esb-plot runs                    # figures of the runs under outputs/ → outputs/plots/ (HTML + PDF)
-esb-plot sweeps hpc-results/sweeps   # figures of every sweep record → <sweep>/plots/ + overview
+esb-plot runs                    # figures of the runs under outputs/ → outputs/plots/ (HTML; PDF: paper figures)
+esb-plot sweeps hpc-results/sweeps   # figures of every sweep record → <sweep>/plots/ + ROOT/plots/
 esb-plot networks hpc-results/runs   # maps of the three batch networks → <root>/plots/networks (plan C12)
 esb-run --help   # --algorithm, --loss-rate (fraction per hop, algorithm messages only), --resend, --grid-exchange, --no-storage, --set, --out, --trace, ...
 ```
@@ -298,35 +298,31 @@ lower_saxony_2025 and pypsa_eur_germany_100 (D-169; `NETWORKS=` for the others),
 with seed 0 (D-407, D-408; `SCENARIOS=drop` or `resend` narrows, `RESEND_SEEDS="1 2"` adds resend seeds, D-543); `esb-plot runs` draws the lossy runs in
 `plots/loss` and `plots/loss_convergence` only, every other run figure from the lossless runs (D-410, D-433, D-558).
 
-`esb-plot` (plan B4, D-157–D-163; extra `[plot]`) draws every figure twice, interactive HTML and a
-PDF for print, next to its data; convergence curves run over iteration, |gap| on a log axis (the
-end marker shows the sign: filled = above the optimum, open = below). The curves use the trace
-cost (units only): in `--grid-exchange` runs the import added after the run is in the gap bars
-but not in the curve, so a curve can end below its bar.
+`esb-plot` (plan B4, D-157–D-163; extra `[plot]`) draws every figure as interactive HTML next to its
+data, the paper figures (`plots.PAPER`, plan C14, D-581) also as PDF for print; convergence curves run over
+iteration, |gap| on a log axis (the end marker shows the sign: filled = above the optimum, open = below). The
+curves use the trace cost (units only): in `--grid-exchange` runs the import added after the run is in the final
+gap but not in the curve, so a curve can end off it.
 - `esb-plot sweeps [ROOT]` (default `outputs/sweeps`): per sweep `plots/convergence` (|gap| and
-  imbalance in % of the demand as the solved rule, D-497, per tuning day; HTML every candidate, failed dashed; PDF the chosen set + the 5 best)
+  imbalance in % of the demand as the solved rule, D-497, per tuning day; every candidate, failed dashed, the chosen set bold)
   and `plots/grid` (consensus: heatmap of the worst-day score per step variant, ★ chosen,
   × failed, · pruned; admm: iterations and gap per day vs. ρ; deed_admm: the same vs. γ, one
-  column per β, D-185; diffusion: the same vs. μ, its ηα / μ_IS variants in one column; exact_diffusion: the same vs. μ); per algorithm
-  `ROOT/plots/overview_<algorithm>` (chosen set's mean tuning-day gap, batch network × topology; colour log |gap|,
-  text the signed gap, D-496); and
+  column per β, D-185; diffusion: the same vs. μ, its ηα / μ_IS variants in one column; exact_diffusion: the same vs. μ); and
   `ROOT/plots/winners_convergence` (every batch-network sweep's chosen set only: |gap| per tuning day vs.
   iteration, network × topology, ◆ = solved; each curve its worst |gap| per log-spaced bin, D-435–D-438) and
   `ROOT/plots/winners_worst_day` and `winners_best_day` (the same, one curve per sweep: its worst / best tuning
   day — the days ranked solved before unsolved, then by `solved_at` or |gap|; D-442, D-443, D-460). The winners
   figures draw a dash per algorithm; their PDF has no title and full text width (680 px, D-494). For the paper
-  (plan C13, D-554–D-557) `ROOT/plots/tuning`: |gap| of every candidate × tuning day that ran (a pruned day did
-  not, a failed one = ∞) of the batch-network sweeps, one box per algorithm per network, topologies pooled, every
+  (plan C13, D-554–D-557) `ROOT/plots/tuning`: |gap| of each sweep's chosen set on its tuning days (D-568; a failed
+  run = ∞) of the batch-network sweeps, one box per algorithm per network, topologies pooled, every
   run a point beside its box, the 0.1 % tuning target dotted; box statistics on log₁₀ |gap|, clipped at 1e-4 %.
 - `esb-plot networks [ROOT]` (default `outputs`; plan C12, D-544–D-547): `plots/networks`, the three batch
   networks side by side at full text width — buses at the x, y of their PyPSA source (SYN-50 has none: a seeded
   spring layout, titled "schematic"), grey lines = the grid topology, a pie per bus: area ∝ the bus's peak demand
   within its network, slices = the shares of its capacity by band (as `plots/dispatch_*`, D-551).
 - `esb-plot runs [ROOT]` (default `outputs`; lossless runs, except `plots/loss` and `plots/loss_convergence`; no pass/fail and no 0.1 % line —
-  the run figures compare gaps to the optimum and between algorithms, D-514): `plots/gap`, `plots/effort`
-  (iterations and messages of the whole run, D-516) per network × day and topology, and
-  `plots/convergence_<network>_<day>_[no]storage` (all algorithms per topology, log iterations, imbalance as the
-  sweeps', D-497); for the paper (plan C4, one
+  the run figures compare gaps to the optimum and between algorithms, D-514; no `gap`, `effort`,
+  `convergence_*` since plan C14, D-583): for the paper (plan C4, one
   column, D-419–D-425) `plots/accuracy` (heatmap algorithm × network/topology: colour = median |gap|, log, clipped
   at 1e-4 %; text = the median |gap| in %, D-517), `plots/messages` (same layout: median messages of the whole run,
   D-516), `plots/anytime` (plan C10, D-516, D-519; one row at full text width, plan C12, D-548: median |gap| of the
@@ -349,7 +345,8 @@ but not in the curve, so a curve can end below its bar.
   `resources/prepared/<network>.nc`); `plots/winners_day_<season>_[no]storage` (per season × storage: every
   algorithm's run with its tuned set on each network's day of that season, in the winners layout — network ×
   topology, without the tuning target's line and ◆, D-461, D-514); `plots/dispatch_<network>_<day>_[no]storage` (plan
-  C11, D-530–D-533: one day's schedule per lossless complete-topology case, central + one panel per algorithm, four per
+  C11, D-530–D-533: one day's schedule of the lossless complete-topology case, only the cases in `plots.DISPATCH`
+  (plan C14, D-580; the paper's), central + one panel per algorithm, four per
   row, the legend in the last cell; bands stacked in GW — renewables = the pre-dispatched units, the rest by carrier
   from `resources/prepared/<network>.nc` —, charging below 0, demand as a step line). Labels in every run figure (D-523–D-527): the
   paper's algorithm short forms (`plots.LABELS`: ADMM, DEED-ADMM, exact diffusion, DPD-TV), the batch networks by
@@ -440,7 +437,7 @@ src/energy_scheduling_benchmark/
 │   └── dummy.py      # dummy merit-order algorithm (test fixture), setup
 ├── tune.py       # esb-tune: parameter sweep for one algorithm × network × topology
 ├── compare.py    # esb-compare: cost gap of every run vs. its central run
-├── plots.py      # esb-plot: sweep + run figures (plotly, HTML + PDF)
+├── plots.py      # esb-plot: sweep + run figures (plotly, HTML; PDF for the paper figures)
 ├── world.py      # mango world: bus agents, topologies, counted lossy links, leader = first bus
 ├── run.py        # esb-run: one run end-to-end
 └── outputs.py    # schedule.csv + meta.json + trace.csv; Outcome, IterationTrace
