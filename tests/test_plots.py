@@ -69,7 +69,7 @@ def test_sweep_plots(monkeypatch, tmp_path):
     assert lines["winners_best_day"] == sorted(algs)
     assert len(lines["winners_convergence"]) == len(starts) * len(algs)
     _written(tmp_path / "plots", "tuning")  # 2026-12-11 D-555
-    # 2026-12-14 C14 D-589: every candidate's runs, HTML only
+    # 2026-12-14 C14 D-590: every candidate's runs, HTML only
     _written(tmp_path / "plots", "tuning_all", "tuning_all_violin")
 
 
@@ -390,8 +390,8 @@ def test_tuning_markers(monkeypatch, tmp_path):
 
 
 def test_tuning_all(monkeypatch, tmp_path):
-    # 2026-12-14 C14 D-586–D-588: every candidate × day that ran (skipped left out, failed = ∞), as
-    # markers (D-588) and as one violin per algorithm × network with the diverged runs counted (D-587)
+    # 2026-12-14 C14 D-587–D-589: every candidate × day that ran (skipped left out, failed = ∞), as
+    # markers (D-589) and as one violin per algorithm × network with the diverged runs counted (D-588)
     import pandas as pd
 
     figs = {}
