@@ -172,7 +172,11 @@ def test_run_plots(monkeypatch, tmp_path):
     assert not (tmp_path / "plots" / "anytime_messages.pdf").exists()
     # 2026-12-11 D-548: iterations, messages, simulated time in one row
     titles = [a.title.text for a in figs["anytime"].select_xaxes()]
-    assert titles == ["iteration", "messages sent (every hop)", "simulated time [hop delays]"]
+    assert titles == [
+        "iteration",
+        "messages sent (every hop)",
+        "simulated time [hop delays]",
+    ]
     # D-550: one point per lossless run with a gap, ● / ▼ by its sign, hollow = a bound broken
     points = [t for t in figs["feasibility"].data if t.x[0] is not None]
     assert sum(len(t.x) for t in points) == 3  # central and the lossy run are not drawn
@@ -199,12 +203,22 @@ def test_run_plots(monkeypatch, tmp_path):
         t.meta for t in figs["winners_day_winter_storage"].data if t.mode == "lines"
     ]
     assert lines == ["consensus"]
+    # 2026-12-14 D-608: the run figure at the runs' 10⁻⁴ floor
+    winners = figs["winners_day_winter_storage"]
+    assert min(min(t.y) for t in winners.data if t.mode == "lines") >= 1e-4
+    assert winners.layout.yaxis.ticktext[0] == "≤ " + plots._pow10(-4)
     # 2026-12-10 D-530–D-533: central + one panel per lossless complete run, ALGORITHMS order; the
     # bands from the network: wind (carrier onwind, pre-dispatched) → renewables, coal, battery
     _written(tmp_path / "plots", "dispatch_toy_20240101_storage")
     fig = figs["dispatch_toy_20240101_storage"]
     titles = [a.text for a in fig.layout.annotations]
-    assert titles == ["central", "consensus", "ADMM", "dummy"]
+    assert titles == [
+        "central",
+        "consensus",
+        "ADMM",
+        "dummy",
+        "GW",
+    ]  # 2026-12-14 D-604: one y title
     names = {t.name for t in fig.data}
     assert {"renewables", "lignite, coal", "storage", "demand"} <= names
     assert "wind" not in names
@@ -430,7 +444,8 @@ def test_tuning_all(monkeypatch, tmp_path):
 
 
 def test_loss_convergence(monkeypatch, tmp_path):
-    # 2026-12-11 D-558: x in hop delays (lossless 0.01 s, lossy 1 s); 0 % in both rows
+    # 2026-12-11 D-558: x in hop delays (lossless 0.01 s, lossy 1 s); 2026-12-14 D-607: no 0 % column,
+    # the lossless median a grey line in both rows
     import pandas as pd
 
     figs = {}
@@ -449,14 +464,58 @@ def test_loss_convergence(monkeypatch, tmp_path):
     )  # fmt: skip
     plots.loss_convergence(rows, tmp_path / "lc")
     lines = figs["lc"].data
-    # drop row: lossless, then the drop run; resend row: lossless only (no resend run)
-    assert [(t.xaxis, t.yaxis) for t in lines] == [
-        ("x", "y"),
-        ("x2", "y2"),
-        ("x3", "y3"),
+    # one column (5 %): drop row = grey lossless, then the drop run; resend row = grey lossless only
+    assert [(t.xaxis, t.yaxis, t.name) for t in lines] == [
+        ("x", "y", "lossless"),
+        ("x", "y", "ADMM"),
+        ("x2", "y2", "lossless"),
     ]
+    assert [t.showlegend for t in lines] == [True, True, False]
+    assert lines[0].line.color == "#bbbbbb"
     assert lines[0].x[0] == pytest.approx(1) and lines[0].x[-1] == pytest.approx(3)
     assert lines[1].y[-1] == pytest.approx(100)  # |gap| 100 %
+
+
+def test_heatmap_merges_equal_rows(monkeypatch, tmp_path):
+    # 2026-12-14 D-606: algorithms with the same value in every cell share one row, named by all of them
+    import pandas as pd
+
+    figs = {}
+    monkeypatch.setattr(
+        plots, "save", lambda fig, path, **kw: figs.setdefault(path.name, fig)
+    )
+    v = pd.Series(
+        [5.0, 7.0, 9.0, 7.0, 9.0, 7.0, 9.0],
+        index=pd.MultiIndex.from_tuples(
+            [("admm", "n", "ring")]
+            + [(a, "n", tp) for a in ("diffusion", "exact_diffusion", "dpd_tv") for tp in ("complete", "ring")],
+            names=["algorithm", "network", "topology"],
+        ),
+    )  # fmt: skip
+    plots.heatmap(v, v.map(plots._si), tmp_path / "m", "messages", merge=True)
+    assert list(figs["m"].data[0].y) == [
+        "ADMM",
+        "diffusion<br>exact diffusion<br>DPD-TV",
+    ]
+
+
+def test_quality_budget_line(monkeypatch, tmp_path):
+    # 2026-12-14 D-605: the runs that used up their iteration budget — a dotted line at their simulated time
+    import pandas as pd
+
+    figs = {}
+    monkeypatch.setattr(
+        plots, "save", lambda fig, path, **kw: figs.setdefault(path.name, fig)
+    )
+    rows = pd.DataFrame(
+        {"network": "n", "algorithm": ["admm", "consensus"], "gap_pct": [0.1, 1.0],
+         "stop_reason": ["converged", "max_iter"], "iterations": [30, 10000],
+         "sim_time_s": [0.6, 100.0], "loss_rate": 0.0}
+    )  # fmt: skip
+    plots.quality(rows, tmp_path / "q")
+    (line,) = figs["q"].layout.shapes
+    assert line.y0 == pytest.approx(4)  # 100 s ÷ 0.01 s = 10⁴ hop delays, on log₁₀
+    assert figs["q"].layout.annotations[0].text == "budget: 10 000 iterations"
 
 
 def test_network_maps(monkeypatch, tmp_path):
