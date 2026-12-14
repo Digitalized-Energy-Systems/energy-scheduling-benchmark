@@ -46,7 +46,9 @@ def test_sweep_plots(monkeypatch, tmp_path):
     chosen = plots.chosen(plots.json.loads((store / "sweep.json").read_text()))
     other = table[(table.candidate != chosen) & table.folder.notna()].folder.iloc[0]
     (store / other / "trace.csv").write_text("")
-    plots.main(["sweeps", str(tmp_path)])
+    out = tmp_path / "figs"  # 2026-12-14 C15 D-596: the summary figures go to --out
+    plots.main(["sweeps", str(tmp_path), "--out", str(out)])
+    assert not (tmp_path / "plots").exists()
     for alg in algs:
         _written(
             tmp_path / alg / "toy" / "ring_storage" / "plots", "convergence", "grid"
@@ -57,20 +59,20 @@ def test_sweep_plots(monkeypatch, tmp_path):
         # D-159: every candidate that ran, the chosen set among them
         curves = seen[alg, "convergence"]
         assert plots.chosen(record) in curves and len(curves) > 1
-    _written(tmp_path / "plots", "winners_convergence")
+    _written(out, "winners_convergence")
     # 2026-12-14 C14 D-583: no overview_<algorithm> (tuning shows the same chosen sets)
-    assert not list((tmp_path / "plots").glob("overview_*"))
+    assert not list((out).glob("overview_*"))
     # D-435: every algorithm's chosen set is in the winners figure (spy key = root's parts[-3])
     assert seen[tmp_path.parts[-3], "winners_convergence"] == set(algs)
     # 2026-12-08 D-442: one curve per sweep (its worst day) instead of one per tuning day
-    _written(tmp_path / "plots", "winners_worst_day")
+    _written(out, "winners_worst_day")
     assert lines["winners_worst_day"] == sorted(algs)
-    _written(tmp_path / "plots", "winners_best_day")  # 2026-12-08 D-460
+    _written(out, "winners_best_day")  # 2026-12-08 D-460
     assert lines["winners_best_day"] == sorted(algs)
     assert len(lines["winners_convergence"]) == len(starts) * len(algs)
-    _written(tmp_path / "plots", "tuning")  # 2026-12-11 D-555
+    _written(out, "tuning")  # 2026-12-11 D-555
     # 2026-12-14 C14 D-589: every candidate's runs, HTML only
-    _written(tmp_path / "plots", "tuning_all", "tuning_all_violin")
+    _written(out, "tuning_all", "tuning_all_violin")
 
 
 def test_rank_days_as_select():
