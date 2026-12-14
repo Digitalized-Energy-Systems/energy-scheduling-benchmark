@@ -859,6 +859,7 @@ def _box_panel(fig, df: pd.DataFrame, value: str, title: str, order: list, row: 
             x=df["x"][m], y=v[m], name=label(alg), legendgroup=alg, showlegend=row == 1, meta=f"{row} {alg}",
             marker=dict(color=color(alg), size=3), line_width=1, boxpoints=points, jitter=0.3,
             pointpos=-1.6 if points == "all" else 0, row=row, col=1,
+            offsetgroup=alg,  # 2026-12-14 D-574: boxmode="group" alone groups the boxes of all panels together
         )  # fmt: skip
     k = np.arange(lo, hi + 1)
     text = [_pow10(e) for e in k]
