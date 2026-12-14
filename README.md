@@ -319,7 +319,8 @@ gap but not in the curve, so a curve can end off it.
   axis clipped at 1e-8 % (the sweeps run the full budget with the stop rules off, D-196), the 0.1 % tuning target dotted.
   `ROOT/plots/tuning_all` (the same over every candidate × tuning day that ran, no pilot runs, D-586, D-588) and
   `ROOT/plots/tuning_all_violin` (those runs as one violin per algorithm × network, topologies pooled, quartile box
-  inside, the diverged runs as one ✕ with their count on the "∞ diverged" row, D-587) — HTML only (D-589).
+  inside, the diverged runs as one ✕ with their count on the "∞ diverged" row, D-587) — `tuning_all` HTML only (D-589), `tuning_all_violin` also as PDF, in the
+  paper appendix (D-591).
 - `esb-plot networks [ROOT]` (default `outputs`; plan C12, D-544–D-547): `plots/networks`, the three batch
   networks side by side at full text width — buses at the x, y of their PyPSA source (SYN-50 has none: a seeded
   spring layout, titled "schematic"), grey lines = the grid topology, a pie per bus: area ∝ the bus's peak demand
