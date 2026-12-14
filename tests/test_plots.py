@@ -11,9 +11,10 @@ from .test_tune import _args, _grid  # noqa: E402
 
 
 def _written(folder, *names):
+    """Each figure's HTML; its PDF only for a paper figure (2026-12-14 C14 D-581)."""
     for name in names:
-        for ext in ("html", "pdf"):
-            assert (folder / f"{name}.{ext}").stat().st_size > 0, f"{name}.{ext}"
+        assert (folder / f"{name}.html").stat().st_size > 0, f"{name}.html"
+        assert (folder / f"{name}.pdf").exists() == (name in plots.PAPER), f"{name}.pdf"
 
 
 def test_sweep_plots(monkeypatch, tmp_path):
@@ -28,17 +29,14 @@ def test_sweep_plots(monkeypatch, tmp_path):
     algs = ("consensus", "admm", "deed_admm")
     for alg in algs:
         tune.sweep(_args(algorithm=alg, start=starts, max_iter=300, out=tmp_path))
-    # D-159: the convergence PDF keeps the chosen set (+ PDF_BEST others; 0 here), the HTML all
-    monkeypatch.setattr(plots, "PDF_BEST", 0)
     seen, lines, save = {}, {}, plots.save
 
     def spy(fig, path, *a, **kw):
-        html = {t.meta for t in fig.data}
         lines[path.name] = sorted(
             t.meta for t in fig.data if getattr(t, "mode", None) == "lines"
         )
-        save(fig, path, *a, **kw)  # leaves fig.data = the PDF's traces
-        seen[path.parent.parent.parts[-3], path.name] = html, {t.meta for t in fig.data}
+        seen[path.parent.parent.parts[-3], path.name] = {t.meta for t in fig.data}
+        save(fig, path, *a, **kw)
 
     monkeypatch.setattr(plots, "save", spy)
     monkeypatch.setattr(plots, "BATCH_NETWORKS", ("toy",))  # D-436: only batch networks
@@ -56,13 +54,14 @@ def test_sweep_plots(monkeypatch, tmp_path):
         record = plots.json.loads(
             (tmp_path / alg / "toy" / "ring_storage" / "sweep.json").read_text()
         )
-        html, pdf = seen[alg, "convergence"]
-        assert pdf == {plots.chosen(record)} and len(html) > 1
-    _written(
-        tmp_path / "plots", *(f"overview_{a}" for a in algs), "winners_convergence"
-    )
+        # D-159: every candidate that ran, the chosen set among them
+        curves = seen[alg, "convergence"]
+        assert plots.chosen(record) in curves and len(curves) > 1
+    _written(tmp_path / "plots", "winners_convergence")
+    # 2026-12-14 C14 D-583: no overview_<algorithm> (tuning shows the same chosen sets)
+    assert not list((tmp_path / "plots").glob("overview_*"))
     # D-435: every algorithm's chosen set is in the winners figure (spy key = root's parts[-3])
-    assert seen[tmp_path.parts[-3], "winners_convergence"][0] == set(algs)
+    assert seen[tmp_path.parts[-3], "winners_convergence"] == set(algs)
     # 2026-12-08 D-442: one curve per sweep (its worst day) instead of one per tuning day
     _written(tmp_path / "plots", "winners_worst_day")
     assert lines["winners_worst_day"] == sorted(algs)
@@ -137,6 +136,10 @@ def test_run_plots(monkeypatch, tmp_path):
         save(fig, path, *a, **kw)
 
     monkeypatch.setattr(plots, "save", spy)
+    # 2026-12-14 C14 D-580: only the DISPATCH cases are drawn — here the toy run's
+    toy = "dispatch_toy_20240101_storage"
+    monkeypatch.setattr(plots, "DISPATCH", (toy,))
+    monkeypatch.setattr(plots, "PAPER", plots.PAPER | {toy})
     common = ["--network", "toy", "--topology", "complete", "--hours", "6"]
     common += ["--out", str(tmp_path)]
     for alg in ("central", "consensus", "admm", "dummy"):  # dummy: no trace.csv
@@ -149,7 +152,9 @@ def test_run_plots(monkeypatch, tmp_path):
     # 2026-12-01 D-330: a run that never iterated leaves an empty trace.csv: no curve, no crash
     next(tmp_path.glob("toy/admm/*/trace.csv")).write_text("")
     plots.main(["runs", str(tmp_path)])
-    _written(tmp_path / "plots", "gap", "effort", "convergence_toy_20240101_storage")
+    # 2026-12-14 C14 D-583: no gap, effort, convergence_* (D-161)
+    for name in ("gap", "effort", "convergence_toy_20240101_storage"):
+        assert not (tmp_path / "plots" / f"{name}.html").exists()
     _written(
         tmp_path / "plots",
         "accuracy",
