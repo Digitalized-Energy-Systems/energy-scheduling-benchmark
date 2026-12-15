@@ -20,8 +20,8 @@ Usage::
     esb-plot … --out DIR     # the ROOT/plots figures into DIR instead; per-sweep <sweep>/plots/ stay (C15, D-596)
 
 ``runs`` also draws the paper figures of plan C4 (D-419–D-425): ``accuracy`` and ``messages``
-(heatmaps algorithm × network/topology); of plan C5 (D-426–D-433): ``loss`` (gap under drop, time
-under resend vs. loss rate); the heatmaps ``iterations``, ``sim_time``, ``wall_time`` and ``balance``
+(horizontal bars per algorithm × topology, a panel per network, D-617); of plan C5 (D-426–D-433): ``loss`` (gap under drop, time
+under resend vs. loss rate); the same bars for ``iterations``, ``sim_time``, ``wall_time`` and ``balance``
 and the ``scaling`` figure (messages per iteration vs. bus agents) (D-439–D-441);
 ``winners_day_<season>_[no]storage`` (every algorithm's tuned run per season, D-461); ``anytime``
 (median |gap| vs. iterations, messages and simulated time, plan C10, D-516, D-520; one row, plan C12,
@@ -38,7 +38,6 @@ from __future__ import annotations
 import argparse
 import functools
 import json
-import textwrap
 from pathlib import Path
 
 import networkx as nx
@@ -504,7 +503,7 @@ def plot_sweeps(root: Path, out: Path | None = None) -> None:
 
 def plot_runs(root: Path, out: Path | None = None) -> None:
     """The run figures of the module docstring (C4, C5, C10–C13, D-439–D-441); 2026-12-14 C14 D-583:
-    no ``gap``, ``effort``, ``convergence_*`` (D-161) — the heatmaps, boxes and ``winners_day_*`` show them."""
+    no ``gap``, ``effort``, ``convergence_*`` (D-161) — the bars, boxes and ``winners_day_*`` show them."""
     out = (
         out or root / "plots"
     )  # 2026-12-14 C15 D-596: --out (the workspace passes docs/plots/runs)
@@ -537,26 +536,23 @@ def plot_runs(root: Path, out: Path | None = None) -> None:
     rows["sim_time"] = rows.sim_time_s
     # 2026-12-08 D-441: the communication pattern alone, for the scaling figure
     rows["per_iteration"] = rows.messages_sent / rows.iterations.replace(0, np.nan)
-    # 2026-12-07 D-390, D-421–D-424: one-column heatmaps for the paper
+    # 2026-12-07 D-390, D-421–D-424: one-column figures for the paper (bars since D-617)
     # shortcut: one variant per algorithm (as run_all.sh runs them), group by label to compare variants
     cells = rows.groupby(["algorithm", "network", "topology"])
-    # 2026-12-09 D-517: the text is the median itself
     gap = cells.gap_pct.agg(lambda g: g.abs().median())
-    heatmap(gap, gap.map(_pct), out / "accuracy", "median |gap| [%]", floor=1e-4)
+    bars(gap, out / "accuracy", "median |gap| [%]", floor=1e-4)
     feasibility(rows, out / "feasibility")  # 2026-12-11 D-550
     quality(rows, out / "quality")  # 2026-12-11 D-556
-    # 2026-12-08 D-439: every effort metric as the messages heatmap (D-423), whole run (D-516)
+    # 2026-12-08 D-439: every effort metric as the messages figure (D-423), whole run (D-516)
     for col, title in (
         ("messages", "messages"), ("iterations", "iterations"),
         ("sim_time", "simulated time [s]"), ("wall_time", "wall time [s]"),
     ):  # fmt: skip
-        v = cells[col].median()
-        heatmap(v, v.map(_si), out / col, title, merge=col == "messages")  # D-606
-    # 2026-12-08 D-440, 2026-12-09 D-517: colour and text = the median imbalance
-    imbalance = cells.imbalance_pct.median()
-    heatmap(
-        imbalance, imbalance.map(_pct), out / "balance",
-        "median imbalance [% of demand]", floor=1e-4,
+        bars(cells[col].median(), out / col, title, merge=col == "messages")  # D-606
+    # 2026-12-08 D-440: the median imbalance
+    bars(
+        cells.imbalance_pct.median(), out / "balance", "median imbalance [% of demand]",
+        floor=1e-4,
     )  # fmt: skip
     # 2026-12-09 D-516, D-520; 2026-12-11 D-548, D-549: iterations, messages and simulated time in one
     anytime(rows, out / "anytime")
@@ -604,67 +600,55 @@ def _ordered(algorithms) -> list[str]:
     )
 
 
-def _si(v: float) -> str:
-    """1.58M, 228k, 950 — the cell text of the message heatmap (D-423)."""
-    for d, s in ((1e6, "M"), (1e3, "k")):
-        if v >= d:
-            return f"{v / d:.3g}{s}"
-    return f"{v:.3g}"
-
-
-def _pct(v: float) -> str:
-    """≤10⁻⁴ (the heatmaps' floor), 0.0005, 0.074, 4.5, 14 — a % heatmap's cell text (D-517;
-    2026-12-10 D-525: no e notation)."""
-    if v < 1e-4:
-        return "≤10⁻⁴"  # plotly sizes all cell text by the longest string: <sup> would count
-    return f"{v:.1g}" if v < 0.01 else f"{v:.2g}" if v < 10 else f"{v:.0f}"
-
-
-def heatmap(
-    value: pd.Series, text: pd.Series, path: Path, title: str, floor=None, merge=False
-) -> None:
-    """D-424: rows = algorithms, columns = network × topology; colour = log₁₀ *value* (clipped at
-    *floor*, D-422), *text* in the cells; *merge* (2026-12-14 D-606): algorithms with the same value in
-    every cell share one row, labelled with all their names."""
-    v = value.unstack(["network", "topology"])
-    v = v.loc[_ordered(v.index)]
-    names = [label(a) for a in v.index]
+def bars(value: pd.Series, path: Path, title: str, floor=None, merge=False) -> None:
+    """2026-12-15 D-617 (Rico; were heatmaps, D-424): horizontal bars of *value* (the median per
+    algorithm × network × topology), one panel per network (D-526 order, D-527 short names), a block
+    of complete / grid / ring rows per algorithm; log₁₀, clipped at *floor* (D-422) — a bar there is
+    "≤ floor" as text; no numbers (the HTML hover has them). *merge* (2026-12-14 D-606): algorithms
+    with the same value in every cell share one grey block, labelled with all their names."""
+    algs = _ordered(value.index.unique("algorithm"))
+    names = {a: label(a) for a in algs}
     if merge:
-        same = v.astype(str).agg(" ".join, axis=1)  # a row's key, NaN equal to NaN
-        names = [
-            "<br>".join(label(b) for b in v.index[same == same[a]]) for a in v.index
-        ]
-        keep = ~same.duplicated().to_numpy()
-        v, names = v[keep], [n for n, k in zip(names, keep, strict=True) if k]
-    # 2026-12-10 D-526: networks in BATCH_NETWORKS order, as the winners figures
+        key = value.unstack(["network", "topology"]).astype(str).agg(" ".join, axis=1)
+        names = {
+            a: "<br>".join(label(b) for b in algs if key[b] == key[a]) for a in algs
+        }
+        algs = [a for i, a in enumerate(algs) if key[a] not in set(key[algs[:i]])]
+    # a value of 0 (e.g. no messages) has no log: no bar
+    v, axis = _log_axis(value, floor, title)
+    v, lo = v.replace(-np.inf, np.nan), axis["tickvals"][0]
     rank = {n: i for i, n in enumerate(BATCH_NETWORKS)}
-    v = v[sorted(v.columns, key=lambda c: (rank.get(c[0], len(rank)), c))]
-    # a cell of 0 (e.g. no messages) has no log: drawn empty, its text stays
-    z = np.log10(v.clip(lower=floor) if floor else v).replace(-np.inf, np.nan)
-    ticks = np.arange(np.floor(np.nanmin(z)), np.ceil(np.nanmax(z)) + 1)
-    low = np.log10(floor) if floor else -np.inf
-    fig = go.Figure(
-        go.Heatmap(
-            z=z.to_numpy(float), y=names, customdata=v.to_numpy(float),
-            # network names wrap at "_" (lines ≤ 13 characters) to fit over their three cells;
-            # 2026-12-10 D-527: the batch networks by their short names
-            x=[["<br>".join(textwrap.wrap(SHORT_NAMES.get(n, n).replace("_", "_ "), 13)).replace(" ", "")
-                for n, _ in v.columns],
-               [tp for _, tp in v.columns]],
-            text=text.unstack(["network", "topology"]).loc[v.index, v.columns],
-            texttemplate="%{text}", hovertemplate="%{y} · %{x}: %{customdata:.3g}<extra></extra>",
-            colorscale="Blues", xgap=2, ygap=2,
-            colorbar=dict(
-                title=dict(text=title, side="top"), orientation="h", y=1.02, yanchor="bottom",
-                thickness=10, tickvals=ticks,
-                ticktext=[("≤ " if k <= low else "") + _pow10(k) for k in ticks],
-            ),
-        )
+    nets = sorted(
+        value.index.unique("network"), key=lambda n: (rank.get(n, len(rank)), n)
+    )
+    rows = [(a, t) for a in algs for t in sorted(value.index.unique("topology"))]
+    fig = make_subplots(
+        rows=1, cols=len(nets), shared_yaxes=True, horizontal_spacing=0.04, x_title=title,
+        subplot_titles=[SHORT_NAMES.get(n, n) for n in nets],
+    )  # fmt: skip
+    for col, net in enumerate(nets, 1):
+        x = np.array([v.get((a, net, t), np.nan) for a, t in rows])
+        fig.add_bar(
+            row=1, col=col, orientation="h", base=lo, x=x - lo,
+            y=[[names[a] for a, _ in rows], [t for _, t in rows]],
+            marker_color=[color(a) if names[a] == label(a) else "#999" for a, _ in rows],
+            text=["≤ " + _pow10(lo) if floor and e <= np.log10(floor) else "" for e in x],
+            textposition="outside", textfont_size=9, cliponaxis=False,
+            customdata=[value.get((a, net, t), np.nan) for a, t in rows],
+            hovertemplate=f"%{{y}} · {SHORT_NAMES.get(net, net)}: %{{customdata:.3g}}<extra></extra>",
+        )  # fmt: skip
+    # every second decade, small and level: a panel is ~60 px wide; the floor's "≤" is in the bars' text
+    ticks = axis["tickvals"][::2]
+    fig.update_xaxes(
+        tickvals=ticks, ticktext=[_pow10(k) for k in ticks], tickangle=0, tickfont_size=9,
+        range=[lo, axis["range"][1]], showgrid=True,
     )  # fmt: skip
     fig.update_yaxes(autorange="reversed")
-    fig.update_xaxes(tickangle=-90)
-    fig.update_layout(font_size=11, margin=dict(l=10, r=10, t=10, b=10))
-    save(fig, path, width=340, height=330)
+    fig.update_annotations(font_size=11)  # the network titles and the x title
+    fig.update_layout(
+        showlegend=False, font_size=11, margin=dict(l=10, r=10, t=20, b=55)
+    )
+    save(fig, path, width=340, height=100 + 16 * len(rows))
 
 
 def anytime(rows: pd.DataFrame, path: Path, axes: dict | None = None) -> None:

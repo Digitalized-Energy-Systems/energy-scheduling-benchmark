@@ -189,11 +189,11 @@ def test_run_plots(monkeypatch, tmp_path):
     _written(
         tmp_path / "plots", "iterations", "sim_time", "wall_time", "balance", "scaling"
     )
-    # 2026-12-09 D-515: no pass/fail figure; D-517: the accuracy text is the median |gap|
+    # 2026-12-09 D-515: no pass/fail figure
     assert not (tmp_path / "plots" / "failures.pdf").exists()
-    acc = figs["accuracy"].data[0]
-    medians = plots.np.ravel(acc.customdata)
-    assert list(plots.np.ravel(acc.text)) == [plots._pct(v) for v in medians]
+    # 2026-12-15 D-617: bars, a panel per network; "≤ 10⁻⁴" exactly where the median is at the floor
+    for t in figs["accuracy"].data:
+        assert [bool(s) for s in t.text] == [v <= 1e-4 for v in t.customdata]
     # the toy network's 4 bus agents, not its units; consensus on complete: ≥ 4 · 3 per iteration
     consensus = next(t for t in figs["scaling"].data if t.name == "consensus")
     assert list(consensus.x) == [4] and consensus.y[0] >= 12
@@ -299,20 +299,13 @@ def test_gap_pct_edges():
     assert plots.np.isnan(plots.gap_pct([1.0], 0.0)[0])
 
 
-def test_tick_and_cell_text():
-    # 2026-12-10 D-525: powers of ten as 10ⁿ (plotly's power format), cells without e notation
+def test_tick_text():
+    # 2026-12-10 D-525: powers of ten as 10ⁿ (plotly's power format)
     assert [plots._pow10(k) for k in (-4, 0, 1, 2.9999999)] == [
         "10<sup>−4</sup>",
         "1",
         "10",
         "10<sup>3</sup>",
-    ]
-    assert [plots._pct(v) for v in (5e-5, 3.2e-3, 0.017, 4.5, 23.4)] == [
-        "≤10⁻⁴",
-        "0.003",
-        "0.017",
-        "4.5",
-        "23",
     ]
 
 
@@ -476,8 +469,9 @@ def test_loss_convergence(monkeypatch, tmp_path):
     assert lines[1].y[-1] == pytest.approx(100)  # |gap| 100 %
 
 
-def test_heatmap_merges_equal_rows(monkeypatch, tmp_path):
-    # 2026-12-14 D-606: algorithms with the same value in every cell share one row, named by all of them
+def test_bars_merge_equal_rows(monkeypatch, tmp_path):
+    # 2026-12-14 D-606, 2026-12-15 D-617: algorithms with the same value in every cell share one grey
+    # block, named by all of them
     import pandas as pd
 
     figs = {}
@@ -492,11 +486,13 @@ def test_heatmap_merges_equal_rows(monkeypatch, tmp_path):
             names=["algorithm", "network", "topology"],
         ),
     )  # fmt: skip
-    plots.heatmap(v, v.map(plots._si), tmp_path / "m", "messages", merge=True)
-    assert list(figs["m"].data[0].y) == [
-        "ADMM",
-        "diffusion<br>exact diffusion<br>DPD-TV",
-    ]
+    plots.bars(v, tmp_path / "m", "messages", merge=True)
+    bar = figs["m"].data[0]
+    assert (
+        list(bar.y[0]) == ["ADMM"] * 2 + ["diffusion<br>exact diffusion<br>DPD-TV"] * 2
+    )
+    assert list(bar.y[1]) == ["complete", "ring"] * 2
+    assert list(bar.marker.color[2:]) == ["#999", "#999"]
 
 
 def test_quality_budget_line(monkeypatch, tmp_path):
