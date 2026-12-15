@@ -83,7 +83,8 @@ finally calls `act(…, "set_schedule", …)`. Checklist: [Adding an algorithm](
 - messages: every hop of every message, control messages included; sent = delivered + lost, only
   the algorithms' own messages can be lost;
 - `sim_time_s` = simulated time of the stop, communication only (agents compute in zero simulated
-  time); `wall_time_s` = host time of the run, machine-dependent.
+  time); `wall_time_s` = host time of the run, machine-dependent. The computation is reported on its own
+  (`esb-compare --compute`, plan C21, D-649).
 
 ## Install
 
@@ -288,7 +289,21 @@ to the end of `trace.csv` plus the final meta values, empty = `solved` false —
 unserved demand is no win, and a stalled / diverged / is_not_converged run or a schedule more than 1e-3 MW / MWh
 outside its limits is never solved, D-321, D-325; `limit_only` = unsolved, but solved if the limit check were left
 out, D-421; these three say whether a test day still meets the tuning target, the tuning link only, D-518) plus
-a printed markdown table. Missing runs go to stderr: runs without
+a printed markdown table. `esb-compare --compute` instead reads the traced runs under `--root` (`esb-run --trace`)
+and writes `<root>/compute.csv`: computation per agent step per algorithm × network (median and slowest agent, in ms
+and in lossless hop delays of 10 ms) — an agent's busy time = the wall-clock gaps between its consecutive trace records
+(mango runs one agent at a time) less tracing's own cost per record, after the setup at t = 0, ÷ iterations (2026-12-15
+plan C21, D-649–D-653; `sim_time_s` stays communication only, D-112). Its calibration runs (grid, the winter day,
+storage on, 200 iterations; ≈ 100–300 MB of trace each, deleted after reading):
+
+```bash
+NETWORKS="synthetic_50 lower_saxony_2025 pypsa_eur_germany_100" SEASONS=winter STORAGE=on TOPOLOGIES=grid \
+  ALGORITHMS="admm consensus deed_admm diffusion dpd_tv exact_diffusion" EXTRA="--trace --set max_iter=200" \
+  REPORT=0 OUT=hpc-results/compute ./run_all.sh          # from the workspace root, serial (timing)
+esb-compare --root hpc-results/compute --compute && find hpc-results/compute -name 'mango_trace.*' -delete
+```
+
+Missing runs go to stderr: runs without
 their central run (skipped) and, per network, windows an algorithm setting lacks that other runs
 have. The batch over the standard grid is `../run_all.sh` (workspace root): all `esb-run`s (central on
 complete only, every other algorithm on every topology — admm too since D-380, D-167; fdgdm skipped since
@@ -458,7 +473,7 @@ src/energy_scheduling_benchmark/
 │   ├── dpd_tv.py  # DPD-TV (Camisa 2021): bus actor (relaxed local QP, μ from its duals), M, sweep grid, setup
 │   └── dummy.py      # dummy merit-order algorithm (test fixture), setup
 ├── tune.py       # esb-tune: parameter sweep for one algorithm × network × topology
-├── compare.py    # esb-compare: cost gap of every run vs. its central run
+├── compare.py    # esb-compare: cost gap of every run vs. its central run; --compute: computation per agent step
 ├── plots.py      # esb-plot: sweep + run figures (plotly, HTML; PDF for the paper figures)
 ├── world.py      # mango world: bus agents, topologies, counted lossy links, leader = first bus
 ├── run.py        # esb-run: one run end-to-end

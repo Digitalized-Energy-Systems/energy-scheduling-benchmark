@@ -16,6 +16,7 @@ Usage::
 
     esb-compare                       # outputs/ → outputs/compare.csv
     esb-compare --root runs --out runs/compare.csv
+    esb-compare --root runs --compute  # traced runs (esb-run --trace) → runs/compute.csv (plan C21)
 """
 
 from __future__ import annotations
@@ -23,11 +24,14 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from collections import Counter, defaultdict
+from datetime import datetime
 from pathlib import Path
 
 import pandas as pd
 
 from .tune import read_trace, solved_at
+from .world import DELAY_S
 
 
 def load_runs(root: Path) -> pd.DataFrame:
@@ -155,6 +159,45 @@ FAILED = ("stalled", "diverged", "is_not_converged")
 LIMIT_TOL = 1e-3
 
 
+def compute_time(root: Path) -> pd.DataFrame:
+    """Computation per agent step from the traced runs under *root* (``esb-run --trace``): per algorithm × network
+    the median and the slowest agent, in ms and in hop delays of the lossless runs (:data:`DELAY_S`).
+    2026-12-15 plan C21 (D-649–D-653, Rico): a reported metric — ``sim_time_s`` stays communication only (D-112)."""
+    rows = []
+    for path in sorted(root.glob("*/*/*/mango_trace.jsonl")):
+        busy, gaps, cost, last = defaultdict(float), Counter(), [], (None, 0.0, "")
+        with path.open() as f:  # streamed: a trace is hundreds of MB
+            for line in f:
+                r = json.loads(line)
+                if not r.get("sim_time"):  # t = 0: the setup, not a step
+                    continue
+                agent, t = (
+                    r.get("agent"),
+                    datetime.fromisoformat(r["timestamp"]).timestamp(),
+                )
+                # mango runs one agent at a time: a gap between two records of one agent is its work
+                if agent is not None and agent == last[0]:
+                    busy[agent] += t - last[1]
+                    gaps[agent] += 1
+                    if last[2] == "message.received" and r["event"] == "handler.called":
+                        cost.append(
+                            t - last[1]
+                        )  # nothing runs here but tracing (≈ 14 µs per record)
+                last = (agent, t, r["event"])
+        tracing = pd.Series(cost).median()
+        iterations = json.loads(path.with_name("meta.json").read_text())["iterations"]
+        ms = pd.Series(
+            {a: (busy[a] - gaps[a] * tracing) / iterations * 1e3 for a in busy}
+        )
+        network, algorithm = path.parts[-4:-2]
+        rows.append(dict(algorithm=algorithm, network=network, agents=len(ms), iterations=iterations,
+                         median_ms=ms.median(), max_ms=ms.max()))  # fmt: skip
+    df = pd.DataFrame(rows)
+    return df.assign(
+        median_hops=df.median_ms / (DELAY_S * 1e3), max_hops=df.max_ms / (DELAY_S * 1e3)
+    )
+
+
 def _solved_at(r, limits: bool = True) -> int | None:
     """``tune.solved_at`` on the run's ``trace.csv`` plus its final ``meta.json`` values as the
     last row (a solved run is solved in what it reports); the final values alone without a trace
@@ -204,7 +247,17 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--root", default="outputs", help="run folders (esb-run --out)")
     parser.add_argument("--out", help="CSV path (default: <root>/compare.csv)")
+    parser.add_argument(
+        "--compute", action="store_true",
+        help="computation per agent step from the traced runs (esb-run --trace) → <root>/compute.csv (plan C21)",
+    )  # fmt: skip
     args = parser.parse_args(argv)
+    if args.compute:  # 2026-12-15 plan C21 (D-651): its own CSV, compare.csv untouched
+        df = compute_time(Path(args.root))
+        out = Path(args.out or Path(args.root) / "compute.csv")
+        df.to_csv(out, index=False)
+        print(df.to_string(index=False), f"\n→ {out}", sep="\n")
+        return
     runs = load_runs(Path(args.root))
     if runs.empty:
         raise SystemExit(f"no runs under {args.root}/<network>/<algorithm>/<run>/")
