@@ -254,6 +254,10 @@ def main(argv: list[str] | None = None) -> None:
     args = parser.parse_args(argv)
     if args.compute:  # 2026-12-15 plan C21 (D-651): its own CSV, compare.csv untouched
         df = compute_time(Path(args.root))
+        if df.empty:
+            raise SystemExit(
+                f"no traced runs under {args.root}/<network>/<algorithm>/<run>/mango_trace.jsonl"
+            )
         out = Path(args.out or Path(args.root) / "compute.csv")
         df.to_csv(out, index=False)
         print(df.to_string(index=False), f"\n→ {out}", sep="\n")

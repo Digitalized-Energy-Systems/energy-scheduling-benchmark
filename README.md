@@ -299,8 +299,8 @@ storage on, 200 iterations; ≈ 100–300 MB of trace each, deleted after readin
 ```bash
 NETWORKS="synthetic_50 lower_saxony_2025 pypsa_eur_germany_100" SEASONS=winter STORAGE=on TOPOLOGIES=grid \
   ALGORITHMS="admm consensus deed_admm diffusion dpd_tv exact_diffusion" EXTRA="--trace --set max_iter=200" \
-  REPORT=0 OUT=hpc-results/compute ./run_all.sh          # from the workspace root, serial (timing)
-esb-compare --root hpc-results/compute --compute && find hpc-results/compute -name 'mango_trace.*' -delete
+  REPORT=0 OUT=../hpc-results/compute ./run_all.sh   # serial (timing); OUT is relative to energy-scheduling-benchmark/
+esb-compare --root hpc-results/compute --compute && find hpc-results/compute -name 'mango_trace.*' -delete  # workspace root
 ```
 
 Missing runs go to stderr: runs without
