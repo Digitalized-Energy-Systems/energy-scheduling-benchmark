@@ -369,7 +369,8 @@ gap but not in the curve, so a curve can end off it.
   (plan C14, D-580; the paper's), central + one panel per algorithm, four per
   row, the legend in the last cell; bands stacked in GW — renewables = the pre-dispatched units, the rest by carrier
   from `resources/prepared/<network>.nc` —, charging below 0, demand as a step line). Labels in every run figure (D-523–D-527): the
-  paper's algorithm short forms (`plots.LABELS`: ADMM, DEED-ADMM, exact diffusion, DPD-TV), the batch networks by
+  paper's algorithm short forms (`plots.LABELS`: DEED-ADMM, exact diffusion, DPD-TV; exchange ADMM, the coordinated
+  reference, as "ADMM (coordinator)" in black and last in every figure — plan C19, D-630–D-633), the batch networks by
   `datasets.SHORT_NAMES` (SYN-50, NI-67, DE-100) in the bar and winners figures and in `BATCH_NETWORKS` order,
   powers of ten as 10ⁿ, each axis title under its own panel.
 
@@ -424,7 +425,7 @@ Checklist (audit fix 10, D-341):
    schedule with `bus.unit_cost` (D-334); a peer algorithm copies the wiring of `consensus.py` (D-336).
 2. Register it in `algorithms.ALGORITHMS`: `run_all.sh` then runs it on every topology (a
    `FIXED_TOPOLOGY` row there if its result does not depend on the topology, D-167) and `esb-plot`
-   gives it the next colour (D-333).
+   gives it the next colour (D-333), before exchange ADMM (last, C19 D-631).
 3. A `[<name>]` section in `resources/tuned_parameters.toml` with its defaults, `max_iter` included.
 4. Tunable: `sweep_grid`, `SWEEP_RUN`, `VARIANT` — `esb-tune`, `hpc.sh submit` and `hpc_sweeps.sh` then
    take it (D-339); `esb-plot sweeps` draws its grid against ρ / μ / γ, else its first numeric parameter (D-338).

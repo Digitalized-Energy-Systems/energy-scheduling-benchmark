@@ -217,7 +217,7 @@ def test_run_plots(monkeypatch, tmp_path):
     assert titles == [
         "central",
         "consensus",
-        "ADMM",
+        "ADMM (coordinator)",  # 2026-12-15 C19 D-631: the reference after the peers
         "dummy",
         "GW",
     ]  # 2026-12-14 D-604: one y title
@@ -462,7 +462,7 @@ def test_loss_convergence(monkeypatch, tmp_path):
     # one column (5 %): drop row = grey lossless, then the drop run; resend row = grey lossless only
     assert [(t.xaxis, t.yaxis, t.name) for t in lines] == [
         ("x", "y", "lossless"),
-        ("x", "y", "ADMM"),
+        ("x", "y", "ADMM (coordinator)"),
         ("x2", "y2", "lossless"),
     ]
     assert [t.showlegend for t in lines] == [True, True, False]
@@ -491,10 +491,11 @@ def test_bars_merge_equal_rows(monkeypatch, tmp_path):
     plots.bars(v, tmp_path / "m", "messages", merge=True)
     bar = figs["m"].data[0]
     assert (
-        list(bar.y[0]) == ["ADMM"] * 2 + ["diffusion<br>exact diffusion<br>DPD-TV"] * 2
+        list(bar.y[0])
+        == ["diffusion<br>exact diffusion<br>DPD-TV"] * 2 + ["ADMM (coordinator)"] * 2
     )
     assert list(bar.y[1]) == ["complete", "ring"] * 2
-    assert list(bar.marker.color[2:]) == ["#999", "#999"]
+    assert list(bar.marker.color) == ["#999", "#999", "#000000", "#000000"]
 
 
 def test_quality_budget_line(monkeypatch, tmp_path):
@@ -533,21 +534,18 @@ def test_storage_figure(monkeypatch, tmp_path):
     )  # fmt: skip
     plots.storage_bars(rows, tmp_path / "s")
     gap, count = figs["s"].data
-    assert list(gap.y[0]) == ["ADMM", "ADMM", "DEED-ADMM", "DEED-ADMM"]
+    # 2026-12-15 C19 D-631: ADMM, the reference, last
+    assert list(gap.y[0]) == ["DEED-ADMM"] * 2 + ["ADMM (coordinator)"] * 2
     assert list(gap.y[1]) == ["no storage", "storage"] * 2
     assert list(gap.marker.opacity) == [0.4, 1.0, 0.4, 1.0]
     assert [bool(t) for t in gap.text] == [
-        False,
-        False,
         True,
         False,
+        False,
+        False,
     ]  # 1e-6 % at the floor
-    assert list(count.x) == [
-        0,
-        0,
-        1,
-        1,
-    ]  # a unit bound without storage, a storage bound with it
+    # a unit bound without storage, a storage bound with it
+    assert list(count.x) == [1, 1, 0, 0]
 
 
 def test_standard_days(monkeypatch, tmp_path):
