@@ -333,9 +333,10 @@ gap but not in the curve, so a curve can end off it.
 - `esb-plot runs [ROOT]` (default `outputs`; lossless runs, except `plots/loss` and `plots/loss_convergence`; no pass/fail and no 0.1 % line —
   the run figures compare gaps to the optimum and between algorithms, D-514; no `gap`, `effort`,
   `convergence_*` since plan C14, D-583): for the paper (plan C4, one
-  column, D-419–D-425) `plots/accuracy` (heatmap algorithm × network/topology: colour = median |gap|, log, clipped
-  at 1e-4 %; text = the median |gap| in %, D-517), `plots/messages` (same layout: median messages of the whole run,
-  D-516; algorithms equal in every cell share one row, D-606), `plots/anytime` (plan C10, D-516, D-519; one row at full text width, plan C12, D-548: median |gap| of the
+  column, D-419–D-425) `plots/accuracy` (horizontal bars, D-617: a block of complete / grid / ring rows per algorithm, a panel per
+  network; bar = median |gap|, log, clipped at 1e-4 % — a bar there reads "≤ 10⁻⁴"; no numbers, the HTML hover has
+  them), `plots/messages` (same layout: median messages of the whole run, D-516; algorithms equal in every cell share
+  one grey block, D-606), `plots/anytime` (plan C10, D-516, D-519; one row at full text width, plan C12, D-548: median |gap| of the
   runs at every budget of iterations, messages and simulated time in hop delays (D-599), topologies pooled; messages = `messages_sent`
   pro-rated over the iterations since the trace has no message count, D-520; a stopped run keeps its last value, a run
   before its first trace row or after a failed stop = ∞, not drawn; quartiles in the HTML hover) and
@@ -351,9 +352,9 @@ gap but not in the curve, so a curve can end off it.
   grey line, its key inside the panel, D-602) and `plots/loss_convergence` (plan C13, D-558: median |gap| vs. simulated
   time in hop delays, rows drop / resend, columns loss 1 / 5 / 20 %, the lossless medians as thin grey lines in every
   panel, D-607; networks, days, storage and seeds pooled, as
-  `plots/anytime`; an ADMM bus that missed a round repeats its last answer in the trace, D-560). The other metrics (D-439–D-441), in the heatmap
+  `plots/anytime`; an ADMM bus that missed a round repeats its last answer in the trace, D-560). The other metrics (D-439–D-441), in the same bar
   layout: `plots/iterations`, `plots/sim_time` and `plots/wall_time` (median of the whole run as `plots/messages`),
-  `plots/balance` (colour and text = median `imbalance_pct`, clipped at 1e-4 %, D-517); and `plots/scaling` (median messages per iteration of the whole run vs.
+  `plots/balance` (median `imbalance_pct`, clipped at 1e-4 %); and `plots/scaling` (median messages per iteration of the whole run vs.
   the network's bus agents, log–log, one panel per topology, one line per algorithm; agents counted from
   `resources/prepared/<network>.nc`); `plots/winners_day_<season>_[no]storage` (per season × storage: every
   algorithm's run with its tuned set on each network's day of that season, in the winners layout — network ×
@@ -364,8 +365,8 @@ gap but not in the curve, so a curve can end off it.
   row, the legend in the last cell; bands stacked in GW — renewables = the pre-dispatched units, the rest by carrier
   from `resources/prepared/<network>.nc` —, charging below 0, demand as a step line). Labels in every run figure (D-523–D-527): the
   paper's algorithm short forms (`plots.LABELS`: ADMM, DEED-ADMM, exact diffusion, DPD-TV), the batch networks by
-  `datasets.SHORT_NAMES` (SYN-50, NI-67, DE-100) in the heatmaps and winners figures and in `BATCH_NETWORKS` order,
-  powers of ten as 10ⁿ (heatmap cells below 0.01 % as decimals), each axis title under its own panel.
+  `datasets.SHORT_NAMES` (SYN-50, NI-67, DE-100) in the bar and winners figures and in `BATCH_NETWORKS` order,
+  powers of ten as 10ⁿ, each axis title under its own panel.
 
 ## World
 
