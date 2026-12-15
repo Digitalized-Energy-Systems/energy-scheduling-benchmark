@@ -192,7 +192,8 @@ def compute_time(root: Path) -> pd.DataFrame:
         network, algorithm = path.parts[-4:-2]
         rows.append(dict(algorithm=algorithm, network=network, agents=len(ms), iterations=iterations,
                          median_ms=ms.median(), max_ms=ms.max()))  # fmt: skip
-    df = pd.DataFrame(rows)
+    cols = ["algorithm", "network", "agents", "iterations", "median_ms", "max_ms"]
+    df = pd.DataFrame(rows, columns=cols)  # columns also without traced runs
     return df.assign(
         median_hops=df.median_ms / (DELAY_S * 1e3), max_hops=df.max_ms / (DELAY_S * 1e3)
     )
