@@ -168,7 +168,8 @@ def test_run_plots(monkeypatch, tmp_path):
         "loss",
         "quality",
         "loss_convergence",
-    )  # D-419, D-433, D-516, D-520; 2026-12-11 D-549: no anytime_messages, D-550, D-556, D-558
+        "storage",
+    )  # D-419, D-433, D-516, D-520; 2026-12-11 D-549: no anytime_messages, D-550, D-556, D-558; C17
     assert not (tmp_path / "plots" / "anytime_messages.pdf").exists()
     # 2026-12-11 D-548: iterations, messages, simulated time in one row
     titles = [a.title.text for a in figs["anytime"].select_xaxes()]
@@ -512,6 +513,40 @@ def test_quality_budget_line(monkeypatch, tmp_path):
     (line,) = figs["q"].layout.shapes
     assert line.y0 == pytest.approx(4)  # 100 s ÷ 0.01 s = 10⁴ hop delays, on log₁₀
     assert figs["q"].layout.annotations[0].text == "budget: 10 000 iterations"
+
+
+def test_storage_figure(monkeypatch, tmp_path):
+    # 2026-12-15 plan C17 D-618–D-623: per algorithm "no storage" (light) / "storage" bars, median |gap| (floor
+    # text) in the first panel group, runs with a broken unit or storage bound in the second
+    import pandas as pd
+
+    figs = {}
+    monkeypatch.setattr(
+        plots, "save", lambda fig, path, **kw: figs.setdefault(path.name, fig)
+    )
+    rows = pd.DataFrame(
+        {"network": "n", "algorithm": ["admm", "admm", "deed_admm", "deed_admm"],
+         "storage": [False, True, False, True], "gap_pct": [0.01, 0.02, 1e-6, 0.5],
+         "stop_reason": "converged", "limit_violation_mw": [0.0, 0.0, 2.0, 0.0],
+         "soc_violation_mwh": [0.0, 0.0, 0.0, 0.5]}
+    )  # fmt: skip
+    plots.storage_bars(rows, tmp_path / "s")
+    gap, count = figs["s"].data
+    assert list(gap.y[0]) == ["ADMM", "ADMM", "DEED-ADMM", "DEED-ADMM"]
+    assert list(gap.y[1]) == ["no storage", "storage"] * 2
+    assert list(gap.marker.opacity) == [0.4, 1.0, 0.4, 1.0]
+    assert [bool(t) for t in gap.text] == [
+        False,
+        False,
+        True,
+        False,
+    ]  # 1e-6 % at the floor
+    assert list(count.x) == [
+        0,
+        0,
+        1,
+        1,
+    ]  # a unit bound without storage, a storage bound with it
 
 
 def test_network_maps(monkeypatch, tmp_path):
