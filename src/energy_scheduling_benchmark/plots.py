@@ -75,6 +75,7 @@ PAPER = {
     "networks", "feasibility", "anytime", "quality", "loss", "loss_convergence", "accuracy",
     "messages", "tuning", "winners_day_winter_storage", *DISPATCH,
     "tuning_all_violin",  # 2026-12-14 C14 D-591: paper appendix
+    "storage",  # 2026-12-15 plan C17 D-622: main text
 }  # fmt: skip
 
 
@@ -543,6 +544,7 @@ def plot_runs(root: Path, out: Path | None = None) -> None:
     bars(gap, out / "accuracy", "median |gap| [%]", floor=1e-4)
     feasibility(rows, out / "feasibility")  # 2026-12-11 D-550
     quality(rows, out / "quality")  # 2026-12-11 D-556
+    storage_bars(rows, out / "storage")  # 2026-12-15 plan C17, D-618–D-623
     # 2026-12-08 D-439: every effort metric as the messages figure (D-423), whole run (D-516)
     for col, title in (
         ("messages", "messages"), ("iterations", "iterations"),
@@ -649,6 +651,70 @@ def bars(value: pd.Series, path: Path, title: str, floor=None, merge=False) -> N
         showlegend=False, font_size=11, margin=dict(l=10, r=10, t=20, b=55)
     )
     save(fig, path, width=340, height=100 + 16 * len(rows))
+
+
+def storage_bars(rows: pd.DataFrame, path: Path) -> None:
+    """2026-12-15 plan C17 (D-618–D-623): without vs. with storage per algorithm × network, days and topologies
+    pooled — left the median |gap| (log, floor 10⁻⁴ %, failed = ∞ as ``quality``), right the runs that break a unit
+    or storage bound (as ``feasibility``); one row of six panels, a block of "no storage" (light) / "storage" bars
+    per algorithm in D-617's bar layout."""
+    failed = rows.stop_reason.isin(FAILED) | rows.gap_pct.isna()
+    cells = rows.assign(
+        gap_abs=rows.gap_pct.abs().where(~failed, np.inf),
+        broken=np.fmax(rows.limit_violation_mw, rows.soc_violation_mwh) > LIMIT_TOL,
+        st=rows.storage.map({False: "no storage", True: "storage"}),
+    ).groupby(["algorithm", "network", "st"])
+    gap, broken = cells.gap_abs.median(), cells.broken.sum()
+    v, axis = _log_axis(gap, 1e-4, "median |gap| [%]")
+    lo = axis["tickvals"][0]
+    rank = {n: i for i, n in enumerate(BATCH_NETWORKS)}
+    nets = sorted(
+        gap.index.unique("network"), key=lambda n: (rank.get(n, len(rank)), n)
+    )
+    bars_ = [
+        (a, s)
+        for a in _ordered(gap.index.unique("algorithm"))
+        for s in ("no storage", "storage")
+    ]
+    style = dict(
+        orientation="h", y=[[label(a) for a, _ in bars_], [s for _, s in bars_]],
+        marker=dict(color=[color(a) for a, _ in bars_],
+                    opacity=[1.0 if s == "storage" else 0.4 for _, s in bars_]),
+    )  # fmt: skip
+    n = len(nets)
+    fig = make_subplots(
+        rows=1, cols=2 * n, shared_yaxes=True, horizontal_spacing=0.02,
+        subplot_titles=[SHORT_NAMES.get(net, net) for net in nets] * 2,
+    )  # fmt: skip
+    for i, net in enumerate(nets):
+        x = np.array([v.get((a, net, s), np.nan) for a, s in bars_])
+        name = SHORT_NAMES.get(net, net)
+        fig.add_bar(
+            row=1, col=i + 1, base=lo, x=x - lo, **style,
+            text=["≤ " + _pow10(lo) if e <= -4 else "" for e in x],
+            textposition="outside", textfont_size=9, cliponaxis=False,
+            customdata=[gap.get((a, net, s), np.nan) for a, s in bars_],
+            hovertemplate=f"%{{y}} · {name}: |gap| %{{customdata:.3g}} %<extra></extra>",
+        )  # fmt: skip
+        fig.add_bar(
+            row=1, col=n + i + 1, x=[broken.get((a, net, s), np.nan) for a, s in bars_], **style,
+            hovertemplate=f"%{{y}} · {name}: %{{x}} runs with a broken bound<extra></extra>",
+        )  # fmt: skip
+        ticks = axis["tickvals"][::2]
+        fig.update_xaxes(
+            tickvals=ticks, ticktext=[_pow10(k) for k in ticks], range=[lo, axis["range"][1]],
+            row=1, col=i + 1,
+        )  # fmt: skip
+        fig.update_xaxes(range=[0, cells.size().max()], row=1, col=n + i + 1)
+    fig.update_xaxes(title_text="median |gap| [%]", row=1, col=(n + 1) // 2)
+    fig.update_xaxes(title_text="runs with a broken bound", row=1, col=n + (n + 1) // 2)
+    fig.update_xaxes(tickangle=0, tickfont_size=9, showgrid=True)
+    fig.update_yaxes(autorange="reversed")
+    fig.update_annotations(font_size=11)
+    fig.update_layout(
+        showlegend=False, font_size=11, margin=dict(l=10, r=10, t=20, b=60)
+    )
+    save(fig, path, width=680, height=100 + 16 * len(bars_))  # full text width (D-623)
 
 
 def anytime(rows: pd.DataFrame, path: Path, axes: dict | None = None) -> None:

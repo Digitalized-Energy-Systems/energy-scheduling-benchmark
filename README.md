@@ -345,7 +345,10 @@ gap but not in the curve, so a curve can end off it.
   marker keys in a second legend inside the plot, D-602) and
   `plots/quality` (plan C13, D-556, D-557: boxes of |gap| and of whole-run simulated time in hop delays (D-599) per algorithm × network,
   topologies pooled, every run a point beside its box; statistics on the log₁₀ values, a failed run = ∞; the runs that
-  used up the iteration budget as a dotted "budget" line, D-605); log axes end just above the data (D-603); for plan C5
+  used up the iteration budget as a dotted "budget" line, D-605) and `plots/storage` (plan C17, D-618–D-623: without vs. with
+  storage per algorithm × network, days and topologies pooled — the median |gap| and the runs that break a unit or
+  storage bound, one row of six panels at full text width, "no storage" bars light, "storage" full colour); log axes end
+  just above the data (D-603); for plan C5
   (D-426–D-433) `plots/loss` (complete topology, networks pooled, one box per algorithm vs. loss rate 0 / 1 / 5 / 20 %,
   outliers as points — D-558, was median + interquartile whiskers: top |gap| under drop, a failed run = ∞ at the
   top edge; bottom simulated time under resend ÷ the same instance's lossless run in hop delays, drop's median as one
