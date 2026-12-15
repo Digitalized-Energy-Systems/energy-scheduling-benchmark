@@ -362,20 +362,20 @@ def test_tuning_markers(monkeypatch, tmp_path):
         plots, "save", lambda fig, path, **kw: figs.setdefault(path.name, fig)
     )
 
-    def sweep(alg, network, topology, gaps, status=None):
+    def sweep(alg, network, topology, gaps, status=None, tier=1):
         table = pd.DataFrame(
             {"candidate": [1] * len(gaps) + [0], "gap": [*gaps, 0.5],
              "status": [*(status or ["ok"] * len(gaps)), "ok"]}
         )  # fmt: skip
         args = {"algorithm": alg, "network": network, "topology": topology}
-        return None, {"args": args, "chosen_candidate": 1}, table, None
+        return None, {"args": args, "chosen_candidate": 1, "tier": tier}, table, None
 
     same = [1e-9, 3e-9, 1e-8]  # |gap| 1e-7, 3e-7, 1e-6 %
     plots.tuning(
         [sweep("admm", "synthetic_50", "complete", same),
          sweep("admm", "synthetic_50", "ring", same),
          sweep("consensus", "synthetic_50", "complete", [1e-3, -1e-2, 1e-12]),
-         sweep("consensus", "synthetic_50", "ring", [1e-3, None], ["ok", "failed"]),
+         sweep("consensus", "synthetic_50", "ring", [1e-3, None], ["ok", "failed"], tier=3),
          sweep("consensus", "toy", "ring", [0.5])],  # D-436: not a batch network
         tmp_path / "t",
     )  # fmt: skip
@@ -384,7 +384,8 @@ def test_tuning_markers(monkeypatch, tmp_path):
     assert list(admm.marker.symbol) == ["diamond"]
     assert list(admm.y) == pytest.approx([plots.np.log10(3e-7)])
     consensus = next(t for t in fig.data if t.meta == "consensus")
-    assert list(consensus.marker.symbol) == ["circle", "triangle-up"]
+    # 2026-12-15 D-639: tier 3 (no candidate kept the balance) hollow
+    assert list(consensus.marker.symbol) == ["circle", "triangle-up-open"]
     # complete: 0.1 %, 1 % and 1e-10 % at the 1e-8 floor → median 0.1 %, range 1e-8 … 1 %
     assert consensus.y[0] == pytest.approx(-1)
     assert consensus.error_y.arrayminus[0] == pytest.approx(7)
@@ -400,7 +401,16 @@ def test_tuning_markers(monkeypatch, tmp_path):
     assert fig.layout.yaxis.ticktext[-1] == "∞ diverged"
     assert list(fig.layout.xaxis.ticktext) == ["SYN-50"]
     legend = [t.name for t in fig.data if t.x == (None,)]
-    assert legend == ["complete", "ring", "all topologies"]
+    assert legend == [
+        "consensus", "ADMM (coordinator)", "complete", "ring", "all topologies", "balance not kept (tier 3)",
+    ]  # fmt: skip
+    # D-639: an algorithm's legend entry filled, whatever its first point
+    assert (
+        next(
+            t for t in fig.data if t.name == "consensus" and t.x == (None,)
+        ).marker.symbol
+        == "circle"
+    )
     assert fig.layout.shapes[0].y0 == pytest.approx(plots.np.log10(plots.EPS * 100))
 
 

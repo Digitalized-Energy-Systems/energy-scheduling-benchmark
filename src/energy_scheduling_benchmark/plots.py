@@ -997,7 +997,7 @@ def _tuning_rows(sweeps: list, every: bool) -> tuple[pd.DataFrame | None, list]:
     rows = [
         (t if every else t[t.candidate == chosen(r)]).assign(
             algorithm=r["args"]["algorithm"], network=r["args"]["network"],
-            topology=r["args"]["topology"],
+            topology=r["args"]["topology"], tier=r.get("tier"),  # 2026-12-15 D-639
         )
         for _, r, t, _ in sweeps
         if r["args"]["network"] in BATCH_NETWORKS
@@ -1042,11 +1042,12 @@ def tuning(sweeps: list, path: Path, every: bool = False) -> None:
         return
     df["v"], yaxis = _log_axis(df.gap_abs, 1e-8, "|gap| [%]")
     algs = _ordered(df.algorithm.unique())
-    fig, used = go.Figure(), set()
+    fig, used, hollow_used = go.Figure(), set(), False
     for i, alg in enumerate(algs):
-        cells = []  # (x position, topology, median, low, high)
+        cells = []  # (x position, topology, median, low, high, symbol)
         for x, net in df[df.algorithm == alg].groupby("x"):
             days = {top: sorted(g.v) for top, g in net.groupby("topology")}
+            tiers = net.groupby("topology").tier.first()
             first = next(iter(days.values()))
             # equal within 0.2 % (log₁₀ 1e-3): exchange ADMM's topologies differ by rounding only
             if len(days) > 1 and all(
@@ -1054,23 +1055,39 @@ def tuning(sweeps: list, path: Path, every: bool = False) -> None:
                 for d in days.values()
             ):
                 days = {"all topologies": first}
+                tiers = {"all topologies": tiers.max()}
             for top, d in days.items():
                 shift = {"complete": -0.04, "ring": 0.04}.get(top, 0.0)
                 pos = _tuning_pos(order, x, i, len(algs)) + shift
-                cells.append((pos, top, np.median(d), min(d), max(d)))
-        pos, top, med, low, high = map(list, zip(*cells, strict=True))
+                # 2026-12-15 D-639 (Rico: "some gaps look high"): hollow = tier 3, no candidate kept the balance
+                hollow = not every and tiers[top] == 3
+                symbol = TOPOLOGY_SYMBOLS[top] + ("-open" if hollow else "")
+                cells.append((pos, top, np.median(d), min(d), max(d), symbol))
+        pos, top, med, low, high, symbol = map(list, zip(*cells, strict=True))
         used.update(top)
         fig.add_scatter(
-            x=pos, y=med, mode="markers", name=label(alg), legendgroup=alg, meta=alg,
-            marker=dict(color=color(alg), size=6, symbol=[TOPOLOGY_SYMBOLS[t] for t in top]),
+            x=pos, y=med, mode="markers", name=label(alg), legendgroup=alg, meta=alg, showlegend=False,
+            marker=dict(color=color(alg), size=6, symbol=symbol),
             error_y=dict(type="data", symmetric=False, array=np.subtract(high, med),
                          arrayminus=np.subtract(med, low), width=0, thickness=1),
-            customdata=top, hovertemplate="%{customdata}: 10^%{y:.1f} %<extra></extra>",
+            customdata=[t + (", tier 3" if s.endswith("-open") else "") for t, s in zip(top, symbol, strict=True)],
+            hovertemplate="%{customdata}: 10^%{y:.1f} %<extra></extra>",
+        )  # fmt: skip
+        hollow_used = hollow_used or any(s.endswith("-open") for s in symbol)
+        # the legend takes the first point's symbol: its own entry, filled (D-639)
+        fig.add_scatter(
+            x=[None], y=[None], mode="markers", name=label(alg), legendgroup=alg,
+            marker=dict(color=color(alg), size=6, symbol=symbol[0].removesuffix("-open")),
         )  # fmt: skip
     for top in [t for t in TOPOLOGY_SYMBOLS if t in used]:  # the symbol legend
         fig.add_scatter(
             x=[None], y=[None], mode="markers", name=top,
             marker=dict(color="#555", size=6, symbol=TOPOLOGY_SYMBOLS[top]),
+        )  # fmt: skip
+    if hollow_used:  # D-639
+        fig.add_scatter(
+            x=[None], y=[None], mode="markers", name="balance not kept (tier 3)",
+            marker=dict(color="#555", size=6, symbol="circle-open"),
         )  # fmt: skip
     _tuning_layout(fig, order, yaxis, path)
 

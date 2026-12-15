@@ -317,7 +317,8 @@ gap but not in the curve, so a curve can end off it.
   (plan C13, D-554–D-557) `ROOT/plots/tuning`: |gap| of each sweep's chosen set on its tuning days (D-568; a failed
   run = ∞) of the batch-network sweeps — since plan C14 (D-584) one marker per algorithm × network × topology (● complete,
   ■ grid, ▲ ring) at the median of the days, a bar over their range, ◆ = equal on every topology (exchange ADMM), log
-  axis clipped at 1e-8 % (the sweeps run the full budget with the stop rules off, D-196), the 0.1 % tuning target dotted.
+  axis clipped at 1e-8 % (the sweeps run the full budget with the stop rules off, D-196), the 0.1 % tuning target dotted;
+  hollow = a tier-3 set (no candidate kept the power balance within 0.1 %, chosen for the balance first; D-639).
   `ROOT/plots/tuning_all` (the same over every candidate × tuning day that ran, no pilot runs, D-586, D-588) and
   `ROOT/plots/tuning_all_violin` (those runs as one violin per algorithm × network, topologies pooled, quartile box
   inside, the diverged runs as one ✕ with their count on the "∞ diverged" row, D-587) — `tuning_all` HTML only (D-589), `tuning_all_violin` also as PDF, in the
