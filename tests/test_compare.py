@@ -1,4 +1,7 @@
-from energy_scheduling_benchmark.compare import compare, load_runs, main
+import json
+from datetime import UTC, datetime, timedelta
+
+from energy_scheduling_benchmark.compare import compare, compute_time, load_runs, main
 from energy_scheduling_benchmark.run import main as esb_run
 
 
@@ -84,3 +87,37 @@ def test_solved_rule(tmp_path):
         "cheap": False, "traced": False, "off_at_end": False, "failed": False, "off_limits": True,
         "spills": False,
     }  # fmt: skip
+
+
+def test_compute_time(tmp_path):
+    """Plan C21: an agent's busy time = gaps between its consecutive records, less tracing's cost per record."""
+    run = tmp_path / "net" / "consensus" / "grid_run"
+    run.mkdir(parents=True)
+    (run / "meta.json").write_text(json.dumps({"iterations": 2}))
+    t0 = datetime(2026, 12, 15, tzinfo=UTC)
+    records = [  # (sim_time, agent, event, ms after t0)
+        (0.0, "a", "task.started", 0),  # setup at t = 0: left out
+        (0.01, "a", "message.received", 1),
+        (0.01, "a", "handler.called", 11),  # 10 ms: tracing's cost
+        (0.01, "a", "task.resumed", 11),
+        (0.01, "a", "message.sent", 51),  # 40 ms of a's work
+        (0.01, "b", "message.received", 61),
+        (0.01, "b", "handler.called", 71),  # a → b: not counted
+        (0.01, "a", "message.sent", 101),  # b → a: not counted
+    ]
+    with (run / "mango_trace.jsonl").open("w") as f:
+        for sim, agent, event, ms in records:
+            ts = (t0 + timedelta(milliseconds=ms)).isoformat().replace("+00:00", "Z")
+            f.write(
+                json.dumps(
+                    {"event": event, "agent": agent, "sim_time": sim, "timestamp": ts}
+                )
+                + "\n"
+            )
+    row = compute_time(tmp_path).iloc[0]
+    # a: (50 ms − 3 gaps × 10 ms) / 2 iterations = 10 ms; b: (10 − 1 × 10) / 2 = 0
+    assert (row.algorithm, row.agents, row.iterations) == ("consensus", 2, 2)
+    assert (
+        abs(row.max_ms - 10) < 1e-3 and abs(row.median_ms - 5) < 1e-3
+    )  # µs: float epoch seconds
+    assert abs(row.max_hops - 1) < 1e-3  # 10 ms = one lossless hop delay
