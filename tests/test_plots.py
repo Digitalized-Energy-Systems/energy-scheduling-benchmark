@@ -169,6 +169,7 @@ def test_run_plots(monkeypatch, tmp_path):
         "quality",
         "loss_convergence",
         "storage",
+        "days",
     )  # D-419, D-433, D-516, D-520; 2026-12-11 D-549: no anytime_messages, D-550, D-556, D-558; C17
     assert not (tmp_path / "plots" / "anytime_messages.pdf").exists()
     # 2026-12-11 D-548: iterations, messages, simulated time in one row
@@ -547,6 +548,37 @@ def test_storage_figure(monkeypatch, tmp_path):
         1,
         1,
     ]  # a unit bound without storage, a storage bound with it
+
+
+def test_standard_days(monkeypatch, tmp_path):
+    # 2026-12-15 plan C18 D-624–D-629: a line per algorithm over the days in season order (winter before summer,
+    # whatever the input order), the tick = season, date, renewable share; median over the runs, failed = ∞
+    import json
+
+    import pandas as pd
+
+    figs = {}
+    monkeypatch.setattr(
+        plots, "save", lambda fig, path, **kw: figs.setdefault(path.name, fig)
+    )
+    for d, re_ in (("jun", 30.0), ("jan", 20.0)):
+        (tmp_path / d).mkdir()
+        (tmp_path / d / "meta.json").write_text(
+            json.dumps({"renewable_available_mwh": re_, "demand_mwh": 100.0})
+        )
+    rows = pd.DataFrame(
+        {"network": "n", "algorithm": "admm",
+         "start": ["2025-06-13T00:00"] * 2 + ["2025-01-14T00:00"] * 3,
+         "central_run": [str(tmp_path / "jun")] * 2 + [str(tmp_path / "jan")] * 3,
+         "gap_pct": [0.1, -0.3, 1e-6, 1e-6, None],
+         "stop_reason": ["converged"] * 4 + ["error"]}
+    )  # fmt: skip
+    plots.standard_days(rows, tmp_path / "d")
+    (line,) = figs["d"].data
+    assert list(line.x) == ["winter 14 Jan<br>20% RE", "summer 13 Jun<br>30% RE"]
+    # January: the median of 1e-6, 1e-6, ∞ = the floor 10⁻⁴; June: median |gap| 0.2 %
+    assert list(line.customdata) == [1e-6, 0.2]
+    assert list(line.y) == [-4, pytest.approx(-0.699, abs=1e-3)]
 
 
 def test_network_maps(monkeypatch, tmp_path):

@@ -76,6 +76,7 @@ PAPER = {
     "messages", "tuning", "winners_day_winter_storage", *DISPATCH,
     "tuning_all_violin",  # 2026-12-14 C14 D-591: paper appendix
     "storage",  # 2026-12-15 plan C17 D-622: main text
+    "days",  # 2026-12-15 plan C18 D-628: appendix
 }  # fmt: skip
 
 
@@ -545,6 +546,7 @@ def plot_runs(root: Path, out: Path | None = None) -> None:
     feasibility(rows, out / "feasibility")  # 2026-12-11 D-550
     quality(rows, out / "quality")  # 2026-12-11 D-556
     storage_bars(rows, out / "storage")  # 2026-12-15 plan C17, D-618–D-623
+    standard_days(rows, out / "days")  # 2026-12-15 plan C18, D-624–D-629
     # 2026-12-08 D-439: every effort metric as the messages figure (D-423), whole run (D-516)
     for col, title in (
         ("messages", "messages"), ("iterations", "iterations"),
@@ -715,6 +717,69 @@ def storage_bars(rows: pd.DataFrame, path: Path) -> None:
         showlegend=False, font_size=11, margin=dict(l=10, r=10, t=20, b=60)
     )
     save(fig, path, width=680, height=100 + 16 * len(bars_))  # full text width (D-623)
+
+
+def standard_days(rows: pd.DataFrame, path: Path) -> None:
+    """2026-12-15 plan C18 (D-624–D-629): the median |gap| per algorithm × network × day (topologies and storage
+    pooled, D-626; failed = ∞ as ``quality``), a line per algorithm over the days in season order, a panel per
+    network; a day's tick carries season, date and renewable share (available renewable energy / demand, from its
+    central run, D-625)."""
+    failed = rows.stop_reason.isin(FAILED) | rows.gap_pct.isna()
+    of = {m: s for s, months in datasets.SEASONS.items() for m in months}
+    meta = {
+        r: json.loads((Path(r) / "meta.json").read_text())
+        for r in rows.central_run.unique()
+    }
+    share = {r: m["renewable_available_mwh"] / m["demand_mwh"] for r, m in meta.items()}
+    day = pd.to_datetime(rows.start)
+    season = day.dt.month.map(of)
+    # two lines, turned: three level lines of four days do not fit a ~90 px panel
+    x = (season + " " + day.dt.strftime("%d %b").str.lstrip("0") + "<br>"
+         + rows.central_run.map(share).map("{:.0%} RE".format))  # fmt: skip
+    cells = rows.assign(
+        gap_abs=rows.gap_pct.abs().where(~failed, np.inf),
+        x=x,
+        o=season.map(list(datasets.SEASONS).index),
+    ).sort_values(["o", "start"])
+    # sort=False: the days stay in season order
+    gap = cells.groupby(["algorithm", "network", "x"], sort=False).gap_abs.median()
+    v, axis = _log_axis(gap, 1e-4, "median |gap| [%]")
+    title = axis.pop("title_text")
+    lines = dict(
+        list(pd.DataFrame({"v": v, "gap": gap}).groupby(level=["algorithm", "network"]))
+    )
+    rank = {n: i for i, n in enumerate(BATCH_NETWORKS)}
+    nets = sorted(cells.network.unique(), key=lambda n: (rank.get(n, len(rank)), n))
+    fig = make_subplots(
+        rows=1, cols=len(nets), shared_yaxes=True, horizontal_spacing=0.03,
+        subplot_titles=[SHORT_NAMES.get(n, n) for n in nets],
+    )  # fmt: skip
+    for i, net in enumerate(nets, 1):
+        for alg in _ordered(cells.algorithm.unique()):
+            if (line := lines.get((alg, net))) is None:
+                continue
+            fig.add_scatter(
+                row=1, col=i, x=line.index.get_level_values("x"), y=line.v, mode="lines+markers",
+                name=label(alg), legendgroup=alg, showlegend=i == 1,
+                line=dict(color=color(alg), dash=DASHES.get(alg, "solid"), width=1.5), marker_size=5,
+                customdata=line.gap,
+                hovertemplate=f"{label(alg)} · %{{x}}: %{{customdata:.3g}} %<extra></extra>",
+            )  # fmt: skip
+        fig.update_xaxes(
+            categoryorder="array",
+            categoryarray=cells[cells.network == net].x.unique(),
+            row=1,
+            col=i,
+        )
+    fig.update_xaxes(tickangle=-90, tickfont_size=8)
+    fig.update_yaxes(**axis, tickfont_size=9)
+    fig.update_yaxes(title_text=title, col=1)
+    fig.update_annotations(font_size=11)
+    fig.update_layout(
+        font_size=11, margin=dict(l=10, r=10, t=20, b=60),
+        legend=dict(orientation="h", yref="container", y=0, yanchor="bottom", x=0, font_size=9, entrywidth=65),
+    )  # fmt: skip
+    save(fig, path, width=340, height=360)  # one column (D-629)
 
 
 def anytime(rows: pd.DataFrame, path: Path, axes: dict | None = None) -> None:

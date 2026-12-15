@@ -347,7 +347,9 @@ gap but not in the curve, so a curve can end off it.
   topologies pooled, every run a point beside its box; statistics on the log₁₀ values, a failed run = ∞; the runs that
   used up the iteration budget as a dotted "budget" line, D-605) and `plots/storage` (plan C17, D-618–D-623: without vs. with
   storage per algorithm × network, days and topologies pooled — the median |gap| and the runs that break a unit or
-  storage bound, one row of six panels at full text width, "no storage" bars light, "storage" full colour); log axes end
+  storage bound, one row of six panels at full text width, "no storage" bars light, "storage" full colour) and `plots/days`
+  (plan C18, D-624–D-629: the median |gap| per algorithm over each network's four standard days in season order,
+  topologies and storage pooled, a tick per day with season, date and renewable share; one column); log axes end
   just above the data (D-603); for plan C5
   (D-426–D-433) `plots/loss` (complete topology, networks pooled, one box per algorithm vs. loss rate 0 / 1 / 5 / 20 %,
   outliers as points — D-558, was median + interquartile whiskers: top |gap| under drop, a failed run = ∞ at the
