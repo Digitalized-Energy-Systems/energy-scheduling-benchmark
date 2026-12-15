@@ -62,9 +62,12 @@ from .world import hop_delay, topology_graph
 # dummy (a test baseline) keeps the grey fallback
 _ALGS = [a for a in ALGORITHMS if a not in ("central", "dummy")]
 COLORS = dict(zip(_ALGS, px.colors.qualitative.Safe, strict=False))
-#: 2026-12-10 D-524: the names the figures show — the paper's short forms, exchange ADMM as "ADMM"
+# 2026-12-15 plan C19 D-630, D-631: exchange ADMM, the coordinated reference, black and last (the order of _ordered)
+COLORS = {a: c for a, c in COLORS.items() if a != "admm"} | {"admm": "#000000"}
+#: 2026-12-10 D-524: the names the figures show — the paper's short forms; 2026-12-15 plan C19 D-632: exchange
+#: ADMM as "ADMM (coordinator)"
 LABELS = {
-    "admm": "ADMM", "deed_admm": "DEED-ADMM", "exact_diffusion": "exact diffusion",
+    "admm": "ADMM (coordinator)", "deed_admm": "DEED-ADMM", "exact_diffusion": "exact diffusion",
     "dpd_tv": "DPD-TV",
 }  # fmt: skip
 #: 2026-12-14 C14 D-580: the dispatch cases drawn (the paper's, D-531); another case = one line
@@ -366,7 +369,9 @@ def _winners(curves: list[dict], title: str, path: Path, target: bool = True) ->
     (D-514). Each curve is the worst |gap| per log-spaced bin (~400 points)."""
     if not curves:
         return
-    algs = list(ALGORITHMS)
+    algs = _ordered(
+        {c["algorithm"] for c in curves}
+    )  # 2026-12-15 C19 D-631: as every figure
     curves.sort(key=lambda c: algs.index(c["algorithm"]))  # legend order
     present = {c["network"] for c in curves}
     nets = [n for n in BATCH_NETWORKS if n in present] + sorted(
@@ -598,7 +603,7 @@ DASHES = dict(
 
 
 def _ordered(algorithms) -> list[str]:
-    """``ALGORITHMS`` order (as ``COLORS``), others (e.g. dummy) after them."""
+    """``COLORS`` order (``ALGORITHMS``, exchange ADMM last: C19 D-631), others (e.g. dummy) after them."""
     return [a for a in COLORS if a in set(algorithms)] + sorted(
         set(algorithms) - set(COLORS)
     )
@@ -777,7 +782,7 @@ def standard_days(rows: pd.DataFrame, path: Path) -> None:
     fig.update_annotations(font_size=11)
     fig.update_layout(
         font_size=11, margin=dict(l=10, r=10, t=20, b=60),
-        legend=dict(orientation="h", yref="container", y=0, yanchor="bottom", x=0, font_size=9, entrywidth=65),
+        legend=dict(orientation="h", yref="container", y=0, yanchor="bottom", xref="container", x=0.03, font_size=9, entrywidth=85),
     )  # fmt: skip
     save(fig, path, width=340, height=360)  # one column (D-629)
 
@@ -1398,8 +1403,9 @@ def dispatch(case: pd.DataFrame, path: Path) -> None:
     """2026-12-10 D-530–D-533: one day's schedule of every run of *case* (one network, day, storage
     and topology) next to central's — the bands stacked in GW (a negative part, e.g. charging, below
     0), demand as a black step line; four panels per row, the legend in the last cell."""
+    order = _ordered(case.algorithm.unique())  # 2026-12-15 C19 D-631: as every figure
     case = case.sort_values(
-        "algorithm", key=lambda a: a.map(list(ALGORITHMS).index), kind="stable"
+        "algorithm", key=lambda a: a.map(order.index), kind="stable"
     )
     twice = case.algorithm.duplicated(keep=False)  # a variant's panel names it
     panels = [("central", case.central_run.iloc[0])] + [
