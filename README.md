@@ -89,6 +89,7 @@ finally calls `act(…, "set_schedule", …)`. Checklist: [Adding an algorithm](
 ## Install
 
 ```bash
+pip install -r requirements-lock.txt   # optional: the exact versions of the results (Python 3.14.4, D-658)
 pip install -e ../mango-energy-environments -e ../distributed-resource-optimization -e .
 pip install -e ".[plot]" && plotly_get_chrome   # esb-plot only: plotly + kaleido, Chrome for the PDFs
 ```
@@ -389,6 +390,45 @@ gap but not in the curve, so a curve can end off it.
   reference, as "ADMM (coordinator)" in black and last in every figure — plan C19, D-630–D-633), the batch networks by
   `datasets.SHORT_NAMES` (SYN-50, NI-67, DE-100) in the bar and winners figures and in `BATCH_NETWORKS` order,
   powers of ten as 10ⁿ, each axis title under its own panel.
+
+## Redraw the figures
+
+Every figure, Table 2 and `compare.csv` come from the result archive alone (`hpc-results/`: `runs/` = the
+standard-day runs, `sweeps/` = the tuning sweeps) with the exact package versions of `requirements-lock.txt`
+(plan C22, D-657–D-659). In a folder with the three repositories side by side (branch `restructuring`) and the
+archive:
+
+```bash
+uv venv --python 3.14.4 && source .venv/bin/activate       # uv fetches that Python if it is missing
+uv pip install -r energy-scheduling-benchmark/requirements-lock.txt
+uv pip install --no-deps -e ./mango-energy-environments -e ./distributed-resource-optimization -e ./energy-scheduling-benchmark
+plotly_get_chrome -y                                       # Chrome for the PDF export, once
+unzip -q hpc-results.zip                                   # → hpc-results/ (14 GB)
+esb-compare --root hpc-results/runs                        # → hpc-results/runs/compare.csv
+esb-plot runs hpc-results/runs --out figures/runs          # run figures
+esb-plot networks hpc-results/runs --out figures           # network maps + Table 2
+esb-plot sweeps hpc-results/sweeps --out figures/sweeps    # tuning figures (also redraws each sweep's own plots/)
+```
+
+Every figure is drawn as HTML; the paper's also as PDF (the architecture and pipeline figures are drawn by hand):
+
+| file in `figures/` | the paper's |
+|---|---|
+| `networks.pdf` | the three networks (maps) |
+| `networks_table.tex` | Table 2, the three networks |
+| `runs/feasibility.pdf` | gap and feasibility of every lossless run |
+| `runs/quality.pdf` | quality and speed per network |
+| `runs/storage.pdf` | without vs. with storage |
+| `runs/anytime.pdf` | gap over effort |
+| `runs/loss.pdf` | message loss |
+| `runs/dispatch_pypsa_eur_germany_100_20250303_storage.pdf` | one day's dispatch (DE-100) |
+| `runs/accuracy.pdf` | accuracy per topology |
+| `runs/messages.pdf` | communication effort |
+| `runs/loss_convergence.pdf` | convergence under message loss |
+| `runs/winners_day_winter_storage.pdf` | convergence on each network's winter day with storage |
+| `runs/days.pdf` | the four standard days |
+| `sweeps/tuning.pdf` | the tuned step sizes |
+| `sweeps/tuning_all_violin.pdf` | sensitivity to the step size |
 
 ## World
 
