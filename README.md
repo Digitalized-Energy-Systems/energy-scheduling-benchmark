@@ -394,7 +394,7 @@ gap but not in the curve, so a curve can end off it.
 ## Redraw the figures
 
 Every figure, Table 2 and `compare.csv` come from the result archive alone (`hpc-results/`: `runs/` = the
-standard-day runs, `sweeps/` = the tuning sweeps) with the exact package versions of `requirements-lock.txt`
+standard-day runs, `runs/paper_route/` = the papers' printed settings, `sweeps/` = the tuning sweeps) with the exact package versions of `requirements-lock.txt`
 (plan C22, D-657–D-659). In a folder with the three repositories side by side (branch `restructuring`) and the
 archive:
 
@@ -405,6 +405,7 @@ uv pip install --no-deps -e ./mango-energy-environments -e ./distributed-resourc
 plotly_get_chrome -y                                       # Chrome for the PDF export, once
 unzip -q hpc-results.zip                                   # → hpc-results/ (14 GB)
 esb-compare --root hpc-results/runs                        # → hpc-results/runs/compare.csv
+esb-compare --root hpc-results/runs/paper_route            # → its compare.csv: the papers' printed settings
 esb-plot runs hpc-results/runs --out figures/runs          # run figures
 esb-plot networks hpc-results/runs --out figures           # network maps + Table 2
 esb-plot sweeps hpc-results/sweeps --out figures/sweeps    # tuning figures (also redraws each sweep's own plots/)
