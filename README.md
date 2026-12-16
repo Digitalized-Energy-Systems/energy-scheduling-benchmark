@@ -399,9 +399,9 @@ standard-day runs, `sweeps/` = the tuning sweeps) with the exact package version
 archive:
 
 ```bash
-python3.14 -m venv .venv && source .venv/bin/activate      # Python 3.14.4
-pip install -r energy-scheduling-benchmark/requirements-lock.txt
-pip install --no-deps -e ./mango-energy-environments -e ./distributed-resource-optimization -e ./energy-scheduling-benchmark
+uv venv --python 3.14.4 && source .venv/bin/activate       # uv fetches that Python if it is missing
+uv pip install -r energy-scheduling-benchmark/requirements-lock.txt
+uv pip install --no-deps -e ./mango-energy-environments -e ./distributed-resource-optimization -e ./energy-scheduling-benchmark
 plotly_get_chrome -y                                       # Chrome for the PDF export, once
 unzip -q hpc-results.zip                                   # → hpc-results/ (14 GB)
 esb-compare --root hpc-results/runs                        # → hpc-results/runs/compare.csv
